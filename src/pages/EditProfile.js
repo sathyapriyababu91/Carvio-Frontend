@@ -8,6 +8,7 @@ import {
   TextInput,
   TouchableOpacity,
   ActivityIndicator,
+  KeyboardAvoidingView,
   Platform,
   useWindowDimensions,
 } from "react-native";
@@ -18,14 +19,18 @@ import {
   getToken,
   setAuthData,
 } from "../utils/authStorage";
+import { API_URL } from "../utils/config";
 
 // outlineStyle is a web-only style; keep it away from native platforms.
 const WEB_NO_OUTLINE =
   Platform.OS === "web" ? { outlineStyle: "none" } : {};
 
-const Field = ({ label, children, helper, width }) => (
+const Field = ({ label, children, helper, width, required }) => (
   <View style={[styles.inputGroup, { width }]}>
-    <Text style={styles.label}>{label}</Text>
+    <Text style={styles.label}>
+      {label}
+      {required ? <Text style={styles.required}> *</Text> : null}
+    </Text>
     {children}
     {helper ? <Text style={styles.helperText}>{helper}</Text> : null}
   </View>
@@ -155,8 +160,10 @@ const EditProfile = ({ setActiveTab }) => {
 
       setSaving(true);
 
+      // Same server address as the rest of the app (utils/config), so the
+      // profile is saved on the server the app is connected to.
       const response = await fetch(
-        `https://carvio-backend.onrender.com/user/update/${userId}`,
+        `${API_URL}/user/update/${userId}`,
         {
           method: "PUT",
 
@@ -179,8 +186,6 @@ const EditProfile = ({ setActiveTab }) => {
       );
 
       const data = await response.json();
-
-      console.log("UPDATE PROFILE RESPONSE:", data);
 
       if (!response.ok) {
         notify(
@@ -228,7 +233,11 @@ const EditProfile = ({ setActiveTab }) => {
   const locked = saving || message?.type === "success";
 
   return (
-    <View style={styles.screen}>
+    // Lifts the form above the keyboard on iPhones.
+    <KeyboardAvoidingView
+      style={styles.screen}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    >
       <ScrollView
         ref={scrollRef}
         style={styles.container}
@@ -238,7 +247,8 @@ const EditProfile = ({ setActiveTab }) => {
         <View style={[styles.content, isMobile && styles.contentMobile]}>
           {/* BANNER */}
           <View style={[styles.banner, isMobile && styles.bannerMobile]}>
-            <View pointerEvents="none" style={styles.bannerGlow} />
+            <View style={styles.bannerGlow} />
+            <View style={styles.bannerGlowSmall} />
 
             <View style={styles.avatar}>
               <Text style={styles.avatarText}>{initial}</Text>
@@ -246,7 +256,10 @@ const EditProfile = ({ setActiveTab }) => {
 
             <View style={styles.bannerText}>
               <Text style={styles.bannerLabel}>EDIT PROFILE</Text>
-              <Text style={[styles.title, isMobile && styles.titleMobile]}>
+              <Text
+                style={[styles.title, isMobile && styles.titleMobile]}
+                numberOfLines={1}
+              >
                 {name.trim() || "Your Profile"}
               </Text>
               <Text style={styles.subtitle}>
@@ -283,19 +296,20 @@ const EditProfile = ({ setActiveTab }) => {
 
           {/* PERSONAL DETAILS */}
           <View style={[styles.card, isMobile && styles.cardMobile]}>
-            <Text style={styles.sectionTitle}>Personal Details</Text>
+            <Text style={styles.sectionTitle}>👤  Personal Details</Text>
 
             <View style={styles.grid}>
-              <Field label="Name" width={half}>
+              <Field label="Name" width={half} required>
                 <FormInput
                   value={name}
                   onChangeText={setName}
                   placeholder="Enter your name"
                   placeholderTextColor="#9CA3AF"
+                  autoCapitalize="words"
                 />
               </Field>
 
-              <Field label="Email" width={half}>
+              <Field label="Email" width={half} required>
                 <FormInput
                   value={email}
                   onChangeText={setEmail}
@@ -303,6 +317,7 @@ const EditProfile = ({ setActiveTab }) => {
                   placeholderTextColor="#9CA3AF"
                   keyboardType="email-address"
                   autoCapitalize="none"
+                  autoCorrect={false}
                 />
               </Field>
 
@@ -327,7 +342,7 @@ const EditProfile = ({ setActiveTab }) => {
 
           {/* ADDRESS */}
           <View style={[styles.card, isMobile && styles.cardMobile]}>
-            <Text style={styles.sectionTitle}>Address</Text>
+            <Text style={styles.sectionTitle}>📍  Address</Text>
 
             <View style={styles.grid}>
               <Field label="City" width={third}>
@@ -336,6 +351,7 @@ const EditProfile = ({ setActiveTab }) => {
                   onChangeText={setCity}
                   placeholder="Enter your city"
                   placeholderTextColor="#9CA3AF"
+                  autoCapitalize="words"
                 />
               </Field>
 
@@ -345,6 +361,7 @@ const EditProfile = ({ setActiveTab }) => {
                   onChangeText={setState}
                   placeholder="Enter your state"
                   placeholderTextColor="#9CA3AF"
+                  autoCapitalize="words"
                 />
               </Field>
 
@@ -399,7 +416,7 @@ const EditProfile = ({ setActiveTab }) => {
           </View>
         </View>
       </ScrollView>
-    </View>
+    </KeyboardAvoidingView>
   );
 };
 
@@ -411,7 +428,7 @@ const BORDER = "#E4EAF4";
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: "#F6F8FC",
+    backgroundColor: "#F4F6FB",
   },
 
   container: {
@@ -425,9 +442,12 @@ const styles = StyleSheet.create({
     padding: 28,
     paddingBottom: 60,
   },
+  // Bottom space keeps the buttons clear of the bottom tab bar and the
+  // floating Sell button.
   contentMobile: {
     padding: 14,
     paddingTop: 16,
+    paddingBottom: 120,
   },
 
   /* Banner */
@@ -441,14 +461,15 @@ const styles = StyleSheet.create({
     marginBottom: 18,
     shadowColor: NAVY,
     shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.18,
+    shadowOpacity: 0.22,
     shadowRadius: 18,
-    elevation: 4,
+    elevation: 5,
   },
   bannerMobile: {
     padding: 18,
     borderRadius: 20,
   },
+  // pointerEvents is given in the style (the prop is deprecated).
   bannerGlow: {
     position: "absolute",
     top: -100,
@@ -457,6 +478,17 @@ const styles = StyleSheet.create({
     height: 280,
     borderRadius: 140,
     backgroundColor: "rgba(47,111,237,0.28)",
+    pointerEvents: "none",
+  },
+  bannerGlowSmall: {
+    position: "absolute",
+    bottom: -60,
+    left: -40,
+    width: 150,
+    height: 150,
+    borderRadius: 75,
+    backgroundColor: "rgba(118,168,255,0.12)",
+    pointerEvents: "none",
   },
   avatar: {
     width: 70,
@@ -468,6 +500,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     marginRight: 18,
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 4,
   },
   avatarText: {
     color: "#FFFFFF",
@@ -544,9 +581,9 @@ const styles = StyleSheet.create({
     borderColor: BORDER,
     shadowColor: NAVY,
     shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.05,
+    shadowOpacity: 0.06,
     shadowRadius: 16,
-    elevation: 2,
+    elevation: 3,
   },
   cardMobile: {
     padding: 18,
@@ -573,6 +610,10 @@ const styles = StyleSheet.create({
     color: "#101B36",
     marginBottom: 8,
   },
+  required: {
+    color: "#D92D20",
+    fontWeight: "800",
+  },
   input: {
     height: 52,
     borderWidth: 1.5,
@@ -587,6 +628,10 @@ const styles = StyleSheet.create({
   inputFocused: {
     borderColor: BLUE,
     backgroundColor: "#FFFFFF",
+    shadowColor: BLUE,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.18,
+    shadowRadius: 6,
   },
   disabledInput: {
     backgroundColor: "#F1F3F7",
@@ -654,9 +699,9 @@ const styles = StyleSheet.create({
     gap: 10,
     shadowColor: BLUE,
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.28,
+    shadowOpacity: 0.3,
     shadowRadius: 10,
-    elevation: 3,
+    elevation: 4,
   },
   disabledButton: {
     opacity: 0.7,
@@ -680,7 +725,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "#F6F8FC",
+    backgroundColor: "#F4F6FB",
   },
   loadingText: {
     marginTop: 10,

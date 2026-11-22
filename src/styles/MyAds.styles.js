@@ -1,9 +1,12 @@
-import { StyleSheet } from 'react-native';
+import { StyleSheet, Platform } from 'react-native';
+
+// "outlineStyle" only exists on the web; it is invalid on Android / iOS.
+const noOutline = Platform.OS === 'web' ? { outlineStyle: 'none' } : {};
 
 export const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F6F8FC',
+    backgroundColor: '#F4F6FB',
   },
 
   contentContainer: {
@@ -11,9 +14,11 @@ export const styles = StyleSheet.create({
     paddingBottom: 60,
   },
 
+  // Extra space at the bottom keeps the last card and the sell banner
+  // clear of the bottom tab bar and the floating Sell button.
   contentContainerMobile: {
     padding: 16,
-    paddingBottom: 40,
+    paddingBottom: 120,
   },
 
   header: {
@@ -47,8 +52,8 @@ export const styles = StyleSheet.create({
     borderColor: '#E5EAF2',
     shadowColor: '#12224F',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
     elevation: 2,
   },
 
@@ -89,6 +94,11 @@ export const styles = StyleSheet.create({
   cityCardActive: {
     borderColor: '#2F6FED',
     backgroundColor: '#F0F5FF',
+    shadowColor: '#2F6FED',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
+    elevation: 3,
   },
 
   cityCardImage: {
@@ -123,9 +133,9 @@ export const styles = StyleSheet.create({
     marginBottom: 24,
     shadowColor: '#12224F',
     shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.04,
+    shadowOpacity: 0.05,
     shadowRadius: 8,
-    elevation: 1,
+    elevation: 2,
   },
 
   searchIcon: {
@@ -138,6 +148,7 @@ export const styles = StyleSheet.create({
     height: '100%',
     fontSize: 15,
     color: '#101828',
+    ...noOutline,
   },
 
   searchClear: {
@@ -170,6 +181,12 @@ export const styles = StyleSheet.create({
     paddingVertical: 50,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+
+  /* ---------- Loading skeleton ---------- */
+  skeletonBlock: {
+    backgroundColor: '#E3E8F1',
+    borderRadius: 8,
   },
 
   carGrid: {
@@ -206,6 +223,26 @@ export const styles = StyleSheet.create({
   carImage: {
     width: '100%',
     height: '100%',
+  },
+
+  // Shown when the car picture cannot be loaded.
+  imagePlaceholder: {
+    width: '100%',
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#EEF4FF',
+  },
+
+  imagePlaceholderIcon: {
+    fontSize: 48,
+  },
+
+  imagePlaceholderText: {
+    marginTop: 7,
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#94A3B8',
   },
 
   favoriteButton: {
@@ -281,9 +318,9 @@ export const styles = StyleSheet.create({
   },
 
   shareButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     borderWidth: 1,
     borderColor: '#D0D5DD',
     alignItems: 'center',
@@ -314,11 +351,13 @@ export const styles = StyleSheet.create({
   detailText: {
     fontSize: 13,
     color: '#475467',
+    fontWeight: '500',
   },
 
   ownerText: {
     fontSize: 13,
     color: '#475467',
+    fontWeight: '500',
     marginBottom: 12,
   },
 
@@ -335,7 +374,7 @@ export const styles = StyleSheet.create({
   },
 
   viewButton: {
-    height: 48,
+    height: 50,
     borderRadius: 14,
     backgroundColor: '#2F6FED',
     flexDirection: 'row',
@@ -343,6 +382,11 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 10,
     zIndex: 5,
+    shadowColor: '#2F6FED',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 3,
   },
 
   viewButtonText: {
@@ -409,6 +453,11 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    shadowColor: '#12224F',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.2,
+    shadowRadius: 14,
+    elevation: 4,
   },
 
   sellBannerMobile: {
@@ -467,6 +516,11 @@ export const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 22,
     padding: 24,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.2,
+    shadowRadius: 20,
+    elevation: 10,
   },
 
   modalHeaderRow: {
@@ -488,7 +542,7 @@ export const styles = StyleSheet.create({
     fontSize: 18,
     color: '#667085',
     fontWeight: '700',
-    padding: 4,
+    padding: 8,
   },
 
   modalTopRow: {
@@ -504,6 +558,7 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    minHeight: 44,
   },
 
   useLocationIcon: {
@@ -535,6 +590,7 @@ export const styles = StyleSheet.create({
     height: '100%',
     fontSize: 14,
     color: '#101828',
+    ...noOutline,
   },
 
   popularCitiesLabel: {

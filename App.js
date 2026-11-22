@@ -310,14 +310,15 @@ export default function App() {
           />
         );
 
-      case 'VEHICLE DETAILS':
-        return (
-          <CarDetails
-            key={selectedVehicle?.id}
-            car={selectedVehicle}
-            onBack={goBack}
-          />
-        );
+    case 'VEHICLE DETAILS':
+  return (
+    <CarDetails
+      key={selectedVehicle?.id}
+      car={selectedVehicle}
+      onBack={goBack}
+      openChat={openChat}
+    />
+  );
 
       case 'ABOUT':
         return <About setActiveTab={navigate} />;

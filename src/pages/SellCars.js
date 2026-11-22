@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 
 import { getToken } from '../utils/authStorage';
+import { API_URL } from '../utils/config';
 
 import Gpay from '../assets/Gpay.png';
 import Phonepay from '../assets/Phonepay.png';
@@ -491,6 +492,8 @@ export default function SellCars({
 
   const [focusedField, setFocusedField] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  // Shows "Uploading photo 2/5..." on the Post button while photos upload.
+  const [uploadStatus, setUploadStatus] = useState('');
  
   const [mapVisible, setMapVisible] = useState(false);
   const [selectedLocation, setSelectedLocation] = useState(null);
@@ -584,8 +587,6 @@ const bodyTypeOptions = [
 
       const data = await response.json();
 
-      console.log('WEB LOCATION RESPONSE:', data);
-
       return {
         latitude,
         longitude,
@@ -626,8 +627,6 @@ const bodyTypeOptions = [
       await getLocationDetailsFromCoordinates(latitude, longitude);
 
     if (locationData) {
-      console.log('SELECTED LOCATION:', locationData);
-
       setSelectedLocation(locationData);
 
       setMapRegion((currentRegion) => ({
@@ -664,8 +663,6 @@ const bodyTypeOptions = [
       const latitude = currentLocation.coords.latitude;
       const longitude = currentLocation.coords.longitude;
 
-      console.log('CURRENT COORDINATES:', latitude, longitude);
-
       const locationData =
         await getLocationDetailsFromCoordinates(latitude, longitude);
 
@@ -676,8 +673,6 @@ const bodyTypeOptions = [
         );
         return;
       }
-
-      console.log('CURRENT LOCATION:', locationData);
 
       setSelectedLocation(locationData);
 
@@ -807,8 +802,9 @@ const bodyTypeOptions = [
       });
     }
 
+    // Same server address as the rest of the app (utils/config).
     const response = await fetch(
-    'https://carvio-backend.onrender.com/upload/image',
+      `${API_URL}/upload/image`,
       {
         method: 'POST',
         body: formData,
@@ -816,8 +812,6 @@ const bodyTypeOptions = [
     );
 
     const data = await response.json();
-
-    console.log('CLOUDINARY IMAGE RESPONSE:', data);
 
     if (!response.ok || !data.success) {
       throw new Error(data.message || 'Image upload failed');
@@ -830,14 +824,14 @@ const bodyTypeOptions = [
     const uploadedImageUrls = [];
 
     for (let i = 0; i < carPhotos.length; i++) {
-      console.log(
-        `UPLOADING CAR PHOTO ${i + 1}/${carPhotos.length}`
-      );
+      setUploadStatus(`Uploading photo ${i + 1}/${carPhotos.length}...`);
 
       const imageUrl = await uploadPhotoToCloudinary(carPhotos[i]);
 
       uploadedImageUrls.push(imageUrl);
     }
+
+    setUploadStatus('Posting...');
 
     return uploadedImageUrls;
   };
@@ -848,27 +842,31 @@ const bodyTypeOptions = [
       return;
     }
 
-    console.log('POST MY CAR BUTTON CLICKED');
+    // Tells the person exactly which details are still empty.
+    const missingFields = [
+      ['Body Type', bodyType],
+      ['Car Brand', brand],
+      ['Manufacturing Year', year],
+      ['Variant', variant],
+      ['Fuel Type', fuelType],
+      ['Transmission', transmission],
+      ['KM Driven', kmDriven],
+      ['Number of Owners', owners],
+      ['Car Condition', condition],
+      ['Selling Price', price],
+      ['Payment Method', paymentMethod],
+    ]
+      .filter(([, value]) => !value)
+      .map(([label]) => label);
 
-    if (
-  !brand ||
-  !year ||
-  !variant ||
-  !bodyType ||
-  !fuelType ||
-  !transmission ||
-  !kmDriven ||
-  !owners ||
-  !condition ||
-  !price ||
-  !paymentMethod
-) {
-  showAlert(
-    'Missing Details',
-    'Please fill all required car details.'
-  );
-  return;
-}
+    if (missingFields.length > 0) {
+      showAlert(
+        'Missing Details',
+        `Please fill: ${missingFields.join(', ')}.`
+      );
+      return;
+    }
+
     if (year.length !== 4) {
       showAlert(
         'Invalid Year',
@@ -897,7 +895,7 @@ const bodyTypeOptions = [
     if (!selectedLocation) {
       showAlert(
         'Location Required',
-        'Please select your car location on the map.'
+        'Please select your car location (current location, manual entry or map).'
       );
       return;
     }
@@ -916,8 +914,6 @@ const bodyTypeOptions = [
     try {
       const token = await getToken();
 
-      console.log('LOGIN TOKEN EXISTS:', !!token);
-
       if (!token) {
         showAlert(
           'Login Required',
@@ -926,11 +922,7 @@ const bodyTypeOptions = [
         return;
       }
 
-      console.log('STARTING CLOUDINARY UPLOAD...');
-
       const uploadedImageUrls = await uploadAllCarPhotos();
-
-      console.log('CLOUDINARY IMAGE URLS:', uploadedImageUrls);
 
       const carData = {
         vehicleType: 'Car',
@@ -959,11 +951,7 @@ const bodyTypeOptions = [
         images: uploadedImageUrls,
       };
 
-      console.log('SENDING CAR DATA:', carData);
-
-      console.log('CALLING CAR ADD API...');
-
-      const response = await fetch('https://carvio-backend.onrender.com/car/add', {
+      const response = await fetch(`${API_URL}/car/add`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -974,8 +962,6 @@ const bodyTypeOptions = [
 
       const data = await response.json();
 
-      console.log('SERVER RESPONSE:', data);
-
       if (!response.ok || !data.success) {
         showAlert(
           'Failed',
@@ -985,11 +971,18 @@ const bodyTypeOptions = [
       }
 
       if (data.paymentRequired) {
-        goToPayment({
-          vehicleType: 'Car',
-          paymentMethod: paymentMethod,
-          carId: data.carId,
-        });
+        if (typeof goToPayment === 'function') {
+          goToPayment({
+            vehicleType: 'Car',
+            paymentMethod: paymentMethod,
+            carId: data.carId,
+          });
+        } else {
+          showAlert(
+            'Payment Required',
+            'Please complete the listing payment to publish your car.'
+          );
+        }
         return;
       }
 
@@ -1040,6 +1033,7 @@ const bodyTypeOptions = [
       );
     } finally {
       setSubmitting(false);
+      setUploadStatus('');
     }
   };
 
@@ -1407,6 +1401,8 @@ const formattedListingFee =
                   <TouchableOpacity
                     style={styles.removePhotoButton}
                     onPress={() => removePhoto(index)}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    accessibilityLabel="Remove photo"
                   >
                     <Text style={styles.removePhotoText}>×</Text>
                   </TouchableOpacity>
@@ -1573,7 +1569,7 @@ const formattedListingFee =
                 <ActivityIndicator color="#FFFFFF" size="small" />
 
                 <Text style={styles.submitButtonText}>
-                  Posting...
+                  {uploadStatus || 'Posting...'}
                 </Text>
               </>
             ) : (
@@ -1612,6 +1608,8 @@ const formattedListingFee =
 
               <TouchableOpacity
                 onPress={() => setBrandDropdownVisible(false)}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                accessibilityLabel="Close"
               >
                 <Text style={styles.dropdownClose}>×</Text>
               </TouchableOpacity>
@@ -1668,7 +1666,11 @@ const formattedListingFee =
         </Text>
       </View>
 
-      <TouchableOpacity onPress={() => setMapVisible(false)}>
+      <TouchableOpacity
+        onPress={() => setMapVisible(false)}
+        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+        accessibilityLabel="Close"
+      >
         <Text style={styles.mapClose}>×</Text>
       </TouchableOpacity>
     </View>
@@ -1682,6 +1684,7 @@ const formattedListingFee =
         <TextInput
           style={styles.input}
           placeholder="Enter city"
+          placeholderTextColor="#98A2B3"
           value={manualCity}
           onChangeText={setManualCity}
         />
@@ -1690,6 +1693,7 @@ const formattedListingFee =
         <TextInput
           style={styles.input}
           placeholder="Enter state"
+          placeholderTextColor="#98A2B3"
           value={manualState}
           onChangeText={setManualState}
         />
@@ -1698,6 +1702,7 @@ const formattedListingFee =
         <TextInput
           style={styles.input}
           placeholder="6-digit PIN code"
+          placeholderTextColor="#98A2B3"
           keyboardType="numeric"
           maxLength={6}
           value={manualPincode}

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 import {
   View,
@@ -6,11 +6,11 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  ActivityIndicator,
   Alert,
   Image,
   Share,
   Platform,
+  Animated,
   RefreshControl,
 } from "react-native";
 
@@ -28,12 +28,65 @@ const showAlert = (title, message) => {
   }
 };
 
+// Grey pulsing block, used to build the loading placeholder.
+const SkeletonBlock = ({ style }) => {
+  const pulse = useRef(new Animated.Value(0.45)).current;
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, {
+          toValue: 1,
+          duration: 700,
+          useNativeDriver: Platform.OS !== "web",
+        }),
+        Animated.timing(pulse, {
+          toValue: 0.45,
+          duration: 700,
+          useNativeDriver: Platform.OS !== "web",
+        }),
+      ])
+    );
+
+    loop.start();
+
+    return () => loop.stop();
+  }, [pulse]);
+
+  return (
+    <Animated.View
+      style={[styles.skeletonBlock, style, { opacity: pulse }]}
+    />
+  );
+};
+
+const SkeletonListingCard = () => (
+  <View style={styles.listingCard}>
+    <SkeletonBlock
+      style={{ width: "100%", aspectRatio: 1.55, borderRadius: 0 }}
+    />
+
+    <View style={styles.cardContent}>
+      <SkeletonBlock style={{ width: "60%", height: 18 }} />
+      <SkeletonBlock style={{ width: "30%", height: 12, marginTop: 10 }} />
+      <SkeletonBlock
+        style={{ width: "100%", height: 50, marginTop: 16, borderRadius: 14 }}
+      />
+      <SkeletonBlock
+        style={{ width: "100%", height: 46, marginTop: 14, borderRadius: 12 }}
+      />
+    </View>
+  </View>
+);
+
 const MyListings = ({ setActiveTab, openEditCar, onBoostPress }) => {
   const [listings, setListings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const [failedImages, setFailedImages] = useState({});
+  // Id of the listing whose 3-dot menu is open.
+  const [menuOpenId, setMenuOpenId] = useState(null);
 
   useEffect(() => {
     fetchMyListings();
@@ -75,8 +128,6 @@ const MyListings = ({ setActiveTab, openEditCar, onBoostPress }) => {
 
       const latitude = Number(parts[0].trim());
       const longitude = Number(parts[1].trim());
-
-      console.log("REVERSE GEOCODING COORDINATES:", latitude, longitude);
 
       if (Platform.OS === "web") {
         const response = await fetch(
@@ -126,8 +177,6 @@ const MyListings = ({ setActiveTab, openEditCar, onBoostPress }) => {
         latitude,
         longitude,
       });
-
-      console.log("REVERSE GEOCODING RESULT:", result);
 
       const place = result?.[0];
 
@@ -185,8 +234,6 @@ const MyListings = ({ setActiveTab, openEditCar, onBoostPress }) => {
 
       const data = await response.json();
 
-      console.log("MY LISTINGS RESPONSE:", data);
-
       if (!response.ok) {
         setError(data.message || "Unable to load your listings.");
         return;
@@ -196,13 +243,9 @@ const MyListings = ({ setActiveTab, openEditCar, onBoostPress }) => {
 
       const formattedListings = await Promise.all(
         vehicleListings.map(async (listing) => {
-          console.log("DATABASE LOCATION:", listing.location);
-
           const readableLocation = await getReadableLocation(
             listing.location
           );
-
-          console.log("DISPLAY LOCATION:", readableLocation);
 
           return {
             ...listing,
@@ -225,6 +268,7 @@ const MyListings = ({ setActiveTab, openEditCar, onBoostPress }) => {
   const getStatusText = (status) => {
     if (status === "ACTIVE") return "Active";
     if (status === "DEACTIVATED") return "Deactivated";
+    if (status === "SOLD") return "Sold Out";
     if (status === "PENDING_PAYMENT") return "Payment Pending";
 
     return status || "Unknown";
@@ -239,6 +283,10 @@ const MyListings = ({ setActiveTab, openEditCar, onBoostPress }) => {
       return styles.deactivatedStatus;
     }
 
+    if (status === "SOLD") {
+      return styles.soldStatus;
+    }
+
     return styles.pendingStatus;
   };
 
@@ -249,6 +297,10 @@ const MyListings = ({ setActiveTab, openEditCar, onBoostPress }) => {
 
     if (status === "DEACTIVATED") {
       return styles.deactivatedDot;
+    }
+
+    if (status === "SOLD") {
+      return styles.soldDot;
     }
 
     return styles.pendingDot;
@@ -274,51 +326,49 @@ const MyListings = ({ setActiveTab, openEditCar, onBoostPress }) => {
     return "🚗";
   };
 
-  
-const isBoostActive = (listing) => {
-  if (listing.boostStatus !== "ACTIVE") return false;
+  const isBoostActive = (listing) => {
+    if (listing.boostStatus !== "ACTIVE") return false;
 
-  if (!listing.boostEndDate) return false;
+    if (!listing.boostEndDate) return false;
 
-  return new Date(listing.boostEndDate).getTime() > Date.now();
-};
+    return new Date(listing.boostEndDate).getTime() > Date.now();
+  };
 
-const formatBoostDate = (date) => {
-  if (!date) return "";
+  const formatBoostDate = (date) => {
+    if (!date) return "";
 
-  return new Date(date).toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-};
+    return new Date(date).toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  };
 
-const handleBoostPress = (listing, boostType) => {
-  if (listing.status !== "ACTIVE") {
-    showAlert("Not Available", "Only active listings can be boosted.");
-    return;
-  }
+  const handleBoostPress = (listing, boostType) => {
+    if (listing.status !== "ACTIVE") {
+      showAlert("Not Available", "Only active listings can be boosted.");
+      return;
+    }
 
-  if (isBoostActive(listing)) {
-    showAlert(
-      "Booster Active",
-      `Your ad is already boosted until ${formatBoostDate(listing.boostEndDate)}.`
-    );
-    return;
-  }
+    if (isBoostActive(listing)) {
+      showAlert(
+        "Booster Active",
+        `Your ad is already boosted until ${formatBoostDate(listing.boostEndDate)}.`
+      );
+      return;
+    }
 
-  if (typeof onBoostPress !== "function") {
-    showAlert("Error", "Booster payment navigation is not configured.");
-    return;
-  }
+    if (typeof onBoostPress !== "function") {
+      showAlert("Error", "Booster payment navigation is not configured.");
+      return;
+    }
 
-  onBoostPress({
-    carId: listing._id,
-    vehicleType: listing.vehicleType,
-    boostType,
-  });
-};
-
+    onBoostPress({
+      carId: listing._id,
+      vehicleType: listing.vehicleType,
+      boostType,
+    });
+  };
 
   const handleShare = async (listing) => {
     try {
@@ -418,13 +468,79 @@ const handleBoostPress = (listing, boostType) => {
     ]);
   };
 
+  // Changes the status of a listing: ACTIVE, DEACTIVATED or SOLD.
+  // Backend route: PUT /car/:id/status   body: { status }
+  const updateListingStatus = async (listingId, newStatus) => {
+    try {
+      const token = await getToken();
+
+      if (!token) {
+        setActiveTab("LOGIN");
+        return;
+      }
+
+      const response = await fetch(`${API_URL}/car/${listingId}/status`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ status: newStatus }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || data.success === false) {
+        showAlert(
+          "Update Failed",
+          data.message || "Unable to update listing status."
+        );
+
+        return;
+      }
+
+      setListings((current) =>
+        current.map((item) =>
+          item._id === listingId ? { ...item, status: newStatus } : item
+        )
+      );
+    } catch (error) {
+      console.log("UPDATE STATUS ERROR:", error);
+
+      showAlert("Error", "Unable to connect to server.");
+    }
+  };
+
+  const handleMenuAction = (listing, action) => {
+    setMenuOpenId(null);
+
+    if (action === "DELETE") {
+      handleDelete(listing._id);
+      return;
+    }
+
+    updateListingStatus(listing._id, action);
+  };
+
+  // Loading: grey placeholder cards in the same shape as the real page.
   if (loading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#2F6FED" />
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        <SkeletonBlock
+          style={{ width: "100%", height: 82, borderRadius: 20, marginBottom: 14 }}
+        />
 
-        <Text style={styles.loadingText}>Loading your listings...</Text>
-      </View>
+        <SkeletonBlock
+          style={{ width: "100%", height: 78, borderRadius: 20, marginBottom: 16 }}
+        />
+
+        <SkeletonListingCard />
+        <SkeletonListingCard />
+      </ScrollView>
     );
   }
 
@@ -437,6 +553,8 @@ const handleBoostPress = (listing, boostType) => {
       style={styles.container}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
+      // Scrolling closes the open 3-dot menu.
+      onScrollBeginDrag={() => setMenuOpenId(null)}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
@@ -480,7 +598,9 @@ const handleBoostPress = (listing, boostType) => {
         <View style={styles.statItem}>
           <Text style={styles.statLabel}>ACTIVE</Text>
 
-          <Text style={styles.statValue}>{activeCount}</Text>
+          <Text style={[styles.statValue, styles.statValueActive]}>
+            {activeCount}
+          </Text>
         </View>
 
         <View style={styles.statDivider} />
@@ -505,6 +625,7 @@ const handleBoostPress = (listing, boostType) => {
           <TouchableOpacity
             style={styles.primaryButton}
             onPress={() => fetchMyListings()}
+            activeOpacity={0.85}
           >
             <Text style={styles.primaryButtonText}>Try Again</Text>
           </TouchableOpacity>
@@ -522,6 +643,7 @@ const handleBoostPress = (listing, boostType) => {
           <TouchableOpacity
             style={styles.primaryButton}
             onPress={() => setActiveTab("SELL CARS")}
+            activeOpacity={0.85}
           >
             <Text style={styles.primaryButtonText}>Sell a Vehicle →</Text>
           </TouchableOpacity>
@@ -542,15 +664,28 @@ const handleBoostPress = (listing, boostType) => {
                 `${listing.brand || ""} ${listing.modelName || ""}`
               ).trim() || "Vehicle";
 
+            const isDeactivated = listing.status === "DEACTIVATED";
+            const isSold = listing.status === "SOLD";
+            const menuOpen = menuOpenId === listing._id;
+
             return (
-              <View key={listing._id} style={styles.listingCard}>
+              <View
+                key={listing._id}
+                style={[
+                  styles.listingCard,
+                  menuOpen && styles.listingCardMenuOpen,
+                ]}
+              >
                 <View style={styles.imageContainer}>
                   {vehicleImage ? (
                     <Image
                       source={{
                         uri: vehicleImage,
                       }}
-                      style={styles.vehicleImage}
+                      style={[
+                        styles.vehicleImage,
+                        (isDeactivated || isSold) && styles.vehicleImageDim,
+                      ]}
                       resizeMode="cover"
                       onError={() =>
                         setFailedImages((previous) => ({
@@ -569,6 +704,26 @@ const handleBoostPress = (listing, boostType) => {
                     </View>
                   )}
 
+                  {isDeactivated ? (
+                    <View style={styles.dimOverlay}>
+                      <View style={styles.overlayLabelDeactivated}>
+                        <Text style={styles.overlayLabelDeactivatedText}>
+                          DEACTIVATED
+                        </Text>
+                      </View>
+                    </View>
+                  ) : null}
+
+                  {isSold ? (
+                    <View style={styles.soldOverlay}>
+                      <View style={styles.overlayLabelSold}>
+                        <Text style={styles.overlayLabelSoldText}>
+                          SOLD OUT
+                        </Text>
+                      </View>
+                    </View>
+                  ) : null}
+
                   <View
                     style={[
                       styles.statusBadge,
@@ -586,6 +741,71 @@ const handleBoostPress = (listing, boostType) => {
                       {getStatusText(listing.status)}
                     </Text>
                   </View>
+
+                  <TouchableOpacity
+                    style={styles.menuButton}
+                    onPress={() =>
+                      setMenuOpenId(menuOpen ? null : listing._id)
+                    }
+                    hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                    activeOpacity={0.8}
+                    accessibilityRole="button"
+                    accessibilityLabel="Listing options"
+                  >
+                    <Text style={styles.menuButtonText}>⋮</Text>
+                  </TouchableOpacity>
+
+                  {menuOpen ? (
+                    <View style={styles.menuBox}>
+                      {listing.status === "ACTIVE" ? (
+                        <TouchableOpacity
+                          style={styles.menuItem}
+                          onPress={() =>
+                            handleMenuAction(listing, "DEACTIVATED")
+                          }
+                          activeOpacity={0.7}
+                        >
+                          <Text style={styles.menuItemText}>
+                            ⏸  Deactivate
+                          </Text>
+                        </TouchableOpacity>
+                      ) : null}
+
+                      {listing.status === "ACTIVE" ? (
+                        <TouchableOpacity
+                          style={styles.menuItem}
+                          onPress={() => handleMenuAction(listing, "SOLD")}
+                          activeOpacity={0.7}
+                        >
+                          <Text style={styles.menuItemText}>
+                            ✅  Sold Out
+                          </Text>
+                        </TouchableOpacity>
+                      ) : null}
+
+                      {isSold ? (
+                        <TouchableOpacity
+                          style={styles.menuItem}
+                          onPress={() => handleMenuAction(listing, "ACTIVE")}
+                          activeOpacity={0.7}
+                        >
+                          <Text style={styles.menuItemText}>
+                            ↩  Mark Available
+                          </Text>
+                        </TouchableOpacity>
+                      ) : null}
+
+                      <TouchableOpacity
+                        style={[styles.menuItem, styles.menuItemLast]}
+                        onPress={() => handleMenuAction(listing, "DELETE")}
+                        activeOpacity={0.7}
+                      >
+                        <Text style={styles.menuItemDeleteText}>
+                          🗑️  Delete
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  ) : null}
                 </View>
 
                 <View style={styles.cardContent}>
@@ -654,51 +874,50 @@ const handleBoostPress = (listing, boostType) => {
                       </Text>
                     </View>
                   </View>
-                  
-{listing.status === "ACTIVE" && (
-  <View style={styles.boosterContainer}>
-    {isBoostActive(listing) ? (
-      <View style={styles.boostActiveBox}>
-        <Text style={styles.boostActiveTitle}>
-          🚀 BOOST ACTIVE
-        </Text>
 
-        <Text style={styles.boostActiveText}>
-          Your ad is boosted until {formatBoostDate(listing.boostEndDate)}
-        </Text>
-      </View>
-    ) : (
-      <>
-        <Text style={styles.boosterTitle}>🚀 Boost Your Ad</Text>
+                  {listing.status === "ACTIVE" && (
+                    <View style={styles.boosterContainer}>
+                      {isBoostActive(listing) ? (
+                        <View style={styles.boostActiveBox}>
+                          <Text style={styles.boostActiveTitle}>
+                            🚀 BOOST ACTIVE
+                          </Text>
 
-        <Text style={styles.boosterSubtitle}>
-          Get better visibility for your vehicle listing.
-        </Text>
+                          <Text style={styles.boostActiveText}>
+                            Your ad is boosted until {formatBoostDate(listing.boostEndDate)}
+                          </Text>
+                        </View>
+                      ) : (
+                        <>
+                          <Text style={styles.boosterTitle}>🚀 Boost Your Ad</Text>
 
-        <View style={styles.boosterButtons}>
-          <TouchableOpacity
-            style={styles.boosterButton}
-            onPress={() => handleBoostPress(listing, "15_DAYS")}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.boosterDays}>15 DAYS</Text>
-            <Text style={styles.boosterPrice}>₹250</Text>
-          </TouchableOpacity>
+                          <Text style={styles.boosterSubtitle}>
+                            Get better visibility for your vehicle listing.
+                          </Text>
 
-          <TouchableOpacity
-            style={styles.boosterButtonPremium}
-            onPress={() => handleBoostPress(listing, "30_DAYS")}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.boosterDaysPremium}>30 DAYS</Text>
-            <Text style={styles.boosterPricePremium}>₹500</Text>
-          </TouchableOpacity>
-        </View>
-      </>
-    )}
-  </View>
-)}
+                          <View style={styles.boosterButtons}>
+                            <TouchableOpacity
+                              style={styles.boosterButton}
+                              onPress={() => handleBoostPress(listing, "15_DAYS")}
+                              activeOpacity={0.8}
+                            >
+                              <Text style={styles.boosterDays}>15 DAYS</Text>
+                              <Text style={styles.boosterPrice}>₹250</Text>
+                            </TouchableOpacity>
 
+                            <TouchableOpacity
+                              style={styles.boosterButtonPremium}
+                              onPress={() => handleBoostPress(listing, "30_DAYS")}
+                              activeOpacity={0.8}
+                            >
+                              <Text style={styles.boosterDaysPremium}>30 DAYS</Text>
+                              <Text style={styles.boosterPricePremium}>₹500</Text>
+                            </TouchableOpacity>
+                          </View>
+                        </>
+                      )}
+                    </View>
+                  )}
 
                   <View style={styles.actionRow}>
                     <TouchableOpacity
@@ -750,12 +969,20 @@ const styles = StyleSheet.create({
     backgroundColor: "#F4F7FC",
   },
 
+  // Bottom space keeps the last card and the "Back" link clear of the
+  // bottom tab bar and the floating Sell button.
   content: {
     padding: 14,
-    paddingBottom: 40,
+    paddingBottom: 120,
     width: "100%",
     maxWidth: 700,
     alignSelf: "center",
+  },
+
+  /* ---------- Loading skeleton ---------- */
+  skeletonBlock: {
+    backgroundColor: "#E3E8F1",
+    borderRadius: 8,
   },
 
   headerCard: {
@@ -770,8 +997,8 @@ const styles = StyleSheet.create({
     borderColor: "#E5EAF2",
     shadowColor: "#12224F",
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
     elevation: 2,
   },
 
@@ -814,9 +1041,14 @@ const styles = StyleSheet.create({
   addNewButton: {
     minHeight: 44,
     backgroundColor: "#2F6FED",
-    paddingHorizontal: 16,
+    paddingHorizontal: 18,
     justifyContent: "center",
     borderRadius: 12,
+    shadowColor: "#2F6FED",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 3,
   },
 
   addNewButtonText: {
@@ -832,6 +1064,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     marginBottom: 16,
+    shadowColor: "#12224F",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.22,
+    shadowRadius: 12,
+    elevation: 4,
   },
 
   statItem: {
@@ -853,6 +1090,11 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
 
+  // The number of live ads is shown in green.
+  statValueActive: {
+    color: "#4ADE80",
+  },
+
   statDivider: {
     width: 1,
     height: 30,
@@ -872,9 +1114,15 @@ const styles = StyleSheet.create({
     borderColor: "#E2E8F0",
     shadowColor: "#12224F",
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.07,
+    shadowOpacity: 0.08,
     shadowRadius: 14,
     elevation: 3,
+  },
+
+  // Keeps the open 3-dot menu above the cards below it.
+  listingCardMenuOpen: {
+    zIndex: 20,
+    elevation: 20,
   },
 
   imageContainer: {
@@ -887,6 +1135,131 @@ const styles = StyleSheet.create({
   vehicleImage: {
     width: "100%",
     height: "100%",
+  },
+
+  // Deactivated / sold vehicles look faded.
+  vehicleImageDim: {
+    opacity: 0.4,
+  },
+
+  dimOverlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: "rgba(226, 232, 240, 0.55)",
+    justifyContent: "center",
+    alignItems: "center",
+    pointerEvents: "none",
+  },
+
+  soldOverlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: "rgba(15, 23, 42, 0.5)",
+    justifyContent: "center",
+    alignItems: "center",
+    pointerEvents: "none",
+  },
+
+  overlayLabelDeactivated: {
+    paddingHorizontal: 18,
+    paddingVertical: 8,
+    borderRadius: 10,
+    backgroundColor: "rgba(71, 85, 105, 0.9)",
+  },
+
+  overlayLabelDeactivatedText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "800",
+    letterSpacing: 1.5,
+  },
+
+  overlayLabelSold: {
+    paddingHorizontal: 26,
+    paddingVertical: 10,
+    borderRadius: 8,
+    backgroundColor: "#FFFFFF",
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 6,
+  },
+
+  overlayLabelSoldText: {
+    color: "#12224F",
+    fontSize: 15,
+    fontWeight: "800",
+    letterSpacing: 3,
+  },
+
+  menuButton: {
+    position: "absolute",
+    top: 10,
+    left: 12,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "rgba(18, 34, 79, 0.82)",
+    justifyContent: "center",
+    alignItems: "center",
+    zIndex: 5,
+  },
+
+  menuButtonText: {
+    color: "#FFFFFF",
+    fontSize: 20,
+    fontWeight: "800",
+    lineHeight: 22,
+  },
+
+  menuBox: {
+    position: "absolute",
+    top: 56,
+    left: 12,
+    minWidth: 180,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    paddingVertical: 4,
+    zIndex: 10,
+    elevation: 10,
+    shadowColor: "#12224F",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.18,
+    shadowRadius: 12,
+  },
+
+  menuItem: {
+    minHeight: 46,
+    justifyContent: "center",
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F1F5F9",
+  },
+
+  menuItemLast: {
+    borderBottomWidth: 0,
+  },
+
+  menuItemText: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#1E293B",
+  },
+
+  menuItemDeleteText: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#DC2626",
   },
 
   imagePlaceholder: {
@@ -915,6 +1288,11 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     flexDirection: "row",
     alignItems: "center",
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 4,
+    elevation: 2,
   },
 
   activeStatus: {
@@ -923,6 +1301,10 @@ const styles = StyleSheet.create({
 
   deactivatedStatus: {
     backgroundColor: "#FEE2E2",
+  },
+
+  soldStatus: {
+    backgroundColor: "#E2E8F0",
   },
 
   pendingStatus: {
@@ -942,6 +1324,10 @@ const styles = StyleSheet.create({
 
   deactivatedDot: {
     backgroundColor: "#DC2626",
+  },
+
+  soldDot: {
+    backgroundColor: "#475569",
   },
 
   pendingDot: {
@@ -983,7 +1369,7 @@ const styles = StyleSheet.create({
   },
 
   priceText: {
-    fontSize: 18,
+    fontSize: 19,
     fontWeight: "800",
     color: "#2F6FED",
   },
@@ -1007,6 +1393,7 @@ const styles = StyleSheet.create({
     fontSize: 8,
     color: "#94A3B8",
     fontWeight: "800",
+    letterSpacing: 0.4,
   },
 
   specVal: {
@@ -1072,7 +1459,7 @@ const styles = StyleSheet.create({
 
   editBtn: {
     flex: 1,
-    height: 46,
+    height: 48,
     borderRadius: 12,
     backgroundColor: "#EEF4FF",
     borderWidth: 1,
@@ -1089,7 +1476,7 @@ const styles = StyleSheet.create({
 
   shareBtn: {
     flex: 1,
-    height: 46,
+    height: 48,
     borderRadius: 12,
     backgroundColor: "#F8FAFC",
     borderWidth: 1,
@@ -1106,7 +1493,7 @@ const styles = StyleSheet.create({
 
   deleteBtn: {
     width: 52,
-    height: 46,
+    height: 48,
     borderRadius: 12,
     backgroundColor: "#FEF2F2",
     borderWidth: 1,
@@ -1154,6 +1541,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 22,
     justifyContent: "center",
     borderRadius: 12,
+    shadowColor: "#2F6FED",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 3,
   },
 
   primaryButtonText: {
@@ -1177,6 +1569,8 @@ const styles = StyleSheet.create({
 
   backButton: {
     alignItems: "center",
+    justifyContent: "center",
+    minHeight: 48,
     padding: 15,
     marginTop: 4,
   },
@@ -1186,98 +1580,102 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: "#2F6FED",
   },
-  
-boosterContainer: {
-  marginTop: 14,
-  padding: 14,
-  backgroundColor: "#F4F7FF",
-  borderRadius: 15,
-  borderWidth: 1,
-  borderColor: "#DCE7FF",
-},
 
-boosterTitle: {
-  fontSize: 15,
-  fontWeight: "800",
-  color: "#12224F",
-},
+  boosterContainer: {
+    marginTop: 14,
+    padding: 14,
+    backgroundColor: "#F4F7FF",
+    borderRadius: 15,
+    borderWidth: 1,
+    borderColor: "#DCE7FF",
+  },
 
-boosterSubtitle: {
-  fontSize: 11,
-  color: "#667085",
-  marginTop: 5,
-},
+  boosterTitle: {
+    fontSize: 15,
+    fontWeight: "800",
+    color: "#12224F",
+  },
 
-boosterButtons: {
-  flexDirection: "row",
-  gap: 10,
-  marginTop: 12,
-},
+  boosterSubtitle: {
+    fontSize: 11,
+    color: "#667085",
+    marginTop: 5,
+  },
 
-boosterButton: {
-  flex: 1,
-  minHeight: 65,
-  backgroundColor: "#FFFFFF",
-  borderWidth: 1,
-  borderColor: "#2F6FED",
-  borderRadius: 12,
-  alignItems: "center",
-  justifyContent: "center",
-},
+  boosterButtons: {
+    flexDirection: "row",
+    gap: 10,
+    marginTop: 12,
+  },
 
-boosterButtonPremium: {
-  flex: 1,
-  minHeight: 65,
-  backgroundColor: "#12224F",
-  borderRadius: 12,
-  alignItems: "center",
-  justifyContent: "center",
-},
+  boosterButton: {
+    flex: 1,
+    minHeight: 65,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#2F6FED",
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
 
-boosterDays: {
-  fontSize: 11,
-  fontWeight: "800",
-  color: "#2F6FED",
-},
+  boosterButtonPremium: {
+    flex: 1,
+    minHeight: 65,
+    backgroundColor: "#12224F",
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#12224F",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 3,
+  },
 
-boosterPrice: {
-  fontSize: 18,
-  fontWeight: "800",
-  color: "#12224F",
-  marginTop: 3,
-},
+  boosterDays: {
+    fontSize: 11,
+    fontWeight: "800",
+    color: "#2F6FED",
+  },
 
-boosterDaysPremium: {
-  fontSize: 11,
-  fontWeight: "800",
-  color: "#AFC8FF",
-},
+  boosterPrice: {
+    fontSize: 18,
+    fontWeight: "800",
+    color: "#12224F",
+    marginTop: 3,
+  },
 
-boosterPricePremium: {
-  fontSize: 18,
-  fontWeight: "800",
-  color: "#FFFFFF",
-  marginTop: 3,
-},
+  boosterDaysPremium: {
+    fontSize: 11,
+    fontWeight: "800",
+    color: "#AFC8FF",
+  },
 
-boostActiveBox: {
-  backgroundColor: "#E8F8EF",
-  borderRadius: 12,
-  padding: 13,
-},
+  boosterPricePremium: {
+    fontSize: 18,
+    fontWeight: "800",
+    color: "#FFFFFF",
+    marginTop: 3,
+  },
 
-boostActiveTitle: {
-  fontSize: 14,
-  fontWeight: "800",
-  color: "#15803D",
-},
+  boostActiveBox: {
+    backgroundColor: "#E8F8EF",
+    borderRadius: 12,
+    padding: 13,
+  },
 
-boostActiveText: {
-  fontSize: 12,
-  color: "#166534",
-  marginTop: 5,
-},
+  boostActiveTitle: {
+    fontSize: 14,
+    fontWeight: "800",
+    color: "#15803D",
+  },
 
+  boostActiveText: {
+    fontSize: 12,
+    color: "#166534",
+    marginTop: 5,
+  },
 });
 
 export default MyListings;

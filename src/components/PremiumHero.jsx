@@ -57,6 +57,8 @@ const VEHICLE_CATEGORIES = [
   },
 ];
 
+const SELL_FEATURES = ['Fast Listing', 'Trusted Buyers', 'Better Price'];
+
 export default function PremiumHero({
   setActiveTab,
   userName,
@@ -80,6 +82,11 @@ export default function PremiumHero({
 
   const activeSlide = VEHICLE_SLIDES[slideIndex];
   const imageFailed = Boolean(failedImages[activeSlide.image]);
+
+  // The last word of the title is shown in the brand blue.
+  const titleWords = activeSlide.title.split(' ');
+  const titleLast = titleWords.pop();
+  const titleStart = titleWords.join(' ');
 
   useEffect(() => {
     const animation = Animated.parallel([
@@ -132,59 +139,201 @@ export default function PremiumHero({
     };
   }, [imageOpacity]);
 
+  const goToSlide = (index) => {
+    imageOpacity.stopAnimation();
+    imageOpacity.setValue(0);
+    setSlideIndex(index);
+
+    Animated.timing(imageOpacity, {
+      toValue: 1,
+      duration: 600,
+      useNativeDriver: true,
+    }).start();
+  };
+
+  const imageLayer = (
+    <Animated.View
+      style={[
+        styles.imageFill,
+        { opacity: imageOpacity },
+      ]}
+    >
+      {imageFailed ? (
+        <View style={styles.imageFallback}>
+          <Text style={styles.imageFallbackIcon}>🚘</Text>
+          <Text style={styles.imageFallbackText}>CARVIO</Text>
+        </View>
+      ) : (
+        <Image
+          key={activeSlide.image}
+          source={{ uri: activeSlide.image }}
+          style={styles.heroImage}
+          resizeMode="cover"
+          onError={() =>
+            setFailedImages((previous) => ({
+              ...previous,
+              [activeSlide.image]: true,
+            }))
+          }
+        />
+      )}
+
+      <View
+        style={[styles.imageFade, isMobile && styles.imageFadeMobile]}
+        pointerEvents="none"
+      />
+    </Animated.View>
+  );
+
   return (
     <View style={[styles.heroContainer, isMobile && styles.heroMobile]}>
-      <View style={[styles.heroMain, isMobile && styles.heroMainMobile]}>
-        <Animated.View
+      <View style={[styles.bannerWrap, isMobile && styles.bannerWrapMobile]}>
+        <View
           style={[
-            styles.imageWrap,
-            isMobile && styles.imageWrapMobile,
-            isSmallMobile && styles.imageWrapSmall,
-            { opacity: imageOpacity },
+            styles.banner,
+            isMobile && styles.bannerMobile,
+            isMobile && isSmallMobile && styles.bannerSmall,
           ]}
         >
-          {imageFailed ? (
-            <View style={styles.imageFallback}>
-              <Text style={styles.imageFallbackIcon}>🚘</Text>
-              <Text style={styles.imageFallbackText}>CARVIO</Text>
+          {imageLayer}
+
+          {isMobile ? (
+            <View style={styles.mobileBadge}>
+              <View style={styles.badgeDot} />
+              <Text style={styles.mobileBadgeText}>
+                INDIA'S SMARTER AUTO MARKETPLACE
+              </Text>
             </View>
-          ) : (
-            <Image
-              key={activeSlide.image}
-              source={{ uri: activeSlide.image }}
-              style={styles.heroImage}
-              resizeMode="cover"
-              onError={() =>
-                setFailedImages((previous) => ({
-                  ...previous,
-                  [activeSlide.image]: true,
-                }))
-              }
-            />
-          )}
+          ) : null}
 
-          <View style={styles.imageOverlay} pointerEvents="none" />
+          <Animated.View
+            style={[
+              styles.contentContainer,
+              isMobile && styles.contentMobile,
+              isSmallMobile && styles.contentSmall,
+              {
+                opacity: contentOpacity,
+                transform: [{ translateY: contentMove }],
+              },
+            ]}
+          >
+            {!isMobile ? (
+              <View style={styles.topBadge}>
+                <View style={styles.badgeDot} />
+                <Text style={styles.topBadgeText}>
+                  INDIA'S SMARTER AUTO MARKETPLACE
+                </Text>
+              </View>
+            ) : null}
 
-          <View style={styles.imageBadge}>
-            <Text style={styles.imageBadgeText}>{activeSlide.label}</Text>
-          </View>
+            <Text
+              style={[
+                styles.heroTitle,
+                isMobile && styles.heroTitleMobile,
+                isSmallMobile && styles.heroTitleSmall,
+              ]}
+            >
+              {titleStart}{' '}
+              <Text
+                style={[
+                  styles.heroTitleAccent,
+                  isMobile && styles.heroTitleAccentMobile,
+                ]}
+              >
+                {titleLast}
+              </Text>
+            </Text>
 
-          <View style={styles.slideIndicators}>
+            {!isMobile || userName ? (
+              <Text
+                style={[styles.welcomeText, isMobile && styles.welcomeTextMobile]}
+              >
+                {userName ? `Welcome back, ${userName} 👋` : 'Buy smarter. Sell faster.'}
+              </Text>
+            ) : null}
+
+            <Text
+              numberOfLines={isMobile ? 1 : undefined}
+              style={[styles.heroSubtitle, isMobile && styles.heroSubtitleMobile]}
+            >
+              {activeSlide.subtitle}
+              {!isMobile ? ' Buy or sell with confidence on CARVIO.' : ''}
+            </Text>
+
+            {!isMobile ? (
+            <View style={styles.trustRow}>
+              <View style={styles.trustItem}>
+                <View style={styles.trustIcon}>
+                  <Text style={styles.trustIconText}>✓</Text>
+                </View>
+                <Text style={styles.trustText}>Verified Listings</Text>
+              </View>
+
+              <View style={styles.trustItem}>
+                <View style={styles.trustIcon}>
+                  <Text style={styles.trustIconText}>✓</Text>
+                </View>
+                <Text style={styles.trustText}>Trusted Marketplace</Text>
+              </View>
+            </View>
+            ) : null}
+
+            <Pressable
+              onPress={() => setActiveTab('BUY CARS')}
+              style={({ pressed }) => [
+                styles.exploreButton,
+                isMobile && styles.exploreButtonMobile,
+                pressed && styles.cardPressed,
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel="Explore listings"
+            >
+              <Text style={styles.exploreButtonText}>Explore Listings →</Text>
+            </Pressable>
+          </Animated.View>
+
+          <Pressable
+            onPress={() =>
+              goToSlide((slideIndex - 1 + VEHICLE_SLIDES.length) % VEHICLE_SLIDES.length)
+            }
+            hitSlop={8}
+            style={[
+              styles.arrowButton,
+              styles.arrowLeft,
+              isMobile && styles.arrowMobile,
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel="Previous slide"
+          >
+            <Text style={styles.arrowText}>‹</Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => goToSlide((slideIndex + 1) % VEHICLE_SLIDES.length)}
+            hitSlop={8}
+            style={[
+              styles.arrowButton,
+              styles.arrowRight,
+              isMobile && styles.arrowMobile,
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel="Next slide"
+          >
+            <Text style={styles.arrowText}>›</Text>
+          </Pressable>
+
+          <View
+            style={[
+              styles.slideIndicators,
+              isMobile && styles.slideIndicatorsMobile,
+              isMobile && isSmallMobile && styles.slideIndicatorsSmall,
+            ]}
+          >
             {VEHICLE_SLIDES.map((slide, index) => (
               <Pressable
                 key={slide.label}
                 hitSlop={8}
-                onPress={() => {
-                  imageOpacity.stopAnimation();
-                  imageOpacity.setValue(0);
-                  setSlideIndex(index);
-
-                  Animated.timing(imageOpacity, {
-                    toValue: 1,
-                    duration: 600,
-                    useNativeDriver: true,
-                  }).start();
-                }}
+                onPress={() => goToSlide(index)}
                 style={[
                   styles.slideIndicator,
                   index === slideIndex && styles.slideIndicatorActive,
@@ -192,107 +341,97 @@ export default function PremiumHero({
               />
             ))}
           </View>
-        </Animated.View>
-
-        <Animated.View
-          style={[
-            styles.contentContainer,
-            isMobile && styles.contentMobile,
-            isSmallMobile && styles.contentSmall,
-            {
-              opacity: contentOpacity,
-              transform: [{ translateY: contentMove }],
-            },
-          ]}
-        >
-          <View style={styles.topBadge}>
-            <View style={styles.badgeDot} />
-            <Text style={styles.topBadgeText}>
-              INDIA'S SMARTER AUTO MARKETPLACE
-            </Text>
-          </View>
-
-          <Text
-            style={[
-              styles.heroTitle,
-              isMobile && styles.heroTitleMobile,
-              isSmallMobile && styles.heroTitleSmall,
-            ]}
-          >
-            {activeSlide.title}
-          </Text>
-
-          <Text style={styles.welcomeText}>
-            {userName ? `Welcome back, ${userName} 👋` : 'Buy smarter. Sell faster.'}
-          </Text>
-
-          <Text style={styles.heroSubtitle}>
-            {activeSlide.subtitle} Buy or sell with confidence on CARVIO.
-          </Text>
-
-          <View style={styles.trustRow}>
-            <View style={styles.trustChip}>
-              <Text style={styles.trustText}>✓ Verified listings</Text>
-            </View>
-            <View style={styles.trustChip}>
-              <Text style={styles.trustText}>✓ Trusted marketplace</Text>
-            </View>
-          </View>
-        </Animated.View>
+        </View>
       </View>
 
       <View style={[styles.categorySection, isMobile && styles.categorySectionMobile]}>
-        <View style={styles.categoryHeading}>
-          <View>
-            <Text style={styles.sectionEyebrow}>EXPLORE CARVIO</Text>
-            <Text style={styles.sectionTitle}>Find the right vehicle</Text>
+        <View style={[styles.categoryBlock, isMobile && styles.categoryBlockMobile]}>
+          <View style={[styles.categoryHeading, isMobile && styles.categoryHeadingMobile]}>
+            <View>
+              <Text style={styles.sectionEyebrow}>EXPLORE CARVIO</Text>
+              <Text style={styles.sectionTitle}>Find the right vehicle</Text>
+              <Text style={styles.sectionSub}>Browse from our categories</Text>
+            </View>
+
+            <Pressable
+              onPress={() => setActiveTab('BUY CARS')}
+              hitSlop={8}
+              accessibilityRole="button"
+            >
+              <Text
+                style={[
+                  styles.viewAllText,
+                  isMobile && styles.viewAllTextMobile,
+                ]}
+              >
+                View all →
+              </Text>
+            </Pressable>
           </View>
 
-          <Pressable
-            onPress={() => setActiveTab('BUY CARS')}
-            hitSlop={8}
-            accessibilityRole="button"
-          >
-            <Text style={styles.viewAllText}>View all →</Text>
-          </Pressable>
-        </View>
+          <View style={[styles.categoryRow, isMobile && styles.categoryRowMobile]}>
+            {VEHICLE_CATEGORIES.map((category) => {
+              const isSelected = selectedType === category.value;
 
-        <View style={styles.categoryRow}>
-          {VEHICLE_CATEGORIES.map((category) => {
-            const isSelected = selectedType === category.value;
-
-            return (
-              <Pressable
-                key={category.title}
-                onPress={() =>
-                  setSelectedType(isSelected ? '' : category.value)
-                }
-                style={({ pressed }) => [
-                  styles.categoryCard,
-                  isSelected && styles.categoryCardActive,
-                  pressed && styles.cardPressed,
-                ]}
-                accessibilityRole="button"
-                accessibilityState={{ selected: isSelected }}
-                accessibilityLabel={`${category.title}. ${category.description}`}
-              >
-                <View style={styles.categoryIconWrap}>
-                  <Text style={styles.categoryIcon}>{category.icon}</Text>
-                </View>
-
-                <Text
-                  numberOfLines={1}
-                  style={[
-                    styles.categoryTitle,
-                    isSelected && styles.categoryTitleActive,
+              return (
+                <Pressable
+                  key={category.title}
+                  onPress={() =>
+                    setSelectedType(isSelected ? '' : category.value)
+                  }
+                  style={({ pressed }) => [
+                    styles.categoryCard,
+                    isMobile && styles.categoryCardMobile,
+                    isSelected && styles.categoryCardActive,
+                    pressed && styles.cardPressed,
                   ]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isSelected }}
+                  accessibilityLabel={`${category.title}. ${category.description}`}
                 >
-                  {category.title}
-                </Text>
-              </Pressable>
-            );
-          })}
+                  <View
+                    style={[
+                      styles.categoryIconWrap,
+                      isMobile && styles.categoryIconWrapMobile,
+                    ]}
+                  >
+                    <Text style={styles.categoryIcon}>{category.icon}</Text>
+                  </View>
+
+                  <View
+                    style={[
+                      styles.categoryTextWrap,
+                      isMobile && styles.categoryTextMobile,
+                    ]}
+                  >
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        styles.categoryTitle,
+                        isSelected && styles.categoryTitleActive,
+                      ]}
+                    >
+                      {category.title}
+                    </Text>
+                    {!isMobile ? (
+                      <Text numberOfLines={1} style={styles.categoryDesc}>
+                        {category.description}
+                      </Text>
+                    ) : null}
+                  </View>
+
+                  {!isMobile ? (
+                    <View style={styles.categoryArrow}>
+                      <Text style={styles.categoryArrowText}>→</Text>
+                    </View>
+                  ) : null}
+                </Pressable>
+              );
+            })}
+          </View>
         </View>
+
+        <View style={styles.listingsSpace} />
 
         <HomeListings
           vehicleType={selectedType}
@@ -305,6 +444,7 @@ export default function PremiumHero({
           onPress={() => setActiveTab('SELL CARS')}
           style={({ pressed }) => [
             styles.sellBanner,
+            isMobile && styles.sellBannerMobile,
             pressed && styles.cardPressed,
           ]}
           accessibilityRole="button"
@@ -320,6 +460,14 @@ export default function PremiumHero({
             <Text style={styles.sellBannerSubtitle}>
               List your vehicle on CARVIO.
             </Text>
+
+            <View style={styles.sellFeatureRow}>
+              {SELL_FEATURES.map((feature) => (
+                <View key={feature} style={styles.sellFeatureChip}>
+                  <Text style={styles.sellFeatureText}>✓ {feature}</Text>
+                </View>
+              ))}
+            </View>
           </View>
 
           <View style={styles.sellBannerButton}>

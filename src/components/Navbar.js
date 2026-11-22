@@ -33,7 +33,7 @@ const NAV_ITEMS = [
 // "label" is the activeTab value used by the parent screen.
 const BOTTOM_TABS = [
   { label: 'HOME', title: 'Home', icon: '⌂' },
-  { label: 'MESSAGES', title: 'Chat', icon: '💬' },
+  
   { label: 'SELL CARS', title: 'Sell', icon: '＋', center: true },
   { label: 'MY LISTINGS', title: 'My Ads', icon: '▤' },
   { label: 'MY ACCOUNT', title: 'Account', icon: '👤' },

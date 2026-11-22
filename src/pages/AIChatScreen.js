@@ -86,79 +86,72 @@ export default function AIChatScreen({ setActiveTab }) {
     }
   };
 
-  const sendMessage = async () => {
-    if (!message.trim() || loading) {
-      return;
-    }
+  
+const sendMessage = async () => {
+  if (!message.trim() || loading) {
+    return;
+  }
 
-    const userMessage = message.trim();
+  const userMessage = message.trim();
+
+  setMessages((prev) => [
+    ...prev,
+    {
+      id: Date.now().toString(),
+      text: userMessage,
+      sender: "user",
+      cars: [],
+    },
+  ]);
+
+  setMessage("");
+  setLoading(true);
+
+  try {
+    const response = await fetch(
+      "https://carvio-backend.onrender.com/ai/chat",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          message: userMessage,
+        }),
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || "AI request failed");
+    }
 
     setMessages((prev) => [
       ...prev,
       {
-        id: Date.now().toString(),
-        text: userMessage,
-        sender: "user",
+        id: (Date.now() + 1).toString(),
+        text: data.reply || "Sorry, I could not generate a response.",
+        sender: "ai",
+        cars: Array.isArray(data.cars) ? data.cars : [],
+      },
+    ]);
+  } catch (error) {
+    console.log("AI CHAT ERROR:", error);
+
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: (Date.now() + 1).toString(),
+        text: "Unable to connect to CARVIO AI. Please try again.",
+        sender: "ai",
         cars: [],
       },
     ]);
-
-    setMessage("");
-    setLoading(true);
-
-    try {
-      const response = await fetch(
-        "https://carvio-backend.onrender.com/ai/chat",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            message: userMessage,
-          }),
-        }
-      );
-
-      const data = await response.json();
-
-      if (data.success) {
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: (Date.now() + 1).toString(),
-            text: data.reply,
-            sender: "ai",
-            cars: data.cars || [],
-          },
-        ]);
-      } else {
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: (Date.now() + 1).toString(),
-            text: "Sorry, I couldn't process your request.",
-            sender: "ai",
-            cars: [],
-          },
-        ]);
-      }
-    } catch (error) {
-      console.log("AI CHAT ERROR:", error);
-
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: (Date.now() + 1).toString(),
-          text: "Unable to connect to CARVIO AI. Please make sure the backend is running.",
-          sender: "ai",
-          cars: [],
-        },
-      ]);
-    }
-
+  } finally {
     setLoading(false);
-  };
+  }
+};
 
   const renderCarCard = (car) => {
     const imageUrl =

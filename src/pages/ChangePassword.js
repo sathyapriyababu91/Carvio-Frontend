@@ -8,14 +8,27 @@ import {
   TextInput,
   TouchableOpacity,
   ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
   useWindowDimensions,
 } from "react-native";
 
 import { getToken } from "../utils/authStorage";
+import { API_URL } from "../utils/config";
+
+// outlineStyle is a web-only style; keep it away from native platforms.
+const WEB_NO_OUTLINE =
+  Platform.OS === "web" ? { outlineStyle: "none" } : {};
 
 const getStrength = (password) => {
   if (!password) {
     return { score: 0, label: "", color: "#E5E7EB" };
+  }
+
+  // Anything under 6 characters is always "Too short", even when it mixes
+  // capital letters and numbers.
+  if (password.length < 6) {
+    return { score: 1, label: "Too short", color: "#EF4444" };
   }
 
   let score = 0;
@@ -44,31 +57,50 @@ const PasswordField = ({
   visible,
   onToggle,
   helper,
-}) => (
-  <View style={styles.inputGroup}>
-    <Text style={styles.label}>{label}</Text>
+}) => {
+  // Blue border while the person is typing in this field (UI only).
+  const [focused, setFocused] = useState(false);
 
-    <View style={styles.passwordContainer}>
-      <Text style={styles.fieldIcon}>🔑</Text>
+  return (
+    <View style={styles.inputGroup}>
+      <Text style={styles.label}>{label}</Text>
 
-      <TextInput
-        style={styles.passwordInput}
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor="#9CA3AF"
-        secureTextEntry={!visible}
-        autoCapitalize="none"
-      />
+      <View
+        style={[
+          styles.passwordContainer,
+          focused && styles.passwordContainerFocused,
+        ]}
+      >
+        <Text style={styles.fieldIcon}>🔑</Text>
 
-      <TouchableOpacity onPress={onToggle} activeOpacity={0.7}>
-        <Text style={styles.eye}>{visible ? "🙈" : "👁️"}</Text>
-      </TouchableOpacity>
+        <TextInput
+          style={styles.passwordInput}
+          value={value}
+          onChangeText={onChangeText}
+          placeholder={placeholder}
+          placeholderTextColor="#9CA3AF"
+          secureTextEntry={!visible}
+          autoCapitalize="none"
+          autoCorrect={false}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+        />
+
+        <TouchableOpacity
+          onPress={onToggle}
+          activeOpacity={0.7}
+          style={styles.eyeButton}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          accessibilityLabel={visible ? "Hide password" : "Show password"}
+        >
+          <Text style={styles.eye}>{visible ? "🙈" : "👁️"}</Text>
+        </TouchableOpacity>
+      </View>
+
+      {helper}
     </View>
-
-    {helper}
-  </View>
-);
+  );
+};
 
 const Checklist = ({ items, dark }) => (
   <View style={styles.checklist}>
@@ -112,6 +144,7 @@ const ChangePassword = ({ setActiveTab }) => {
   const [success, setSuccess] = useState("");
 
   const redirectTimer = useRef(null);
+  const scrollRef = useRef(null);
 
   const { width } = useWindowDimensions();
   const isWide = width >= 900;
@@ -124,6 +157,14 @@ const ChangePassword = ({ setActiveTab }) => {
       }
     };
   }, []);
+
+  // The error / success message sits at the top of the card. Scroll up so
+  // the person always sees it, even after pressing the button at the bottom.
+  useEffect(() => {
+    if (error || success) {
+      scrollRef.current?.scrollTo?.({ y: 0, animated: true });
+    }
+  }, [error, success]);
 
   const strength = getStrength(newPassword);
 
@@ -188,8 +229,9 @@ const ChangePassword = ({ setActiveTab }) => {
         return;
       }
 
+      // Same server address as the rest of the app (utils/config).
       const response = await fetch(
-        "https://carvio-backend.onrender.com/auth/change-password",
+        `${API_URL}/auth/change-password`,
         {
           method: "PUT",
           headers: {
@@ -204,8 +246,6 @@ const ChangePassword = ({ setActiveTab }) => {
       );
 
       const data = await response.json();
-
-      console.log("CHANGE PASSWORD RESPONSE:", data);
 
       if (!response.ok) {
         setError(data.message || "Unable to change password.");
@@ -240,7 +280,7 @@ const ChangePassword = ({ setActiveTab }) => {
         isWide ? styles.infoPanelWide : styles.infoPanelNarrow,
       ]}
     >
-      <View pointerEvents="none" style={styles.infoGlow} />
+      <View style={styles.infoGlow} />
 
       <View style={styles.iconCircle}>
         <Text style={styles.lockIcon}>🔒</Text>
@@ -340,10 +380,13 @@ const ChangePassword = ({ setActiveTab }) => {
       {!isWide && <Checklist items={checklistItems} />}
 
       <TouchableOpacity
-        style={[styles.changeButton, loading && styles.disabledButton]}
+        style={[
+          styles.changeButton,
+          (loading || !!success) && styles.disabledButton,
+        ]}
         activeOpacity={0.85}
         onPress={handleChangePassword}
-        disabled={loading}
+        disabled={loading || !!success}
       >
         {loading ? (
           <>
@@ -369,24 +412,31 @@ const ChangePassword = ({ setActiveTab }) => {
   );
 
   return (
-    <ScrollView
-      style={styles.container}
-      showsVerticalScrollIndicator={false}
-      keyboardShouldPersistTaps="handled"
+    // Lifts the form above the keyboard on iPhones.
+    <KeyboardAvoidingView
+      style={styles.screen}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <View
-        style={[
-          styles.content,
-          isWide && styles.contentWide,
-          isMobile && styles.contentMobile,
-        ]}
+      <ScrollView
+        ref={scrollRef}
+        style={styles.container}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
-        {infoPanel}
-        <View style={isWide ? styles.formCol : styles.formColStack}>
-          {formCard}
+        <View
+          style={[
+            styles.content,
+            isWide && styles.contentWide,
+            isMobile && styles.contentMobile,
+          ]}
+        >
+          {infoPanel}
+          <View style={isWide ? styles.formCol : styles.formColStack}>
+            {formCard}
+          </View>
         </View>
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 };
 
@@ -396,9 +446,13 @@ const BLUE = "#2F6FED";
 const BORDER = "#E4EAF4";
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: "#F4F6FB",
+  },
+
   container: {
     flex: 1,
-    backgroundColor: "#F6F8FC",
   },
 
   content: {
@@ -416,9 +470,12 @@ const styles = StyleSheet.create({
     gap: 24,
     paddingTop: 40,
   },
+  // Bottom space keeps the buttons clear of the bottom tab bar and the
+  // floating Sell button.
   contentMobile: {
     padding: 14,
     paddingTop: 16,
+    paddingBottom: 120,
     gap: 14,
   },
 
@@ -428,6 +485,11 @@ const styles = StyleSheet.create({
     borderRadius: 26,
     overflow: "hidden",
     padding: 28,
+    shadowColor: NAVY,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.22,
+    shadowRadius: 18,
+    elevation: 5,
   },
   infoPanelWide: {
     width: 340,
@@ -436,6 +498,7 @@ const styles = StyleSheet.create({
   infoPanelNarrow: {
     width: "100%",
   },
+  // pointerEvents is given in the style (the prop is deprecated).
   infoGlow: {
     position: "absolute",
     top: -90,
@@ -444,6 +507,7 @@ const styles = StyleSheet.create({
     height: 260,
     borderRadius: 130,
     backgroundColor: "rgba(47,111,237,0.28)",
+    pointerEvents: "none",
   },
   iconCircle: {
     width: 64,
@@ -509,8 +573,9 @@ const styles = StyleSheet.create({
     borderColor: BORDER,
     shadowColor: NAVY,
     shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.05,
+    shadowOpacity: 0.06,
     shadowRadius: 18,
+    elevation: 3,
   },
   cardMobile: {
     padding: 18,
@@ -567,8 +632,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingLeft: 14,
-    paddingRight: 12,
+    paddingRight: 8,
     backgroundColor: "#FAFBFE",
+  },
+  passwordContainerFocused: {
+    borderColor: BLUE,
+    backgroundColor: "#FFFFFF",
   },
   fieldIcon: {
     fontSize: 16,
@@ -579,11 +648,16 @@ const styles = StyleSheet.create({
     height: 50,
     fontSize: 15,
     color: "#101B36",
-    outlineStyle: "none",
+    ...WEB_NO_OUTLINE,
+  },
+  eyeButton: {
+    minWidth: 40,
+    height: 40,
+    alignItems: "center",
+    justifyContent: "center",
   },
   eye: {
     fontSize: 19,
-    paddingHorizontal: 4,
   },
   helperText: {
     fontSize: 12,
@@ -673,6 +747,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 22,
     flexDirection: "row",
     alignItems: "center",
+    shadowColor: BLUE,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
+    elevation: 4,
   },
   disabledButton: {
     opacity: 0.7,

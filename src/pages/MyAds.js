@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -8,7 +8,8 @@ import {
   TextInput,
   Share,
   Modal,
-  ActivityIndicator,
+  Animated,
+  RefreshControl,
   Platform,
   useWindowDimensions,
 } from 'react-native';
@@ -158,6 +159,56 @@ const getLocationText = (location) => {
   return looksLikeCoordinates ? '' : text;
 };
 
+// Grey pulsing block, used to build the loading placeholder cards.
+const SkeletonBlock = ({ style }) => {
+  const pulse = useRef(new Animated.Value(0.45)).current;
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, {
+          toValue: 1,
+          duration: 700,
+          useNativeDriver: Platform.OS !== 'web',
+        }),
+        Animated.timing(pulse, {
+          toValue: 0.45,
+          duration: 700,
+          useNativeDriver: Platform.OS !== 'web',
+        }),
+      ])
+    );
+
+    loop.start();
+
+    return () => loop.stop();
+  }, [pulse]);
+
+  return (
+    <Animated.View
+      style={[styles.skeletonBlock, style, { opacity: pulse }]}
+    />
+  );
+};
+
+const SkeletonCarCard = ({ isMobile }) => (
+  <View style={[styles.carCard, isMobile && styles.carCardMobile]}>
+    <SkeletonBlock
+      style={{ width: '100%', height: 210, borderRadius: 0 }}
+    />
+
+    <View style={styles.cardContent}>
+      <SkeletonBlock style={{ width: '65%', height: 19 }} />
+      <SkeletonBlock style={{ width: '40%', height: 13, marginTop: 8 }} />
+      <SkeletonBlock style={{ width: '45%', height: 22, marginTop: 16 }} />
+      <SkeletonBlock style={{ width: '100%', height: 13, marginTop: 16 }} />
+      <SkeletonBlock
+        style={{ width: '100%', height: 48, marginTop: 18, borderRadius: 14 }}
+      />
+    </View>
+  </View>
+);
+
 export default function MyAds({ setActiveTab }) {
   const { width } = useWindowDimensions();
   const isMobile = width < 768;
@@ -169,7 +220,10 @@ export default function MyAds({ setActiveTab }) {
 
   const [cars, setCars] = useState([]);
   const [loadingCars, setLoadingCars] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState('');
+  // Ids of the cars whose picture could not be loaded.
+  const [failedImages, setFailedImages] = useState({});
 
   const [manualModalVisible, setManualModalVisible] = useState(false);
   const [modalSearchText, setModalSearchText] = useState('');
@@ -180,56 +234,57 @@ export default function MyAds({ setActiveTab }) {
     fetchCars();
   }, []);
 
-  const fetchCars = async () => {
-    try {
-      setLoadingCars(true);
-      setLoadError('');
+  // isRefresh === true means pull-to-refresh: the old list stays on the
+  // screen (no skeleton flash) while the new data loads.
+  const fetchCars = async (isRefresh = false) => {
+    const silent = isRefresh === true;
 
-      console.log("Fetching cars from:", `${API_URL}/car/all`);
+    try {
+      if (!silent) setLoadingCars(true);
+      setLoadError('');
 
       const response = await fetch(`${API_URL}/car/all`);
 
-      console.log("Response status:", response.status);
-
       const data = await response.json();
 
-      console.log('Cars API Response:', data);
-
       if (data.success) {
-        const formattedCars = (data.cars || []).map((car) => ({
-          id: car._id,
+        const formattedCars = (data.cars || [])
+          // Only live ads are shown to buyers (same rule as the Buy page).
+          .filter((car) => !car.status || car.status === 'ACTIVE')
+          .map((car) => ({
+            id: car._id,
 
-          name: car.title || car.brand || 'Car',
+            name: car.title || car.brand || 'Car',
 
-          variant: car.modelName || '',
+            variant: car.modelName || '',
 
-          year: car.year?.toString() || '',
+            year: car.year?.toString() || '',
 
-          fuel: car.fuelType || '',
+            fuel: car.fuelType || '',
 
-          transmission: car.transmission || '',
+            transmission: car.transmission || '',
 
-          km: car.kmsDriven
-            ? `${Number(car.kmsDriven).toLocaleString('en-IN')} km`
-            : '',
+            km: car.kmsDriven
+              ? `${Number(car.kmsDriven).toLocaleString('en-IN')} km`
+              : '',
 
-          owners: car.ownerType || '1st Owner',
+            owners: car.ownerType || '1st Owner',
 
-          price: car.price
-            ? `₹${Number(car.price).toLocaleString('en-IN')}`
-            : '',
+            price: car.price
+              ? `₹${Number(car.price).toLocaleString('en-IN')}`
+              : '',
 
-          location: car.location || '',
+            location: car.location || '',
 
-          locationText: getLocationText(car.location),
+            locationText: getLocationText(car.location),
 
-          image:
-            car.images && car.images.length > 0
-              ? car.images[0]
-              : 'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=900&q=80',
+            image:
+              car.images && car.images.length > 0
+                ? car.images[0]
+                : 'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=900&q=80',
 
-          images: car.images || [],
-        }));
+            images: car.images || [],
+          }));
 
         setCars(formattedCars);
       } else {
@@ -241,8 +296,15 @@ export default function MyAds({ setActiveTab }) {
       setCars([]);
       setLoadError('Unable to connect to the server.');
     } finally {
-      setLoadingCars(false);
+      if (!silent) setLoadingCars(false);
     }
+  };
+
+  // Pull down on the page to reload the cars.
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await fetchCars(true);
+    setRefreshing(false);
   };
 
   const toggleFavourite = (carId) => {
@@ -353,6 +415,14 @@ export default function MyAds({ setActiveTab }) {
           isMobile && styles.contentContainerMobile,
         ]}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={['#2F6FED']}
+            tintColor="#2F6FED"
+          />
+        }
       >
         {/* HEADER */}
         <View style={styles.header}>
@@ -372,7 +442,7 @@ export default function MyAds({ setActiveTab }) {
               📍 Select Your City
             </Text>
 
-            <TouchableOpacity onPress={openCityModal} hitSlop={8}>
+            <TouchableOpacity onPress={openCityModal} hitSlop={12}>
               <Text style={styles.viewAllCitiesText}>
                 View all cities
               </Text>
@@ -436,7 +506,7 @@ export default function MyAds({ setActiveTab }) {
           {searchText.length > 0 && (
             <TouchableOpacity
               onPress={() => setSearchText('')}
-              hitSlop={10}
+              hitSlop={14}
               accessibilityLabel="Clear search"
             >
               <Text style={styles.searchClear}>✕</Text>
@@ -456,15 +526,19 @@ export default function MyAds({ setActiveTab }) {
             <Text style={styles.resultsCount}>
               {loadingCars
                 ? 'Loading cars...'
-                : `${filteredCars.length} cars available`}
+                : `${filteredCars.length} ${
+                    filteredCars.length === 1 ? 'car' : 'cars'
+                  } available`}
             </Text>
           </View>
         </View>
 
         {/* LOADING */}
         {loadingCars && (
-          <View style={styles.loadingBox}>
-            <ActivityIndicator size="large" color="#2F6FED" />
+          <View style={styles.carGrid}>
+            {[1, 2, 3].map((item) => (
+              <SkeletonCarCard key={item} isMobile={isMobile} />
+            ))}
           </View>
         )}
 
@@ -481,7 +555,7 @@ export default function MyAds({ setActiveTab }) {
 
             <TouchableOpacity
               style={styles.retryButton}
-              onPress={fetchCars}
+              onPress={() => fetchCars()}
               activeOpacity={0.85}
             >
               <Text style={styles.retryButtonText}>Try Again</Text>
@@ -496,6 +570,8 @@ export default function MyAds({ setActiveTab }) {
               const isFavourite =
                 favourites.includes(car.id);
 
+              const showImage = car.image && !failedImages[car.id];
+
               return (
                 <View
                   key={car.id}
@@ -506,11 +582,29 @@ export default function MyAds({ setActiveTab }) {
                 >
                   {/* IMAGE */}
                   <View style={styles.imageContainer}>
-                    <Image
-                      source={{ uri: car.image }}
-                      style={styles.carImage}
-                      resizeMode="cover"
-                    />
+                    {showImage ? (
+                      <Image
+                        source={{ uri: car.image }}
+                        style={styles.carImage}
+                        resizeMode="cover"
+                        onError={() =>
+                          setFailedImages((previous) => ({
+                            ...previous,
+                            [car.id]: true,
+                          }))
+                        }
+                      />
+                    ) : (
+                      <View style={styles.imagePlaceholder}>
+                        <Text style={styles.imagePlaceholderIcon}>
+                          🚗
+                        </Text>
+
+                        <Text style={styles.imagePlaceholderText}>
+                          No Image
+                        </Text>
+                      </View>
+                    )}
 
                     {/* FAVOURITE */}
                     <TouchableOpacity
@@ -585,21 +679,21 @@ export default function MyAds({ setActiveTab }) {
                     {/* DETAILS */}
                     <View style={styles.detailsRow}>
                       <Text style={styles.detailText}>
-                        📅 {car.year}
+                        📅 {car.year || '-'}
                       </Text>
 
                       <Text style={styles.detailText}>
-                        🛣️ {car.km}
+                        🛣️ {car.km || '-'}
                       </Text>
                     </View>
 
                     <View style={styles.detailsRow}>
                       <Text style={styles.detailText}>
-                        ⛽ {car.fuel}
+                        ⛽ {car.fuel || '-'}
                       </Text>
 
                       <Text style={styles.detailText}>
-                        ⚙️ {car.transmission}
+                        ⚙️ {car.transmission || '-'}
                       </Text>
                     </View>
 

@@ -5,10 +5,15 @@ import {
   StyleSheet,
   TouchableOpacity,
   ScrollView,
+  Alert,
+  Platform,
   useWindowDimensions,
 } from "react-native";
 
 import { getUser, clearAuth } from "../utils/authStorage";
+
+// Shown at the bottom of the page. Change it when you publish a new build.
+const APP_VERSION = "1.0.0";
 
 const profileItems = [
   {
@@ -16,18 +21,21 @@ const profileItems = [
     title: "My Profile",
     subtitle: "View your personal details",
     tab: "MY PROFILE",
+    tint: "#EAF1FF",
   },
   {
     icon: "✏️",
     title: "Edit Profile",
     subtitle: "Update your name, phone and address",
     tab: "EDIT PROFILE",
+    tint: "#FFF1E6",
   },
   {
     icon: "🔐",
     title: "Change Password",
     subtitle: "Update your account password",
     tab: "CHANGE PASSWORD",
+    tint: "#EAFBF1",
   },
 ];
 
@@ -37,18 +45,21 @@ const activityItems = [
     title: "My Listings",
     subtitle: "View vehicles you have listed for sale",
     tab: "MY LISTINGS",
+    tint: "#EAF1FF",
   },
   {
     icon: "❤️",
     title: "Favourites",
     subtitle: "Vehicles you have saved",
     tab: "FAVOURITES",
+    tint: "#FFECEF",
   },
   {
     icon: "💳",
     title: "Payment History",
     subtitle: "View your listing payments",
     tab: "PAYMENT HISTORY",
+    tint: "#F1EBFF",
   },
 ];
 
@@ -58,20 +69,15 @@ const supportItems = [
     title: "Messages",
     subtitle: "Chats with buyers and sellers",
     tab: "MESSAGES",
+    tint: "#EAF1FF",
   },
   {
     icon: "❔",
     title: "Help & Support",
     subtitle: "Get help with your account",
     tab: "HELP & SUPPORT",
+    tint: "#FFF7E0",
   },
-];
-
-const quickActions = [
-  { icon: "🚗", label: "My Listings", tab: "MY LISTINGS" },
-  { icon: "❤️", label: "Favourites", tab: "FAVOURITES" },
-  { icon: "✏️", label: "Edit Profile", tab: "EDIT PROFILE" },
-  { icon: "💳", label: "Payments", tab: "PAYMENT HISTORY" },
 ];
 
 const MenuGroup = ({ title, items, onSelect }) => (
@@ -90,7 +96,12 @@ const MenuGroup = ({ title, items, onSelect }) => (
         accessibilityRole="button"
         accessibilityLabel={item.title}
       >
-        <View style={styles.menuIconBox}>
+        <View
+          style={[
+            styles.menuIconBox,
+            item.tint ? { backgroundColor: item.tint } : null,
+          ]}
+        >
           <Text style={styles.menuIcon}>{item.icon}</Text>
         </View>
 
@@ -99,7 +110,9 @@ const MenuGroup = ({ title, items, onSelect }) => (
           <Text style={styles.menuSubtitle}>{item.subtitle}</Text>
         </View>
 
-        <Text style={styles.arrow}>›</Text>
+        <View style={styles.arrowBox}>
+          <Text style={styles.arrow}>›</Text>
+        </View>
       </TouchableOpacity>
     ))}
   </View>
@@ -125,6 +138,32 @@ const MyAccount = ({ setActiveTab }) => {
     } finally {
       go("LOGIN");
     }
+  };
+
+  // Asks first, so the person cannot log out by touching the button by
+  // mistake.
+  const confirmLogout = () => {
+    const question = "Are you sure you want to logout?";
+
+    if (Platform.OS === "web") {
+      if (window.confirm(question)) {
+        handleLogout();
+      }
+
+      return;
+    }
+
+    Alert.alert("Logout", question, [
+      {
+        text: "Cancel",
+        style: "cancel",
+      },
+      {
+        text: "Logout",
+        style: "destructive",
+        onPress: handleLogout,
+      },
+    ]);
   };
 
   // Show the logged-in user's name in the banner.
@@ -165,12 +204,15 @@ const MyAccount = ({ setActiveTab }) => {
           isMobile && {
             paddingHorizontal: isSmall ? 14 : 16,
             paddingTop: 16,
+            // Room for the bottom tab bar and the floating Sell button.
+            paddingBottom: 120,
           },
         ]}
       >
         {/* HEADER BANNER */}
         <View style={[styles.banner, isMobile && styles.bannerMobile]}>
-          <View pointerEvents="none" style={styles.bannerGlow} />
+          <View style={styles.bannerGlow} />
+          <View style={styles.bannerGlowSmall} />
 
           <View style={styles.profileIcon}>
             <Text style={styles.profileIconText}>
@@ -196,29 +238,6 @@ const MyAccount = ({ setActiveTab }) => {
           </View>
         </View>
 
-        {/* QUICK ACTIONS */}
-        <View style={styles.quickRow}>
-          {quickActions.map((action) => (
-            <TouchableOpacity
-              key={action.tab}
-              style={[
-                styles.quickTile,
-                { width: isMobile ? "48.5%" : "23.8%" },
-              ]}
-              onPress={() => go(action.tab)}
-              activeOpacity={0.8}
-              accessibilityRole="button"
-              accessibilityLabel={action.label}
-            >
-              <View style={styles.quickIconBox}>
-                <Text style={styles.quickIcon}>{action.icon}</Text>
-              </View>
-
-              <Text style={styles.quickLabel}>{action.label}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
         {/* MENU GROUPS */}
         <View style={[styles.groupsRow, isMobile && styles.groupsRowMobile]}>
           <View style={styles.groupCol}>
@@ -237,7 +256,7 @@ const MyAccount = ({ setActiveTab }) => {
         {/* LOGOUT */}
         <TouchableOpacity
           style={[styles.logoutButton, isMobile && styles.logoutButtonMobile]}
-          onPress={handleLogout}
+          onPress={confirmLogout}
           activeOpacity={0.8}
           accessibilityRole="button"
           accessibilityLabel="Logout"
@@ -245,6 +264,11 @@ const MyAccount = ({ setActiveTab }) => {
           <Text style={styles.logoutIcon}>🚪</Text>
           <Text style={styles.logoutText}>Logout</Text>
         </TouchableOpacity>
+
+        {/* APP VERSION */}
+        <Text style={styles.versionText}>
+          CARVIO • Version {APP_VERSION}
+        </Text>
       </View>
     </ScrollView>
   );
@@ -258,7 +282,7 @@ const BORDER = "#E4EAF4";
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F6F8FC",
+    backgroundColor: "#F4F6FB",
   },
 
   content: {
@@ -281,14 +305,15 @@ const styles = StyleSheet.create({
     marginBottom: 22,
     shadowColor: NAVY,
     shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.18,
+    shadowOpacity: 0.22,
     shadowRadius: 18,
-    elevation: 4,
+    elevation: 5,
   },
   bannerMobile: {
     padding: 20,
     borderRadius: 22,
   },
+  // pointerEvents is given in the style (the prop is deprecated).
   bannerGlow: {
     position: "absolute",
     top: -100,
@@ -297,6 +322,17 @@ const styles = StyleSheet.create({
     height: 280,
     borderRadius: 140,
     backgroundColor: "rgba(47,111,237,0.28)",
+    pointerEvents: "none",
+  },
+  bannerGlowSmall: {
+    position: "absolute",
+    bottom: -70,
+    left: -50,
+    width: 160,
+    height: 160,
+    borderRadius: 80,
+    backgroundColor: "rgba(118,168,255,0.12)",
+    pointerEvents: "none",
   },
   profileIcon: {
     width: 76,
@@ -308,6 +344,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     marginRight: 20,
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 4,
   },
   profileIconText: {
     fontSize: 32,
@@ -408,9 +449,9 @@ const styles = StyleSheet.create({
     borderColor: BORDER,
     shadowColor: NAVY,
     shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.05,
+    shadowOpacity: 0.06,
     shadowRadius: 16,
-    elevation: 2,
+    elevation: 3,
   },
   cardTitle: {
     fontSize: 18,
@@ -457,10 +498,19 @@ const styles = StyleSheet.create({
     color: "#6B7A99",
     marginTop: 3,
   },
-  arrow: {
-    fontSize: 28,
-    color: "#9CA3AF",
+  arrowBox: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: "#F2F5FA",
+    alignItems: "center",
+    justifyContent: "center",
     marginLeft: 10,
+  },
+  arrow: {
+    fontSize: 22,
+    lineHeight: 26,
+    color: "#7A869F",
   },
 
   /* Logout */
@@ -490,6 +540,15 @@ const styles = StyleSheet.create({
     fontSize: 15.5,
     fontWeight: "800",
     color: "#D32F2F",
+  },
+
+  /* App version */
+  versionText: {
+    textAlign: "center",
+    marginTop: 20,
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#98A2B3",
   },
 });
 

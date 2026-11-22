@@ -10,6 +10,7 @@ import {
   Alert,
   Platform,
   ActivityIndicator,
+  Linking,
 } from 'react-native';
 
 const API = 'https://carvio-backend.onrender.com/feedbacks';
@@ -136,6 +137,25 @@ export default function HelpSupport({ setActiveTab }) {
     }
   };
 
+    const handleCallSupport = async () => {
+    try {
+      await Linking.openURL('tel:7845534428');
+    } catch (error) {
+      showMessage('Unable to Call', 'Please call 7845534428 directly.');
+    }
+  };
+
+  const handleWhatsAppSupport = async () => {
+    try {
+      await Linking.openURL('https://wa.me/917845534428');
+    } catch (error) {
+      showMessage(
+        'WhatsApp Unavailable',
+        'Please contact CARVIO Support at 7845534428.'
+      );
+    }
+  };
+
   return (
     <ScrollView
       style={styles.container}
@@ -259,6 +279,50 @@ export default function HelpSupport({ setActiveTab }) {
         <Text style={styles.note}>
           * Required fields
         </Text>
+      </View>
+
+            <View style={styles.contactCard}>
+        <View style={styles.contactHeader}>
+          <View>
+            <Text style={styles.contactTag}>WE ARE HERE TO HELP</Text>
+            <Text style={styles.contactTitle}>Contact CARVIO</Text>
+            <Text style={styles.contactSubtitle}>
+              Need quick assistance? Our support team is just a call away.
+            </Text>
+          </View>
+
+          <View style={styles.contactIconCircle}>
+            <Text style={styles.contactIcon}>🎧</Text>
+          </View>
+        </View>
+
+        <View style={styles.contactNumberBox}>
+          <Text style={styles.contactNumberLabel}>CUSTOMER SUPPORT NUMBER</Text>
+          <Text style={styles.contactNumber}>+91 78455 34428</Text>
+          <Text style={styles.contactAvailability}>
+            CARVIO Customer Support
+          </Text>
+        </View>
+
+        <View style={styles.contactActions}>
+          <TouchableOpacity
+            style={styles.callButton}
+            onPress={handleCallSupport}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.callButtonText}>☎  Call Support</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.whatsappButton}
+            onPress={handleWhatsAppSupport}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.whatsappButtonText}>
+              WhatsApp Us
+            </Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       <View style={styles.infoCard}>
@@ -487,5 +551,116 @@ const styles = StyleSheet.create({
     color: '#2F6FED',
     fontSize: 14,
     fontWeight: '700',
+  },
+    contactCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
+    padding: 22,
+    marginBottom: 20,
+    borderWidth: 1,
+    borderColor: '#E1E8F5',
+    shadowColor: '#12224F',
+    shadowOffset: { width: 0, height: 7 },
+    shadowOpacity: 0.07,
+    shadowRadius: 15,
+    elevation: 3,
+  },
+  contactHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  contactTag: {
+    color: '#2F6FED',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1.5,
+    marginBottom: 7,
+  },
+  contactTitle: {
+    color: '#12224F',
+    fontSize: 23,
+    fontWeight: '800',
+    marginBottom: 7,
+  },
+  contactSubtitle: {
+    color: '#68758D',
+    fontSize: 13,
+    lineHeight: 20,
+    maxWidth: 480,
+  },
+  contactIconCircle: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    backgroundColor: '#EEF4FF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: 10,
+  },
+  contactIcon: {
+    fontSize: 27,
+  },
+  contactNumberBox: {
+    backgroundColor: '#F4F7FF',
+    borderRadius: 15,
+    padding: 18,
+    borderWidth: 1,
+    borderColor: '#E2EAFF',
+    marginBottom: 16,
+  },
+  contactNumberLabel: {
+    color: '#75829B',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1,
+    marginBottom: 9,
+  },
+  contactNumber: {
+    color: '#12224F',
+    fontSize: 27,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+  },
+  contactAvailability: {
+    color: '#71809A',
+    fontSize: 12,
+    marginTop: 7,
+  },
+  contactActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  callButton: {
+    flex: 1,
+    minWidth: 130,
+    height: 49,
+    borderRadius: 12,
+    backgroundColor: '#2F6FED',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  callButtonText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  whatsappButton: {
+    flex: 1,
+    minWidth: 130,
+    height: 49,
+    borderRadius: 12,
+    backgroundColor: '#EAF8EF',
+    borderWidth: 1,
+    borderColor: '#BCE8CC',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  whatsappButtonText: {
+    color: '#168443',
+    fontSize: 14,
+    fontWeight: '800',
   },
 });

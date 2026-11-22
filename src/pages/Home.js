@@ -11,7 +11,12 @@ import {
 import PremiumHero from '../components/PremiumHero';
 import { getUser } from '../utils/authStorage';
 
-export default function Home({ setActiveTab, onSearch }) {
+export default function Home({
+  setActiveTab,
+  onSearch,
+  openChat,
+  onOpenVehicle,
+}) {
   const [userName, setUserName] = useState('');
   const { width } = useWindowDimensions();
 
@@ -47,11 +52,13 @@ export default function Home({ setActiveTab, onSearch }) {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-<PremiumHero
-  setActiveTab={setActiveTab}
-  userName={userName}
-  onSearch={onSearch}
-/>
+        <PremiumHero
+          setActiveTab={setActiveTab}
+          userName={userName}
+          onSearch={onSearch}
+          openChat={openChat}
+          onOpenVehicle={onOpenVehicle}
+        />
       </ScrollView>
 
       <TouchableOpacity

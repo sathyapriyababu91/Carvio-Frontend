@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 import {
   View,
@@ -6,11 +6,12 @@ import {
   TouchableOpacity,
   ScrollView,
   Alert,
-  ActivityIndicator,
   Image,
   Share,
   Platform,
   BackHandler,
+  Animated,
+  RefreshControl,
   useWindowDimensions,
 } from 'react-native';
 
@@ -72,18 +73,64 @@ const vehicleCategories = [
   { label: 'Commercial Vehicles', value: 'Commercial Vehicle', icon: '🚚' },
 ];
 
-const brandOptions = [
-  'Hyundai',
-  'Maruti Suzuki',
-  'Tata',
-  'Honda',
-  'Toyota',
-  'Mahindra',
-  'Royal Enfield',
-  'Bajaj',
-  'TVS',
-  'Yamaha',
-];
+const categoryBrandOptions = {
+  Car: [
+    'Maruti Suzuki',
+    'Hyundai',
+    'Tata',
+    'Mahindra',
+    'Toyota',
+    'Honda',
+    'Kia',
+    'Renault',
+    'Nissan',
+    'Volkswagen',
+    'Skoda',
+    'MG',
+    'Jeep',
+    'Ford',
+    'Ashok Leyland',
+    'BMW',
+    'Mercedes-Benz',
+    'Audi',
+    'Volvo',
+    'Bentley',
+    'Ferrari',
+    'Jaguar',
+    'Lamborghini',
+    'Land Rover',
+    'Lexus',
+    'Maserati',
+    'MINI',
+    'Porsche',
+    'Multi-Brand',
+  ],
+
+  'Two Wheeler': [
+    'Honda',
+    'Hero',
+    'TVS',
+    'Bajaj',
+    'Royal Enfield',
+    'Yamaha',
+    'Suzuki',
+    'KTM',
+    'Ola',
+    'Ather',
+    'Multi-Brand',
+  ],
+
+  'Commercial Vehicle': [
+    'Tata',
+    'Ashok Leyland',
+    'Mahindra',
+    'Eicher',
+    'BharatBenz',
+    'Force',
+    'SML Isuzu',
+    'Multi Brand',
+  ],
+};
 
 const fuelOptions = [
   'Petrol',
@@ -186,7 +233,9 @@ const CheckRow = ({ label, active, onPress }) => (
     onPress={onPress}
     activeOpacity={0.7}
   >
-    <Text style={styles.checkLabel}>{label}</Text>
+    <Text style={[styles.checkLabel, active && styles.checkLabelActive]}>
+      {label}
+    </Text>
 
     <View style={[styles.checkbox, active && styles.checkboxActive]}>
       {active ? <Text style={styles.checkMark}>✓</Text> : null}
@@ -227,6 +276,66 @@ const getValidImageUrl = (image) => {
   return clean;
 };
 
+// Grey pulsing placeholder card, shown while the vehicles are loading.
+const SkeletonCard = ({ isMobile, cardStyle }) => {
+  const pulse = useRef(new Animated.Value(0.45)).current;
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, {
+          toValue: 1,
+          duration: 700,
+          useNativeDriver: Platform.OS !== 'web',
+        }),
+        Animated.timing(pulse, {
+          toValue: 0.45,
+          duration: 700,
+          useNativeDriver: Platform.OS !== 'web',
+        }),
+      ])
+    );
+
+    loop.start();
+
+    return () => loop.stop();
+  }, [pulse]);
+
+  const block = (extraStyle) => (
+    <Animated.View
+      style={[styles.skeletonBlock, extraStyle, { opacity: pulse }]}
+    />
+  );
+
+  if (isMobile) {
+    return (
+      <View style={[styles.vehicleCard, styles.vehicleCardMobile]}>
+        {block(styles.skeletonImageMobile)}
+
+        <View style={styles.mobileInfo}>
+          {block({ width: '45%', height: 18 })}
+          {block({ width: '85%', height: 14, marginTop: 10 })}
+          {block({ width: '65%', height: 12, marginTop: 10 })}
+          {block({ width: '50%', height: 10, marginTop: 12 })}
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <View style={[styles.vehicleCard, cardStyle]}>
+      {block({ width: '100%', aspectRatio: 1.6, borderRadius: 0 })}
+
+      <View style={styles.vehicleDetails}>
+        {block({ width: '70%', height: 18 })}
+        {block({ width: '40%', height: 14, marginTop: 10 })}
+        {block({ width: '50%', height: 22, marginTop: 14 })}
+        {block({ width: '100%', height: 50, marginTop: 16, borderRadius: 14 })}
+      </View>
+    </View>
+  );
+};
+
 const VehicleCard = ({
   vehicle,
   isLiked,
@@ -235,11 +344,145 @@ const VehicleCard = ({
   onView,
   cardStyle,
   imageStyle,
+  isMobile,
 }) => {
+  // When the picture link is broken, show the icon placeholder instead of
+  // a blank grey box.
+  const [imageFailed, setImageFailed] = useState(false);
+
   const vehicleImage =
-    Array.isArray(vehicle.images) && vehicle.images.length > 0
+    !imageFailed &&
+    Array.isArray(vehicle.images) &&
+    vehicle.images.length > 0
       ? getValidImageUrl(vehicle.images[0])
       : null;
+
+  const handleImageError = () => {
+    console.log('Unable to load vehicle image:', vehicleImage);
+    setImageFailed(true);
+  };
+
+  if (isMobile) {
+    const location = vehicle.locationText || 'Location not available';
+    const posted = vehicle.createdAt
+      ? new Date(vehicle.createdAt).toLocaleDateString('en-IN', {
+          day: '2-digit',
+          month: 'short',
+        })
+      : '';
+
+    const chips = [
+      vehicle.year ? `📅 ${vehicle.year}` : '',
+      vehicle.kmsDriven ? `⏱️ ${formatNumber(vehicle.kmsDriven)} km` : '',
+      vehicle.fuelType ? `⛽ ${vehicle.fuelType}` : '',
+      vehicle.ownerType ? `👤 ${vehicle.ownerType}` : '',
+      vehicle.transmission ? `⚙️ ${vehicle.transmission}` : '',
+    ].filter(Boolean);
+
+    return (
+      <View style={[styles.vehicleCard, styles.vehicleCardMobile]}>
+        <TouchableOpacity
+          style={styles.vehicleImageMobile}
+          onPress={() => onView(vehicle)}
+          activeOpacity={0.9}
+          accessibilityLabel={`View details of ${vehicle.title}`}
+        >
+          {vehicleImage ? (
+            <Image
+              source={{ uri: vehicleImage }}
+              style={styles.vehicleImage}
+              resizeMode="cover"
+              onError={handleImageError}
+            />
+          ) : (
+            <View style={styles.vehicleImagePlaceholder}>
+              <Text style={styles.vehicleIconMobile}>{vehicle.icon}</Text>
+            </View>
+          )}
+
+          <View style={styles.preOwnedBadgeMobile}>
+            <Text style={styles.preOwnedBadgeTextMobile}>Pre-owned</Text>
+          </View>
+        </TouchableOpacity>
+
+        <View style={styles.mobileInfo}>
+          <TouchableOpacity
+            onPress={() => onView(vehicle)}
+            activeOpacity={0.8}
+          >
+            <View style={styles.mobilePriceRow}>
+              <Text style={styles.mobilePrice} numberOfLines={1}>
+                ₹{formatNumber(vehicle.price)}
+              </Text>
+            </View>
+
+            <Text style={styles.mobileTitle} numberOfLines={2}>
+              {vehicle.title || 'Used Vehicle'}
+            </Text>
+
+            <View style={styles.mobileChipRow}>
+              {chips.map((label) => (
+                <View key={label} style={styles.mobileChip}>
+                  <Text style={styles.mobileChipText} numberOfLines={1}>
+                    {label}
+                  </Text>
+                </View>
+              ))}
+            </View>
+
+            <View style={styles.mobileFooterRow}>
+              <Text style={styles.mobileLocation} numberOfLines={1}>
+                📍 {location}
+              </Text>
+
+              {posted ? (
+                <Text style={styles.mobilePosted} numberOfLines={1}>
+                  {posted}
+                </Text>
+              ) : null}
+            </View>
+          </TouchableOpacity>
+        </View>
+
+        <TouchableOpacity
+          style={styles.mobileHeart}
+          onPress={() => onLike(vehicle.id)}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          accessibilityLabel={
+            isLiked ? 'Remove from favourites' : 'Add to favourites'
+          }
+        >
+          <Text
+            style={[
+              styles.mobileHeartText,
+              isLiked && styles.mobileHeartActive,
+            ]}
+          >
+            {isLiked ? '♥' : '♡'}
+          </Text>
+        </TouchableOpacity>
+
+        <View style={styles.mobileActionRow}>
+          <TouchableOpacity
+            style={styles.mobileShareButton}
+            onPress={() => onShare(vehicle)}
+            activeOpacity={0.8}
+            accessibilityLabel="Share vehicle"
+          >
+            <Text style={styles.mobileShareText}>⤴ Share</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.mobileBuyButton}
+            onPress={() => onView(vehicle)}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.mobileBuyText}>Buy Now</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.vehicleCard, cardStyle]}>
@@ -249,9 +492,7 @@ const VehicleCard = ({
             source={{ uri: vehicleImage }}
             style={styles.vehicleImage}
             resizeMode="cover"
-            onError={() =>
-              console.log('Unable to load vehicle image:', vehicleImage)
-            }
+            onError={handleImageError}
           />
         ) : (
           <View style={styles.vehicleImagePlaceholder}>
@@ -301,6 +542,16 @@ const VehicleCard = ({
             .filter(Boolean)
             .join(' • ')}
         </Text>
+
+        {vehicle.createdAt ? (
+          <Text style={styles.vehicleSubTitle}>
+            Posted:{' '}
+            {new Date(vehicle.createdAt).toLocaleDateString('en-IN', {
+              day: '2-digit',
+              month: 'short',
+            })}
+          </Text>
+        ) : null}
 
         <View style={styles.priceContainer}>
           <Text style={styles.vehiclePrice}>
@@ -356,6 +607,7 @@ const VehicleCard = ({
     </View>
   );
 };
+
 export default function BuyCars({
   setActiveTab,
   searchQuery: externalSearchQuery = '',
@@ -400,6 +652,7 @@ export default function BuyCars({
   const [likedVehicles, setLikedVehicles] = useState([]);
   const [vehicles, setVehicles] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [selectedVehicle, setSelectedVehicle] = useState(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -427,7 +680,7 @@ export default function BuyCars({
     : { height: 'auto', aspectRatio: 1.6 };
 
   const gridStyle = isMobile
-    ? null
+    ? { gap: 10 }
     : {
         flexDirection: 'row',
         flexWrap: 'wrap',
@@ -442,27 +695,17 @@ export default function BuyCars({
     }));
   };
 
-  const fetchVehicles = async () => {
+  // isRefresh === true means pull-to-refresh: the old list stays on the
+  // screen (no skeleton flash) while the new data loads.
+  const fetchVehicles = async (isRefresh = false) => {
+    const silent = isRefresh === true;
+
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       setError('');
 
       const response = await fetch(`${API}/car/all`);
       const data = await response.json();
-      console.log("BUY CARS RESPONSE:", data);
-
-console.log(
-  "BOOST STATUS:",
-  JSON.stringify(
-    data.cars?.map(car => ({
-      title: car.title,
-      boostStatus: car.boostStatus,
-      boostEndDate: car.boostEndDate,
-    })),
-    null,
-    2
-  )
-);
 
       if (!response.ok) {
         throw new Error(data.message || 'Unable to load vehicles');
@@ -511,9 +754,10 @@ console.log(
           ownerType: car.ownerType || '1st Owner',
           description: car.description || '',
           expiresAt: car.expiresAt,
+          createdAt: car.createdAt,
           status: car.status,
           boostStatus: car.boostStatus || 'NONE',
-boostEndDate: car.boostEndDate || null,
+          boostEndDate: car.boostEndDate || null,
           // Every text field of the car, used by the search box.
           searchText: buildSearchText(car),
         }));
@@ -524,7 +768,7 @@ boostEndDate: car.boostEndDate || null,
       setVehicles([]);
       setError('Unable to connect to CARVIO server.');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
@@ -557,6 +801,13 @@ boostEndDate: car.boostEndDate || null,
     } catch (err) {
       console.log('LOAD FAVOURITES ERROR:', err);
     }
+  };
+
+  // Pull down on the list to reload vehicles and favourites.
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await Promise.all([fetchVehicles(true), loadFavourites()]);
+    setRefreshing(false);
   };
 
   useEffect(() => {
@@ -621,19 +872,20 @@ boostEndDate: car.boostEndDate || null,
   };
 
   const clearFilters = () => {
-  setVehicleType('');
-  setLocalSearchQuery('');
-  setSelectedPrice('');
-  setSelectedBrands([]);
-  setSelectedFuel('');
-  setSelectedTransmission('');
-  setSortBy('default');
-  setSortOpen(false);
+    setVehicleType('');
+    setLocalSearchQuery('');
+    setSelectedPrice('');
+    setSelectedBrands([]);
+    setSelectedFuel('');
+    setSelectedTransmission('');
+    setSortBy('default');
+    setSortOpen(false);
 
-  if (typeof onClearSearchFilters === 'function') {
-    onClearSearchFilters();
-  }
-};
+    if (typeof onClearSearchFilters === 'function') {
+      onClearSearchFilters();
+    }
+  };
+
   const handleLike = async (vehicleId) => {
     try {
       const token = await getToken();
@@ -739,8 +991,15 @@ boostEndDate: car.boostEndDate || null,
     ? priceOptions[vehicleType] || []
     : [];
 
-  // "alto", "maruti suzuki", "alto lxi", "LXI" ... every word typed must
-  // be found somewhere in the vehicle's details.
+  const currentBrandOptions = vehicleType
+    ? categoryBrandOptions[vehicleType] || []
+    : [
+        ...new Set(
+          Object.values(categoryBrandOptions).flat()
+        ),
+      ];
+
+  // Search words
   const searchTerms = normalizeText(searchText)
     .split(' ')
     .filter(Boolean);
@@ -752,120 +1011,119 @@ boostEndDate: car.boostEndDate || null,
       }
 
       // Home page: Brand filter
-const heroBrand = String(searchFilters.brand || '')
-  .trim()
-  .toLowerCase();
+      const heroBrand = normalizeText(searchFilters.brand || '');
+      const vehicleBrand = normalizeText(vehicle.brand || '');
 
-if (
-  heroBrand &&
-  !String(vehicle.brand || '').toLowerCase().includes(heroBrand)
-) {
-  return false;
-}
+      if (heroBrand && !vehicleBrand.includes(heroBrand)) {
+        return false;
+      }
 
-// Home page: Budget filter
-const heroBudget = searchFilters.budget;
+      // Home page: Budget filter
+      const heroBudget = searchFilters.budget;
 
-if (heroBudget && typeof heroBudget === 'object') {
-  const min = Number(heroBudget.min);
-  const max = heroBudget.max;
+      if (heroBudget && typeof heroBudget === 'object') {
+        const min = Number(heroBudget.min);
+        const max = heroBudget.max;
 
-  if (Number.isFinite(min) && vehicle.price < min) {
-    return false;
-  }
+        if (Number.isFinite(min) && vehicle.price < min) {
+          return false;
+        }
 
-  if (
-    max !== null &&
-    max !== undefined &&
-    Number.isFinite(Number(max)) &&
-    vehicle.price >= Number(max)
-  ) {
-    return false;
-  }
-}
+        if (
+          max !== null &&
+          max !== undefined &&
+          Number.isFinite(Number(max)) &&
+          vehicle.price >= Number(max)
+        ) {
+          return false;
+        }
+      }
 
-// Home page: Body Type filter
-const heroBodyType = String(searchFilters.bodyType || '')
-  .trim()
-  .toLowerCase();
+      // Home page: Body Type filter
+      const heroBodyType = String(searchFilters.bodyType || '')
+        .trim()
+        .toLowerCase();
 
-if (heroBodyType) {
-  const bodyType = String(vehicle.bodyType || '')
-    .trim()
-    .toLowerCase();
+      if (heroBodyType) {
+        const bodyType = String(vehicle.bodyType || '')
+          .trim()
+          .toLowerCase();
 
-  const fuelType = String(vehicle.fuelType || '')
-    .trim()
-    .toLowerCase();
+        const fuelType = String(vehicle.fuelType || '')
+          .trim()
+          .toLowerCase();
 
-  if (heroBodyType === 'electric') {
-    if (fuelType !== 'electric') {
-      return false;
-    }
-  } else if (heroBodyType === 'luxury') {
-    const luxuryBrands = [
-      'bmw',
-      'mercedes-benz',
-      'audi',
-      'bentley',
-      'ferrari',
-      'jaguar',
-      'lamborghini',
-      'land rover',
-      'lexus',
-      'maserati',
-      'porsche',
-      'volvo',
-    ];
+        if (heroBodyType === 'electric') {
+          if (fuelType !== 'electric') {
+            return false;
+          }
+        } else if (heroBodyType === 'luxury') {
+          const luxuryBrands = [
+            'bmw',
+            'mercedes-benz',
+            'audi',
+            'bentley',
+            'ferrari',
+            'jaguar',
+            'lamborghini',
+            'land rover',
+            'lexus',
+            'maserati',
+            'porsche',
+            'volvo',
+          ];
 
-    const brand = String(vehicle.brand || '').toLowerCase();
+          const brand = String(vehicle.brand || '').toLowerCase();
 
-    if (
-      !luxuryBrands.includes(brand) &&
-      bodyType !== 'luxury'
-    ) {
-      return false;
-    }
-  } else if (bodyType !== heroBodyType) {
-    return false;
-  }
-}
+          if (
+            !luxuryBrands.includes(brand) &&
+            bodyType !== 'luxury'
+          ) {
+            return false;
+          }
+        } else if (bodyType !== heroBodyType) {
+          return false;
+        }
+      }
 
-// Search box: brand, model, variant, title, fuel, city ... anything.
-if (searchTerms.length > 0) {
-  const haystack = normalizeText(
-    [
-      vehicle.searchText,
-      vehicle.title,
-      vehicle.brand,
-      vehicle.model,
-      vehicle.variant,
-      vehicle.type,
-      vehicle.fuelType,
-      vehicle.transmission,
-      vehicle.locationText,
-      vehicle.year,
-    ]
-      .filter(Boolean)
-      .join(' ')
-  );
+      // Search box: brand, model, variant, title, fuel, city ... anything.
+      if (searchTerms.length > 0) {
+        const haystack = normalizeText(
+          [
+            vehicle.searchText,
+            vehicle.title,
+            vehicle.brand,
+            vehicle.model,
+            vehicle.variant,
+            vehicle.type,
+            vehicle.fuelType,
+            vehicle.transmission,
+            vehicle.locationText,
+            vehicle.year,
+          ]
+            .filter(Boolean)
+            .join(' ')
+        );
 
-  // Also match when the person types the words without a space
-  // (for example "marutisuzuki").
-  const compact = haystack.replace(/ /g, '');
+        // Also match when the person types the words without a space
+        // (for example "marutisuzuki").
+        const compact = haystack.replace(/ /g, '');
 
-  const matchesAll = searchTerms.every(
-    (term) => haystack.includes(term) || compact.includes(term)
-  );
+        const matchesAll = searchTerms.every(
+          (term) => haystack.includes(term) || compact.includes(term)
+        );
 
-  if (!matchesAll) {
-    return false;
-  }
-}
+        if (!matchesAll) {
+          return false;
+        }
+      }
 
       if (
         selectedBrands.length > 0 &&
-        !selectedBrands.includes(vehicle.brand)
+        !selectedBrands.some(
+          (brand) =>
+            normalizeText(brand) === normalizeText(vehicle.brand)
+        )
       ) {
         return false;
       }
@@ -903,38 +1161,39 @@ if (searchTerms.length > 0) {
       return true;
     })
     .sort((a, b) => {
-  const now = new Date();
+      const now = new Date();
 
-  const aBoostActive =
-    a.boostStatus === 'ACTIVE' &&
-    a.boostEndDate &&
-    new Date(a.boostEndDate) > now;
+      const aBoostActive =
+        a.boostStatus === 'ACTIVE' &&
+        a.boostEndDate &&
+        new Date(a.boostEndDate) > now;
 
-  const bBoostActive =
-    b.boostStatus === 'ACTIVE' &&
-    b.boostEndDate &&
-    new Date(b.boostEndDate) > now;
+      const bBoostActive =
+        b.boostStatus === 'ACTIVE' &&
+        b.boostEndDate &&
+        new Date(b.boostEndDate) > now;
 
-  if (aBoostActive && !bBoostActive) return -1;
-  if (!aBoostActive && bBoostActive) return 1;
+      if (aBoostActive && !bBoostActive) return -1;
+      if (!aBoostActive && bBoostActive) return 1;
 
-  switch (sortBy) {
-    case 'priceLow':
-      return a.price - b.price;
+      switch (sortBy) {
+        case 'priceLow':
+          return a.price - b.price;
 
-    case 'priceHigh':
-      return b.price - a.price;
+        case 'priceHigh':
+          return b.price - a.price;
 
-    case 'yearNew':
-      return (Number(b.year) || 0) - (Number(a.year) || 0);
+        case 'yearNew':
+          return (Number(b.year) || 0) - (Number(a.year) || 0);
 
-    case 'kmsLow':
-      return a.kmsDriven - b.kmsDriven;
+        case 'kmsLow':
+          return a.kmsDriven - b.kmsDriven;
 
-    default:
-      return 0;
-  }
-});
+        default:
+          return 0;
+      }
+    });
+
   if (selectedVehicle) {
     return (
       <View style={styles.detailsWrapper}>
@@ -966,6 +1225,51 @@ if (searchTerms.length > 0) {
   const sortLabel =
     sortOptions.find((option) => option.value === sortBy)?.label ||
     'Default';
+
+  // Number shown on the "All Filters" header, so the person can see that
+  // some filters are on even when the panel is closed.
+  const activeFilterCount =
+    selectedBrands.length +
+    (selectedPrice ? 1 : 0) +
+    (selectedFuel ? 1 : 0) +
+    (selectedTransmission ? 1 : 0);
+
+  const vehicleCountText = `${filteredVehicles.length} ${
+    filteredVehicles.length === 1 ? 'vehicle' : 'vehicles'
+  } available`;
+
+  const typeTabs = vehicleCategories.map((item) => {
+    const active = vehicleType === item.value;
+
+    return (
+      <TouchableOpacity
+        key={item.value}
+        style={[
+          styles.typeTab,
+          active && styles.typeTabActive,
+        ]}
+        activeOpacity={0.85}
+        onPress={() => {
+          setVehicleType(active ? '' : item.value);
+          setSelectedPrice('');
+          setSelectedBrands([]);
+          setSelectedFuel('');
+          setSelectedTransmission('');
+        }}
+      >
+        <Text>{item.icon}</Text>
+
+        <Text
+          style={[
+            styles.typeTabText,
+            active && styles.typeTabTextActive,
+          ]}
+        >
+          {item.label}
+        </Text>
+      </TouchableOpacity>
+    );
+  });
 
   // "All" + fuel badges. On a phone they sit in one swipeable row, so they
   // never wrap or hide behind the Sort box.
@@ -1016,44 +1320,33 @@ if (searchTerms.length > 0) {
         isMobile && {
           paddingHorizontal: 12,
           paddingTop: 14,
+          // Room for the bottom tab bar and the floating Sell button, so
+          // the last card is never hidden behind them.
+          paddingBottom: 120,
         },
       ]}
       showsVerticalScrollIndicator={false}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          colors={['#12224F']}
+          tintColor="#12224F"
+        />
+      }
     >
-      <View style={styles.typeRow}>
-        {vehicleCategories.map((item) => {
-          const active = vehicleType === item.value;
-
-          return (
-            <TouchableOpacity
-              key={item.value}
-              style={[
-                styles.typeTab,
-                active && styles.typeTabActive,
-              ]}
-              activeOpacity={0.85}
-              onPress={() => {
-                setVehicleType(active ? '' : item.value);
-                setSelectedPrice('');
-                setSelectedBrands([]);
-                setSelectedFuel('');
-                setSelectedTransmission('');
-              }}
-            >
-              <Text>{item.icon}</Text>
-
-              <Text
-                style={[
-                  styles.typeTabText,
-                  active && styles.typeTabTextActive,
-                ]}
-              >
-                {item.label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
+      {isMobile ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.typeScroll}
+          contentContainerStyle={styles.typeScrollContent}
+        >
+          {typeTabs}
+        </ScrollView>
+      ) : (
+        <View style={styles.typeRow}>{typeTabs}</View>
+      )}
 
       <View
         style={[
@@ -1145,7 +1438,13 @@ if (searchTerms.length > 0) {
                     setSortOpen(false);
                   }}
                 >
-                  <Text style={styles.sortItemText}>
+                  <Text
+                    style={[
+                      styles.sortItemText,
+                      sortBy === option.value &&
+                        styles.sortItemTextActive,
+                    ]}
+                  >
                     {option.label}
                   </Text>
                 </TouchableOpacity>
@@ -1180,13 +1479,26 @@ if (searchTerms.length > 0) {
                 setFiltersOpen((previous) => !previous)
               }
             >
-              <Text style={styles.filterTitleDark}>
-                ⚙️ All Filters
-                {isMobile ? (filtersOpen ? '  ︿' : '  ﹀') : ''}
-              </Text>
+              <View style={styles.filterTitleRow}>
+                <Text style={styles.filterTitleDark}>
+                  ⚙️ All Filters
+                  {isMobile ? (filtersOpen ? '  ︿' : '  ﹀') : ''}
+                </Text>
+
+                {activeFilterCount > 0 ? (
+                  <View style={styles.filterBadge}>
+                    <Text style={styles.filterBadgeText}>
+                      {activeFilterCount}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
             </TouchableOpacity>
 
-            <TouchableOpacity onPress={clearFilters}>
+            <TouchableOpacity
+              onPress={clearFilters}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            >
               <Text style={styles.clearAllDark}>Clear All</Text>
             </TouchableOpacity>
           </View>
@@ -1229,7 +1541,7 @@ if (searchTerms.length > 0) {
                 open={openSections.brand}
                 onToggle={() => toggleSection('brand')}
               >
-                {brandOptions.map((brand) => (
+                {currentBrandOptions.map((brand) => (
                   <CheckRow
                     key={brand}
                     label={brand}
@@ -1306,17 +1618,19 @@ if (searchTerms.length > 0) {
             </Text>
 
             <Text style={styles.resultsCount}>
-              {filteredVehicles.length} vehicles available
+              {loading ? 'Loading vehicles...' : vehicleCountText}
             </Text>
           </View>
 
           {loading ? (
-            <View style={styles.emptyContainer}>
-              <ActivityIndicator size="large" color="#121826" />
-
-              <Text style={styles.emptyTitle}>
-                Loading vehicles...
-              </Text>
+            <View style={[styles.cardsGrid, gridStyle]}>
+              {[1, 2, 3].map((item) => (
+                <SkeletonCard
+                  key={item}
+                  isMobile={isMobile}
+                  cardStyle={cardStyle}
+                />
+              ))}
             </View>
           ) : error ? (
             <View style={styles.emptyContainer}>
@@ -1330,7 +1644,8 @@ if (searchTerms.length > 0) {
 
               <TouchableOpacity
                 style={styles.emptyClearButton}
-                onPress={fetchVehicles}
+                onPress={() => fetchVehicles()}
+                activeOpacity={0.85}
               >
                 <Text style={styles.emptyClearText}>Try Again</Text>
               </TouchableOpacity>
@@ -1347,6 +1662,7 @@ if (searchTerms.length > 0) {
                   onView={openVehicle}
                   cardStyle={cardStyle}
                   imageStyle={imageStyle}
+                  isMobile={isMobile}
                 />
               ))}
             </View>
@@ -1365,6 +1681,7 @@ if (searchTerms.length > 0) {
               <TouchableOpacity
                 style={styles.emptyClearButton}
                 onPress={clearFilters}
+                activeOpacity={0.85}
               >
                 <Text style={styles.emptyClearText}>
                   Clear Filters

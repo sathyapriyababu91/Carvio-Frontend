@@ -30,8 +30,6 @@ const MyProfile = ({ setActiveTab }) => {
 
       const savedUser = await getUser();
 
-      console.log('MY PROFILE USER:', savedUser);
-
       setUser(savedUser);
 
     } catch (error) {
@@ -97,31 +95,37 @@ const MyProfile = ({ setActiveTab }) => {
       icon: '👤',
       label: 'Name',
       value: user.name,
+      tint: '#EAF1FF',
     },
     {
       icon: '📱',
       label: 'Phone',
       value: user.phone,
+      tint: '#EAFBF1',
     },
     {
       icon: '✉️',
       label: 'Email',
       value: user.email,
+      tint: '#FFF1E6',
     },
     {
       icon: '📍',
       label: 'City',
       value: user.address?.city,
+      tint: '#FFECEF',
     },
     {
       icon: '🗺️',
       label: 'State',
       value: user.address?.state,
+      tint: '#F1EBFF',
     },
     {
       icon: '📮',
       label: 'Pincode',
       value: user.address?.pincode,
+      tint: '#FFF7E0',
     },
   ];
 
@@ -141,7 +145,8 @@ const MyProfile = ({ setActiveTab }) => {
 
       <View style={styles.banner}>
 
-        <View pointerEvents="none" style={styles.bannerGlow} />
+        <View style={styles.bannerGlow} />
+        <View style={styles.bannerGlowSmall} />
 
         <View style={styles.profileIcon}>
 
@@ -186,7 +191,12 @@ const MyProfile = ({ setActiveTab }) => {
             ]}
           >
 
-            <View style={styles.iconBox}>
+            <View
+              style={[
+                styles.iconBox,
+                item.tint ? { backgroundColor: item.tint } : null,
+              ]}
+            >
               <Text style={styles.icon}>
                 {item.icon}
               </Text>
@@ -259,15 +269,17 @@ const styles = StyleSheet.create({
 
   container: {
     flex: 1,
-    backgroundColor: '#F6F8FC',
+    backgroundColor: '#F4F6FB',
   },
 
+  // Bottom space keeps the Back link clear of the bottom tab bar and the
+  // floating Sell button.
   content: {
     width: '100%',
     maxWidth: 700,
     alignSelf: 'center',
     padding: 16,
-    paddingBottom: 50,
+    paddingBottom: 120,
   },
 
   banner: {
@@ -280,11 +292,12 @@ const styles = StyleSheet.create({
     marginBottom: 18,
     shadowColor: '#0F1C45',
     shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.18,
+    shadowOpacity: 0.22,
     shadowRadius: 18,
-    elevation: 4,
+    elevation: 5,
   },
 
+  // pointerEvents is given in the style (the prop is deprecated).
   bannerGlow: {
     position: 'absolute',
     top: -90,
@@ -293,6 +306,18 @@ const styles = StyleSheet.create({
     height: 240,
     borderRadius: 120,
     backgroundColor: 'rgba(47,111,237,0.28)',
+    pointerEvents: 'none',
+  },
+
+  bannerGlowSmall: {
+    position: 'absolute',
+    bottom: -60,
+    left: -40,
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    backgroundColor: 'rgba(118,168,255,0.12)',
+    pointerEvents: 'none',
   },
 
   profileIcon: {
@@ -305,6 +330,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 16,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 4,
   },
 
   profileInitial: {
@@ -348,9 +378,9 @@ const styles = StyleSheet.create({
     borderColor: '#E4EAF4',
     shadowColor: '#0F1C45',
     shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.05,
+    shadowOpacity: 0.06,
     shadowRadius: 16,
-    elevation: 2,
+    elevation: 3,
   },
 
   detailRow: {
@@ -436,6 +466,8 @@ const styles = StyleSheet.create({
 
   backButton: {
     alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 48,
     padding: 16,
     marginTop: 6,
   },
@@ -450,7 +482,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#F6F8FC',
+    backgroundColor: '#F4F6FB',
   },
 
   loadingText: {
@@ -471,6 +503,8 @@ const styles = StyleSheet.create({
   },
 
   retryButton: {
+    minHeight: 46,
+    justifyContent: 'center',
     marginTop: 16,
     paddingHorizontal: 22,
     paddingVertical: 12,

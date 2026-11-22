@@ -11,17 +11,9 @@ import {
   useWindowDimensions,
 } from "react-native";
 
-import {
-  styles,
-  getResponsiveStyles,
-} from "../styles/CarDetails.styles";
+import {styles, getResponsiveStyles,} from "../styles/CarDetails.styles";
 
-import ChatScreen from "./ChatScreen";
-
-import {
-  getToken,
-  getUserId,
-} from "../utils/authStorage";
+import { getToken, getUserId,} from "../utils/authStorage";
 
 const formatPrice = (value) => {
   const number = Number(value);
@@ -50,10 +42,10 @@ const formatKm = (value) => {
 export default function CarDetails({
   car,
   onBack,
+  openChat,
 }) {
   const [selectedImage, setSelectedImage] = useState(0);
   const [isFavourite, setIsFavourite] = useState(false);
-  const [showChat, setShowChat] = useState(false);
 
   const { width } = useWindowDimensions();
   const r = getResponsiveStyles(width);
@@ -88,16 +80,6 @@ export default function CarDetails({
       ? car.seller?._id
       : car.seller;
 
-  // Open Chat Screen
-  if (showChat) {
-    return (
-      <ChatScreen
-        car={car}
-        sellerId={sellerId}
-        onBack={() => setShowChat(false)}
-      />
-    );
-  }
 
   const carImages =
     car.images?.length
@@ -144,45 +126,49 @@ export default function CarDetails({
   };
 
   const handleChatWithSeller = async () => {
-    console.log("CHAT BUTTON CLICKED");
+  try {
+    const token = await getToken();
+    const userId = await getUserId();
 
-    try {
-      const token = await getToken();
-      const userId = await getUserId();
-
-      console.log("CHAT TOKEN EXISTS:", !!token);
-      console.log("CHAT USER ID:", userId);
-      console.log("CHAT SELLER ID:", sellerId);
-
-      if (!token || !userId) {
-        Alert.alert(
-          "Login Required",
-          "Please login to chat with the seller."
-        );
-        return;
-      }
-
-      if (!sellerId) {
-        Alert.alert(
-          "Seller unavailable",
-          "Seller information is not available for this vehicle."
-        );
-        return;
-      }
-
-      if (String(userId) === String(sellerId)) {
-        Alert.alert(
-          "Your Listing",
-          "You cannot chat with yourself about your own listing."
-        );
-        return;
-      }
-
-      setShowChat(true);
-    } catch (error) {
-      console.log("CHAT BUTTON ERROR:", error);
+    if (!token || !userId) {
+      Alert.alert(
+        "Login Required",
+        "Please login to chat with the seller."
+      );
+      return;
     }
-  };
+
+    if (!sellerId) {
+      Alert.alert(
+        "Seller unavailable",
+        "Seller information is not available for this vehicle."
+      );
+      return;
+    }
+
+    if (String(userId) === String(sellerId)) {
+      Alert.alert(
+        "Your Listing",
+        "You cannot chat with yourself about your own listing."
+      );
+      return;
+    }
+
+    if (typeof openChat === "function") {
+      openChat({
+        car,
+        sellerId,
+      });
+    } else {
+      Alert.alert(
+        "Chat unavailable",
+        "Unable to open chat. Please try again."
+      );
+    }
+  } catch (error) {
+    console.log("CHAT BUTTON ERROR:", error);
+  }
+};
 
   const overviewItems = [
     { icon: "📅", label: "Year", value: carYear || "—" },

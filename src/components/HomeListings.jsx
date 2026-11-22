@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+
 import {
   ActivityIndicator,
   Alert,
@@ -17,7 +18,6 @@ import { API_URL } from '../utils/config';
 
 const HOME_LIMIT = 8;
 
-// Alert.alert does nothing on react-native-web, so use window.alert there.
 const notify = (title, message) => {
   if (Platform.OS === 'web') {
     window.alert(`${title}\n${message}`);
@@ -31,8 +31,6 @@ const formatNumber = (value) => {
   return Number.isFinite(number) ? number.toLocaleString('en-IN') : '0';
 };
 
-// The location can be a city name, a { city } object, or raw "lat,lng"
-// coordinates. Only a readable place name is shown.
 const getLocationText = (location) => {
   if (!location) return '';
 
@@ -47,15 +45,16 @@ const getLocationText = (location) => {
     parts.length === 2 &&
     parts.every(
       (part) =>
-        part.trim() !== '' && !Number.isNaN(Number(part.trim()))
+        part.trim() !== '' &&
+        !Number.isNaN(Number(part.trim()))
     );
 
   return looksLikeCoordinates ? '' : text;
 };
 
-// The seller's phone number may be saved on the car or on the seller.
 const getPhone = (car) => {
-  const seller = typeof car.seller === 'object' ? car.seller || {} : {};
+  const seller =
+    typeof car.seller === 'object' ? car.seller || {} : {};
 
   const value =
     car.phone ||
@@ -75,7 +74,11 @@ const getValidImageUrl = (image) => {
 
   const clean = image.trim();
 
-  if (!clean || clean.startsWith('blob:') || clean.startsWith('data:')) {
+  if (
+    !clean ||
+    clean.startsWith('blob:') ||
+    clean.startsWith('data:')
+  ) {
     return null;
   }
 
@@ -87,6 +90,8 @@ const isBoostActive = (vehicle) =>
   vehicle.boostEndDate &&
   new Date(vehicle.boostEndDate).getTime() > Date.now();
 
+// "Posted today", "Posted yesterday", "Posted 3 days ago",
+// and after a week: "Posted 30 Oct".
 const formatPosted = (date) => {
   if (!date) return '';
 
@@ -94,17 +99,49 @@ const formatPosted = (date) => {
 
   if (Number.isNaN(parsed.getTime())) return '';
 
-  return parsed.toLocaleDateString('en-IN', {
+  const days = Math.floor(
+    (Date.now() - parsed.getTime()) / 86400000
+  );
+
+  if (days <= 0) return 'Posted today';
+  if (days === 1) return 'Posted yesterday';
+  if (days < 7) return `Posted ${days} days ago`;
+
+  return `Posted ${parsed.toLocaleDateString('en-IN', {
     day: '2-digit',
     month: 'short',
-  });
+  })}`;
+};
+
+// Small pill design for the "Posted" label.
+const postedPillStyle = {
+  flexDirection: 'row',
+  alignItems: 'center',
+  backgroundColor: '#EEF3FF',
+  borderRadius: 20,
+  paddingHorizontal: 10,
+  paddingVertical: 4,
+};
+
+const postedPillIconStyle = {
+  fontSize: 11,
+  marginRight: 4,
+};
+
+const postedPillTextStyle = {
+  fontSize: 11,
+  fontWeight: '600',
+  color: '#2F6FED',
 };
 
 export default function HomeListings({
   vehicleType = '',
   setActiveTab,
   onOpenVehicle,
-}) {
+  openChat,
+}) 
+
+{
   const { width } = useWindowDimensions();
 
   const isMobile = width < 768;
@@ -142,7 +179,9 @@ export default function HomeListings({
       if (data.success) {
         setLikedVehicles(
           (data.favourites || [])
-            .map((item) => (typeof item === 'string' ? item : item?._id))
+            .map((item) =>
+              typeof item === 'string' ? item : item?._id
+            )
             .filter(Boolean)
         );
       }
@@ -170,21 +209,33 @@ export default function HomeListings({
         .map((car) => ({
           id: car._id,
           _id: car._id,
+
           seller:
-            typeof car.seller === 'object' ? car.seller?._id : car.seller,
+            typeof car.seller === 'object'
+              ? car.seller?._id
+              : car.seller,
+
           phone: getPhone(car),
           type: car.vehicleType,
-          bodyType: car.bodyType || car.bodyTypeName || car.carType || '',
+
+          bodyType:
+            car.bodyType ||
+            car.bodyTypeName ||
+            car.carType ||
+            '',
+
           icon:
             car.vehicleType === 'Car'
               ? '🚗'
               : car.vehicleType === 'Two Wheeler'
                 ? '🏍️'
                 : '🚚',
+
           title:
             car.title ||
             `${car.brand || ''} ${car.modelName || car.model || ''}`.trim() ||
             'Used Vehicle',
+
           brand: car.brand || '',
           model: car.modelName || car.model || '',
           variant: car.variant || '',
@@ -193,11 +244,15 @@ export default function HomeListings({
           transmission: car.transmission || '',
           kmsDriven: Number(car.kmsDriven) || 0,
           price: Number(car.price) || 0,
+
           location: car.location || 'Location not available',
           locationText: getLocationText(car.location),
+
+          // Keeping the original image handling.
           images: Array.isArray(car.images)
             ? car.images.filter(Boolean)
             : [],
+
           condition: car.condition || 'Used Vehicle',
           ownerType: car.ownerType || '1st Owner',
           description: car.description || '',
@@ -223,9 +278,10 @@ export default function HomeListings({
     loadFavourites();
   }, [fetchVehicles, loadFavourites]);
 
-  // Boosted ads first, then the newest ads.
   const visibleVehicles = vehicles
-    .filter((vehicle) => !vehicleType || vehicle.type === vehicleType)
+    .filter(
+      (vehicle) => !vehicleType || vehicle.type === vehicleType
+    )
     .sort((a, b) => {
       const aBoost = isBoostActive(a);
       const bBoost = isBoostActive(b);
@@ -302,7 +358,7 @@ export default function HomeListings({
     if (!vehicle.phone) {
       notify(
         'Number not available',
-        'The seller has not shared a phone number. Please use Chat.'
+        'The seller has not shared a phone number.'
       );
       return;
     }
@@ -312,6 +368,33 @@ export default function HomeListings({
     } catch (err) {
       console.log('HOME CALL ERROR:', err);
       notify('Call failed', 'Unable to open the phone dialer.');
+    }
+  };
+    const handleChat = async (vehicle) => {
+    const token = await getToken();
+
+    if (!token) {
+      notify('Login Required', 'Please login to chat with the seller.');
+
+      if (typeof setActiveTab === 'function') {
+        setActiveTab('LOGIN');
+      }
+
+      return;
+    }
+
+    if (!vehicle.seller) {
+      notify('Error', 'Seller information is not available.');
+      return;
+    }
+
+    if (typeof openChat === 'function') {
+      openChat({
+        car: vehicle,
+        sellerId: vehicle.seller,
+      });
+    } else {
+      notify('Chat Unavailable', 'Unable to open chat right now.');
     }
   };
 
@@ -370,7 +453,7 @@ export default function HomeListings({
           </Text>
         </View>
       ) : (
-        <View style={styles.grid}>
+        <View style={[styles.grid, isMobile && styles.gridMobile]}>
           {shownVehicles.map((vehicle) => {
             const image =
               !failedImages[vehicle.id] && vehicle.images.length > 0
@@ -384,132 +467,200 @@ export default function HomeListings({
             return (
               <View
                 key={vehicle.id}
-                style={[styles.card, { width: cardWidth }]}
+                style={[styles.card, isMobile && styles.cardMobile, { width: cardWidth }]}
               >
+                {/* Image section - no nested Pressable */}
+                <View style={[styles.imageWrap, isMobile && styles.imageWrapMobile]}>
+                  {image ? (
+                    <Image
+                      source={{ uri: image }}
+                      style={styles.image}
+                      resizeMode="cover"
+                      onError={() =>
+                        setFailedImages((previous) => ({
+                          ...previous,
+                          [vehicle.id]: true,
+                        }))
+                      }
+                    />
+                  ) : (
+                    <View style={styles.imagePlaceholder}>
+                      <Text style={styles.placeholderIcon}>
+                        {vehicle.icon}
+                      </Text>
+                      <Text style={styles.placeholderText}>
+                        No Image Available
+                      </Text>
+                    </View>
+                  )}
+
+                  {featured ? (
+                    <View style={[styles.featuredBadge, isMobile && styles.featuredBadgeMobile]}>
+                      <Text style={styles.featuredBadgeText}>
+                        FEATURED
+                      </Text>
+                    </View>
+                  ) : null}
+
+                  {/* Favourite button is separate from image */}
+                  <Pressable
+                    style={({ pressed }) => [
+                      styles.likeButton,
+                      isMobile && styles.likeButtonMobile,
+                      pressed && styles.pressed,
+                    ]}
+                    onPress={() => handleLike(vehicle.id)}
+                    hitSlop={6}
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      isLiked
+                        ? 'Remove from favourites'
+                        : 'Add to favourites'
+                    }
+                  >
+                    <Text
+                      style={[
+                        styles.likeIcon,
+                        isMobile && styles.likeIconMobile,
+                        isLiked && styles.likeIconActive,
+                      ]}
+                    >
+                      {isLiked ? '♥' : '♡'}
+                    </Text>
+                  </Pressable>
+
+                  {vehicle.images.length > 1 ? (
+                    <View style={[styles.photoCount, isMobile && styles.photoCountMobile]}>
+                      <Text style={styles.photoCountText}>
+                        1/{vehicle.images.length}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
+
+                {/* Vehicle details open the details page */}
                 <Pressable
                   onPress={() => openVehicle(vehicle)}
+                  style={isMobile ? styles.detailsPressMobile : undefined}
                   accessibilityRole="button"
-                  accessibilityLabel={`Open ${vehicle.title}`}
+                  accessibilityLabel={`View details of ${vehicle.title}`}
                 >
-                  <View style={styles.imageWrap}>
-                    {image ? (
-                      <Image
-                        source={{ uri: image }}
-                        style={styles.image}
-                        resizeMode="cover"
-                        onError={() =>
-                          setFailedImages((previous) => ({
-                            ...previous,
-                            [vehicle.id]: true,
-                          }))
-                        }
-                      />
-                    ) : (
-                      <View style={styles.imagePlaceholder}>
-                        <Text style={styles.placeholderIcon}>
-                          {vehicle.icon}
-                        </Text>
-                        <Text style={styles.placeholderText}>
-                          No Image Available
-                        </Text>
-                      </View>
-                    )}
-
-                    {featured ? (
-                      <View style={styles.featuredBadge}>
-                        <Text style={styles.featuredBadgeText}>
-                          FEATURED
-                        </Text>
-                      </View>
-                    ) : null}
-
-                    <Pressable
-                      style={({ pressed }) => [
-                        styles.likeButton,
-                        pressed && styles.pressed,
-                      ]}
-                      onPress={() => handleLike(vehicle.id)}
-                      hitSlop={6}
-                      accessibilityRole="button"
-                      accessibilityLabel={
-                        isLiked
-                          ? 'Remove from favourites'
-                          : 'Add to favourites'
-                      }
-                    >
-                      <Text
-                        style={[
-                          styles.likeIcon,
-                          isLiked && styles.likeIconActive,
-                        ]}
-                      >
-                        {isLiked ? '♥' : '♡'}
-                      </Text>
-                    </Pressable>
-
-                    {vehicle.images.length > 1 ? (
-                      <View style={styles.photoCount}>
-                        <Text style={styles.photoCountText}>
-                          1/{vehicle.images.length}
-                        </Text>
-                      </View>
-                    ) : null}
-                  </View>
-
-                  <View style={styles.cardBody}>
+                  <View style={[styles.cardBody, isMobile && styles.cardBodyMobile]}>
                     <View style={styles.priceRow}>
-                      <Text style={styles.price}>
+                      <Text style={[styles.price, isMobile && styles.priceMobile]}>
                         ₹ {formatNumber(vehicle.price)}
                       </Text>
 
-                      {posted ? (
-                        <Text style={styles.posted}>{posted}</Text>
+                      {posted && !isMobile ? (
+                        <View style={postedPillStyle}>
+                          <Text style={postedPillIconStyle}>🕒</Text>
+                          <Text style={postedPillTextStyle}>
+                            {posted}
+                          </Text>
+                        </View>
                       ) : null}
                     </View>
 
-                    <Text style={styles.title} numberOfLines={1}>
+                    <Text style={[styles.title, isMobile && styles.titleMobile]} numberOfLines={1}>
                       {vehicle.title}
                     </Text>
 
-                    <Text style={styles.meta} numberOfLines={1}>
-                      {[
-                        vehicle.year,
-                        vehicle.fuelType,
-                        vehicle.kmsDriven
-                          ? `${formatNumber(vehicle.kmsDriven)} km`
-                          : '',
-                        vehicle.transmission,
-                      ]
-                        .filter(Boolean)
-                        .join('  •  ')}
-                    </Text>
+                    {isMobile ? (
+                      <View style={styles.chipRow}>
+                        {[
+                          vehicle.year ? `📅 ${vehicle.year}` : '',
+                          vehicle.kmsDriven
+                            ? `⏱️ ${formatNumber(vehicle.kmsDriven)} km`
+                            : '',
+                          vehicle.fuelType ? `⛽ ${vehicle.fuelType}` : '',
+                          vehicle.ownerType ? `👤 ${vehicle.ownerType}` : '',
+                          vehicle.transmission
+                            ? `⚙️ ${vehicle.transmission}`
+                            : '',
+                        ]
+                          .filter(Boolean)
+                          .map((label) => (
+                            <View key={label} style={styles.chip}>
+                              <Text style={styles.chipText} numberOfLines={1}>
+                                {label}
+                              </Text>
+                            </View>
+                          ))}
+                      </View>
+                    ) : (
+                      <Text style={styles.meta} numberOfLines={1}>
+                        {[
+                          vehicle.year,
+                          vehicle.fuelType,
+                          vehicle.kmsDriven
+                            ? `${formatNumber(vehicle.kmsDriven)} km`
+                            : '',
+                          vehicle.transmission,
+                        ]
+                          .filter(Boolean)
+                          .join('  •  ')}
+                      </Text>
+                    )}
 
-                    <Text style={styles.location} numberOfLines={1}>
-                      📍 {vehicle.locationText || 'Location not available'}
-                    </Text>
+                    {isMobile ? (
+                      <View style={styles.footerRow}>
+                        <Text style={styles.locationMobile} numberOfLines={1}>
+                          📍 {vehicle.locationText || 'Location not available'}
+                        </Text>
+
+                        {posted ? (
+                          <Text style={styles.postedMobile} numberOfLines={1}>
+                            {posted.replace('Posted ', '')}
+                          </Text>
+                        ) : null}
+                      </View>
+                    ) : (
+                      <Text style={styles.location} numberOfLines={1}>
+                        📍 {vehicle.locationText || 'Location not available'}
+                      </Text>
+                    )}
                   </View>
                 </Pressable>
 
-                <View style={styles.actionRow}>
-                  <Pressable
-                    style={({ pressed }) => [
-                      styles.callButton,
-                      pressed && styles.pressed,
-                    ]}
-                    onPress={() => handleCall(vehicle)}
-                    accessibilityRole="button"
-                    accessibilityLabel="Call seller"
-                  >
-                    <Text style={styles.callButtonText}>📞  Call</Text>
-                  </Pressable>
-                </View>
+                {/* Home page: Call button only */}
+                <View style={[styles.actionRow, isMobile && styles.actionRowMobile]}>
+  <Pressable
+    style={({ pressed }) => [
+      styles.chatButton,
+      isMobile && styles.actionButtonMobile,
+      pressed && styles.pressed,
+    ]}
+    onPress={() => handleChat(vehicle)}
+    accessibilityRole="button"
+  >
+    <Text style={styles.chatButtonText}>
+      ✉️ Chat
+    </Text>
+  </Pressable>
+
+  <Pressable
+    style={({ pressed }) => [
+      styles.callButton,
+      isMobile && styles.actionButtonMobile,
+      pressed && styles.pressed,
+    ]}
+    onPress={() => handleCall(vehicle)}
+    accessibilityRole="button"
+  >
+    <Text style={styles.callButtonText}>
+      📞 Call
+    </Text>
+  </Pressable>
+</View>
               </View>
             );
           })}
         </View>
       )}
 
-      {!loading && !error && visibleVehicles.length > HOME_LIMIT ? (
+      {!loading &&
+      !error &&
+      visibleVehicles.length > HOME_LIMIT ? (
         <Pressable
           style={({ pressed }) => [
             styles.moreButton,
