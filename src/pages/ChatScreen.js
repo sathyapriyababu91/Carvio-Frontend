@@ -30,6 +30,7 @@ export default function ChatScreen({ car, sellerId, onBack }) {
   const [messages, setMessages] = useState([]);
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(true);
+  const [slowLoad, setSlowLoad] = useState(false);
   const [sending, setSending] = useState(false);
   const [userId, setUserId] = useState(null);
 
@@ -78,6 +79,19 @@ export default function ChatScreen({ car, sellerId, onBack }) {
       active = false;
     };
   }, []);
+
+  // If the server is slow to answer (for example a free hosting server that
+  // is waking up), tell the person instead of showing the same text forever.
+  useEffect(() => {
+    if (!loading) {
+      setSlowLoad(false);
+      return undefined;
+    }
+
+    const timer = setTimeout(() => setSlowLoad(true), 6000);
+
+    return () => clearTimeout(timer);
+  }, [loading]);
 
   // Load messages from the backend.
   // The backend marks the messages sent to this user as read on every load.
@@ -263,15 +277,8 @@ export default function ChatScreen({ car, sellerId, onBack }) {
     );
   };
 
-  if (loading) {
-    return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#2F6FED" />
-        <Text style={styles.loadingText}>Loading conversation...</Text>
-      </View>
-    );
-  }
-
+  // The screen (header, vehicle card, input) opens at once. Only the
+  // message list shows the loader while the first answer is awaited.
   return (
     <KeyboardAvoidingView
       style={styles.container}
@@ -315,30 +322,41 @@ export default function ChatScreen({ car, sellerId, onBack }) {
       </View>
 
       <View style={styles.chatArea}>
-        <FlatList
-          ref={listRef}
-          style={{ flex: 1 }}
-          data={messages}
-          keyExtractor={(item, index) => String(item._id || item.id || index)}
-          renderItem={renderMessage}
-          contentContainerStyle={[
-            styles.messagesContent,
-            { flexGrow: 1, paddingHorizontal: 15, paddingVertical: 12 },
-          ]}
-          showsVerticalScrollIndicator={false}
-          ListEmptyComponent={
-            <View style={styles.emptyChat}>
-              <Text style={styles.emptyIcon}>💬</Text>
-              <Text style={styles.emptyTitle}>Start a conversation</Text>
-              <Text style={styles.emptyText}>
-                Send a message to discuss this vehicle with the other user.
-              </Text>
-            </View>
-          }
-          onContentSizeChange={() => {
-            listRef.current?.scrollToEnd?.({ animated: true });
-          }}
-        />
+        {loading ? (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color="#2F6FED" />
+            <Text style={styles.loadingText}>
+              {slowLoad
+                ? 'Server is waking up, please wait a little...'
+                : 'Loading conversation...'}
+            </Text>
+          </View>
+        ) : (
+          <FlatList
+            ref={listRef}
+            style={{ flex: 1 }}
+            data={messages}
+            keyExtractor={(item, index) => String(item._id || item.id || index)}
+            renderItem={renderMessage}
+            contentContainerStyle={[
+              styles.messagesContent,
+              { flexGrow: 1, paddingHorizontal: 15, paddingVertical: 12 },
+            ]}
+            showsVerticalScrollIndicator={false}
+            ListEmptyComponent={
+              <View style={styles.emptyChat}>
+                <Text style={styles.emptyIcon}>💬</Text>
+                <Text style={styles.emptyTitle}>Start a conversation</Text>
+                <Text style={styles.emptyText}>
+                  Send a message to discuss this vehicle with the other user.
+                </Text>
+              </View>
+            }
+            onContentSizeChange={() => {
+              listRef.current?.scrollToEnd?.({ animated: true });
+            }}
+          />
+        )}
       </View>
 
       <View style={styles.inputContainer}>

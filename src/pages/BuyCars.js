@@ -309,14 +309,20 @@ const SkeletonCard = ({ isMobile, cardStyle }) => {
 
   if (isMobile) {
     return (
-      <View style={[styles.vehicleCard, styles.vehicleCardMobile]}>
+      <View
+        style={[
+          styles.vehicleCard,
+          styles.vehicleCardMobile,
+          cardStyle,
+        ]}
+      >
         {block(styles.skeletonImageMobile)}
 
         <View style={styles.mobileInfo}>
-          {block({ width: '45%', height: 18 })}
-          {block({ width: '85%', height: 14, marginTop: 10 })}
-          {block({ width: '65%', height: 12, marginTop: 10 })}
-          {block({ width: '50%', height: 10, marginTop: 12 })}
+          {block({ width: '55%', height: 16 })}
+          {block({ width: '90%', height: 12, marginTop: 8 })}
+          {block({ width: '70%', height: 10, marginTop: 8 })}
+          {block({ width: '50%', height: 10, marginTop: 10 })}
         </View>
       </View>
     );
@@ -332,6 +338,46 @@ const SkeletonCard = ({ isMobile, cardStyle }) => {
         {block({ width: '50%', height: 22, marginTop: 14 })}
         {block({ width: '100%', height: 50, marginTop: 16, borderRadius: 14 })}
       </View>
+    </View>
+  );
+};
+
+// Real "share" icon (three connected dots), drawn with plain Views so it
+// looks the same on the web, Android and iOS (no icon library needed).
+const ShareIcon = ({ size = 14, color = '#FFFFFF' }) => {
+  const dot = Math.round(size * 0.3);
+  const line = 1.6;
+  const run = size - dot;
+  const length = run * Math.sqrt(1.25);
+  const angle = Math.atan(0.5) * (180 / Math.PI);
+
+  const dotStyle = (left, top) => ({
+    position: 'absolute',
+    left,
+    top,
+    width: dot,
+    height: dot,
+    borderRadius: dot / 2,
+    backgroundColor: color,
+  });
+
+  const lineStyle = (centerY, rotate) => ({
+    position: 'absolute',
+    left: size / 2 - length / 2,
+    top: centerY - line / 2,
+    width: length,
+    height: line,
+    backgroundColor: color,
+    transform: [{ rotate }],
+  });
+
+  return (
+    <View style={{ width: size, height: size }}>
+      <View style={lineStyle(size / 4 + dot / 4, `-${angle}deg`)} />
+      <View style={lineStyle((3 * size) / 4 - dot / 4, `${angle}deg`)} />
+      <View style={dotStyle(0, size / 2 - dot / 2)} />
+      <View style={dotStyle(size - dot, 0)} />
+      <View style={dotStyle(size - dot, size - dot)} />
     </View>
   );
 };
@@ -371,64 +417,94 @@ const VehicleCard = ({
         })
       : '';
 
-    const chips = [
-      vehicle.year ? `📅 ${vehicle.year}` : '',
-      vehicle.kmsDriven ? `⏱️ ${formatNumber(vehicle.kmsDriven)} km` : '',
-      vehicle.fuelType ? `⛽ ${vehicle.fuelType}` : '',
-      vehicle.ownerType ? `👤 ${vehicle.ownerType}` : '',
-      vehicle.transmission ? `⚙️ ${vehicle.transmission}` : '',
-    ].filter(Boolean);
+    // One short line under the title: "2012 · 82,000 km · Petrol"
+    const meta = [
+      vehicle.year ? String(vehicle.year) : '',
+      vehicle.kmsDriven ? `${formatNumber(vehicle.kmsDriven)} km` : '',
+      vehicle.fuelType || '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
 
     return (
-      <View style={[styles.vehicleCard, styles.vehicleCardMobile]}>
-        <TouchableOpacity
-          style={styles.vehicleImageMobile}
-          onPress={() => onView(vehicle)}
-          activeOpacity={0.9}
-          accessibilityLabel={`View details of ${vehicle.title}`}
-        >
-          {vehicleImage ? (
-            <Image
-              source={{ uri: vehicleImage }}
-              style={styles.vehicleImage}
-              resizeMode="cover"
-              onError={handleImageError}
-            />
-          ) : (
-            <View style={styles.vehicleImagePlaceholder}>
-              <Text style={styles.vehicleIconMobile}>{vehicle.icon}</Text>
-            </View>
-          )}
+      <View
+        style={[
+          styles.vehicleCard,
+          styles.vehicleCardMobile,
+          cardStyle,
+        ]}
+      >
+        <View style={styles.mobileImageWrap}>
+          <TouchableOpacity
+            style={styles.vehicleImageMobile}
+            onPress={() => onView(vehicle)}
+            activeOpacity={0.9}
+            accessibilityLabel={`View details of ${vehicle.title}`}
+          >
+            {vehicleImage ? (
+              <Image
+                source={{ uri: vehicleImage }}
+                style={styles.vehicleImage}
+                resizeMode="cover"
+                onError={handleImageError}
+              />
+            ) : (
+              <View style={styles.vehicleImagePlaceholder}>
+                <Text style={styles.vehicleIconMobile}>{vehicle.icon}</Text>
+              </View>
+            )}
 
-          <View style={styles.preOwnedBadgeMobile}>
-            <Text style={styles.preOwnedBadgeTextMobile}>Pre-owned</Text>
-          </View>
-        </TouchableOpacity>
+            <View style={styles.preOwnedBadgeMobile}>
+              <Text style={styles.preOwnedBadgeTextMobile}>Pre-owned</Text>
+            </View>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.mobileHeart}
+            onPress={() => onLike(vehicle.id)}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityLabel={
+              isLiked ? 'Remove from favourites' : 'Add to favourites'
+            }
+          >
+            <Text
+              style={[
+                styles.mobileHeartText,
+                isLiked && styles.mobileHeartActive,
+              ]}
+            >
+              {isLiked ? '♥' : '♡'}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.mobileShare}
+            onPress={() => onShare(vehicle)}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityLabel="Share vehicle"
+          >
+            <ShareIcon size={12} color="#12224F" />
+          </TouchableOpacity>
+        </View>
 
         <View style={styles.mobileInfo}>
           <TouchableOpacity
             onPress={() => onView(vehicle)}
             activeOpacity={0.8}
           >
-            <View style={styles.mobilePriceRow}>
-              <Text style={styles.mobilePrice} numberOfLines={1}>
-                ₹{formatNumber(vehicle.price)}
-              </Text>
-            </View>
+            <Text style={styles.mobilePrice} numberOfLines={1}>
+              ₹{formatNumber(vehicle.price)}
+            </Text>
 
-            <Text style={styles.mobileTitle} numberOfLines={2}>
+            <Text style={styles.mobileTitle} numberOfLines={1}>
               {vehicle.title || 'Used Vehicle'}
             </Text>
 
-            <View style={styles.mobileChipRow}>
-              {chips.map((label) => (
-                <View key={label} style={styles.mobileChip}>
-                  <Text style={styles.mobileChipText} numberOfLines={1}>
-                    {label}
-                  </Text>
-                </View>
-              ))}
-            </View>
+            {meta ? (
+              <Text style={styles.mobileMeta} numberOfLines={1}>
+                {meta}
+              </Text>
+            ) : null}
 
             <View style={styles.mobileFooterRow}>
               <Text style={styles.mobileLocation} numberOfLines={1}>
@@ -441,43 +517,6 @@ const VehicleCard = ({
                 </Text>
               ) : null}
             </View>
-          </TouchableOpacity>
-        </View>
-
-        <TouchableOpacity
-          style={styles.mobileHeart}
-          onPress={() => onLike(vehicle.id)}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          accessibilityLabel={
-            isLiked ? 'Remove from favourites' : 'Add to favourites'
-          }
-        >
-          <Text
-            style={[
-              styles.mobileHeartText,
-              isLiked && styles.mobileHeartActive,
-            ]}
-          >
-            {isLiked ? '♥' : '♡'}
-          </Text>
-        </TouchableOpacity>
-
-        <View style={styles.mobileActionRow}>
-          <TouchableOpacity
-            style={styles.mobileShareButton}
-            onPress={() => onShare(vehicle)}
-            activeOpacity={0.8}
-            accessibilityLabel="Share vehicle"
-          >
-            <Text style={styles.mobileShareText}>⤴ Share</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.mobileBuyButton}
-            onPress={() => onView(vehicle)}
-            activeOpacity={0.85}
-          >
-            <Text style={styles.mobileBuyText}>Buy Now</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -532,7 +571,7 @@ const VehicleCard = ({
               onPress={() => onShare(vehicle)}
               accessibilityLabel="Share vehicle"
             >
-              <Text style={styles.iconText}>⤴</Text>
+              <ShareIcon size={18} color="#12224F" />
             </TouchableOpacity>
           </View>
         </View>
@@ -662,11 +701,11 @@ export default function BuyCars({
   const isMobile = screenWidth < 768;
   const isTablet = screenWidth >= 768 && screenWidth < 1100;
 
-  // Phone: one card per row. Tablet / laptop: cards sit side by side
-  // (2 per row, 3 per row on very wide screens). Percentages work on the
-  // web and on Android / iOS alike.
+  // Phone: two cards per row (OLX style). Tablet / laptop: cards sit side
+  // by side (2 per row, 3 per row on very wide screens). Percentages work
+  // on the web and on Android / iOS alike.
   const cardStyle = isMobile
-    ? { width: '100%', minWidth: 0 }
+    ? { width: '48%', minWidth: 0 }
     : isTablet
       ? { width: '48%', minWidth: 0 }
       : screenWidth >= 1500
@@ -1624,7 +1663,7 @@ export default function BuyCars({
 
           {loading ? (
             <View style={[styles.cardsGrid, gridStyle]}>
-              {[1, 2, 3].map((item) => (
+              {[1, 2, 3, 4].map((item) => (
                 <SkeletonCard
                   key={item}
                   isMobile={isMobile}

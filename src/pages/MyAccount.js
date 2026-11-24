@@ -8,9 +8,14 @@ import {
   Alert,
   Platform,
   useWindowDimensions,
+  ActivityIndicator,
 } from "react-native";
 
-import { getUser, clearAuth } from "../utils/authStorage";
+import { getUser, getToken, clearAuth } from "../utils/authStorage";
+
+
+const API_BASE_URL =
+  process.env.EXPO_PUBLIC_API_URL || "http://localhost:8080/auth";
 
 // Shown at the bottom of the page. Change it when you publish a new build.
 const APP_VERSION = "1.0.0";
@@ -65,13 +70,6 @@ const activityItems = [
 
 const supportItems = [
   {
-    icon: "✉️",
-    title: "Messages",
-    subtitle: "Chats with buyers and sellers",
-    tab: "MESSAGES",
-    tint: "#EAF1FF",
-  },
-  {
     icon: "❔",
     title: "Help & Support",
     subtitle: "Get help with your account",
@@ -82,7 +80,7 @@ const supportItems = [
 
 const MenuGroup = ({ title, items, onSelect }) => (
   <View style={styles.card}>
-    <Text style={styles.cardTitle}>{title}</Text>
+    {title ? <Text style={styles.cardTitle}>{title}</Text> : null}
 
     {items.map((item, index) => (
       <TouchableOpacity
@@ -122,14 +120,13 @@ const MyAccount = ({ setActiveTab }) => {
   const { width } = useWindowDimensions();
 
   const [user, setUser] = useState(null);
+  const [loggingOutAll, setLoggingOutAll] = useState(false);
 
   const isMobile = width < 768;
   const isSmall = width < 390;
 
   const go = (tab) => setActiveTab?.(tab);
 
-  // Clear the saved token/user first, otherwise the app thinks the
-  // user is still logged in and opens HOME again after a refresh.
   const handleLogout = async () => {
     try {
       await clearAuth();
@@ -140,8 +137,42 @@ const MyAccount = ({ setActiveTab }) => {
     }
   };
 
-  // Asks first, so the person cannot log out by touching the button by
-  // mistake.
+  const handleLogoutAllDevices = async () => {
+    setLoggingOutAll(true);
+    try {
+      const token = await getToken();
+
+      if (token) {
+        const res = await fetch(`${API_BASE_URL}/logout-all`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok && res.status !== 401) {
+          throw new Error(data.message || "Failed to logout from all devices");
+        }
+      }
+
+      await clearAuth();
+      go("LOGIN");
+    } catch (error) {
+      console.log("LOGOUT ALL DEVICES ERROR:", error);
+      const errMsg =
+        error?.message || "Could not logout from all devices. Please try again.";
+      if (Platform.OS === "web") {
+        window.alert(errMsg);
+      } else {
+        Alert.alert("Error", errMsg);
+      }
+    } finally {
+      setLoggingOutAll(false);
+    }
+  };
+
   const confirmLogout = () => {
     const question = "Are you sure you want to logout?";
 
@@ -149,31 +180,38 @@ const MyAccount = ({ setActiveTab }) => {
       if (window.confirm(question)) {
         handleLogout();
       }
-
       return;
     }
 
     Alert.alert("Logout", question, [
-      {
-        text: "Cancel",
-        style: "cancel",
-      },
-      {
-        text: "Logout",
-        style: "destructive",
-        onPress: handleLogout,
-      },
+      { text: "Cancel", style: "cancel" },
+      { text: "Logout", onPress: handleLogout },
     ]);
   };
 
-  // Show the logged-in user's name in the banner.
+  const confirmLogoutAllDevices = () => {
+    const question =
+      "This will sign you out from all devices (web and mobile). Do you want to continue?";
+
+    if (Platform.OS === "web") {
+      if (window.confirm(question)) {
+        handleLogoutAllDevices();
+      }
+      return;
+    }
+
+    Alert.alert("Logout All Devices", question, [
+      { text: "Cancel", style: "cancel" },
+      { text: "Logout All Devices", onPress: handleLogoutAllDevices },
+    ]);
+  };
+
   useEffect(() => {
     let active = true;
 
     const loadUser = async () => {
       try {
         const savedUser = await getUser();
-
         if (active) {
           setUser(savedUser || null);
         }
@@ -204,7 +242,6 @@ const MyAccount = ({ setActiveTab }) => {
           isMobile && {
             paddingHorizontal: isSmall ? 14 : 16,
             paddingTop: 16,
-            // Room for the bottom tab bar and the floating Sell button.
             paddingBottom: 120,
           },
         ]}
@@ -250,20 +287,53 @@ const MyAccount = ({ setActiveTab }) => {
         </View>
 
         <View style={styles.supportGroup}>
-          <MenuGroup title="Messages & Help" items={supportItems} onSelect={go} />
+          <MenuGroup items={supportItems} onSelect={go} />
         </View>
 
-        {/* LOGOUT */}
-        <TouchableOpacity
-          style={[styles.logoutButton, isMobile && styles.logoutButtonMobile]}
-          onPress={confirmLogout}
-          activeOpacity={0.8}
-          accessibilityRole="button"
-          accessibilityLabel="Logout"
+        {/* LOGOUT ACTIONS — BOTTOM LEFT (BLUE / NAVY THEME) */}
+        <View
+          style={[
+            styles.logoutActionsRow,
+            isMobile && styles.logoutActionsRowMobile,
+          ]}
         >
-          <Text style={styles.logoutIcon}>🚪</Text>
-          <Text style={styles.logoutText}>Logout</Text>
-        </TouchableOpacity>
+          <TouchableOpacity
+            style={[
+              styles.logoutButton,
+              isMobile && styles.logoutButtonMobile,
+            ]}
+            onPress={confirmLogout}
+            disabled={loggingOutAll}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="Logout"
+          >
+            <Text style={styles.logoutIcon}>🚪</Text>
+            <Text style={styles.logoutText}>Logout</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              styles.logoutAllButton,
+              isMobile && styles.logoutButtonMobile,
+              loggingOutAll && styles.buttonDisabled,
+            ]}
+            onPress={confirmLogoutAllDevices}
+            disabled={loggingOutAll}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="Logout All Devices"
+          >
+            {loggingOutAll ? (
+              <ActivityIndicator size="small" color="#FFFFFF" />
+            ) : (
+              <>
+                <Text style={styles.logoutIcon}>📱</Text>
+                <Text style={styles.logoutAllText}>Logout All Devices</Text>
+              </>
+            )}
+          </TouchableOpacity>
+        </View>
 
         {/* APP VERSION */}
         <Text style={styles.versionText}>
@@ -313,7 +383,6 @@ const styles = StyleSheet.create({
     padding: 20,
     borderRadius: 22,
   },
-  // pointerEvents is given in the style (the prop is deprecated).
   bannerGlow: {
     position: "absolute",
     top: -100,
@@ -379,45 +448,6 @@ const styles = StyleSheet.create({
     fontSize: 14.5,
     color: "#C9D4EE",
     marginTop: 4,
-  },
-
-  /* Quick actions */
-  quickRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    rowGap: 12,
-    marginBottom: 22,
-  },
-  quickTile: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: BORDER,
-    paddingVertical: 20,
-    alignItems: "center",
-    shadowColor: NAVY,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.06,
-    shadowRadius: 10,
-    elevation: 2,
-  },
-  quickIconBox: {
-    width: 52,
-    height: 52,
-    borderRadius: 17,
-    backgroundColor: "#EAF1FF",
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 10,
-  },
-  quickIcon: {
-    fontSize: 24,
-  },
-  quickLabel: {
-    fontSize: 13.5,
-    fontWeight: "700",
-    color: NAVY_SOFT,
   },
 
   /* Menu groups */
@@ -513,24 +543,53 @@ const styles = StyleSheet.create({
     color: "#7A869F",
   },
 
-  /* Logout */
+  /* Logout — Bottom Left (Blue & Navy) */
+  logoutActionsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "flex-start",
+    flexWrap: "wrap",
+    gap: 14,
+    marginTop: 22,
+  },
+  logoutActionsRowMobile: {
+    flexDirection: "column",
+    alignItems: "stretch",
+    gap: 12,
+  },
   logoutButton: {
-    alignSelf: "flex-end",
-    minWidth: 180,
+    minWidth: 170,
     height: 54,
-    paddingHorizontal: 26,
+    paddingHorizontal: 24,
     borderRadius: 16,
     borderWidth: 1.5,
-    borderColor: "#F3C7C7",
-    backgroundColor: "#FFF5F5",
+    borderColor: "#BFD4FF",
+    backgroundColor: "#EAF1FF",
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
-    marginTop: 22,
+  },
+  logoutAllButton: {
+    minWidth: 210,
+    height: 54,
+    paddingHorizontal: 24,
+    borderRadius: 16,
+    backgroundColor: BLUE,
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    shadowColor: BLUE,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.22,
+    shadowRadius: 12,
+    elevation: 3,
   },
   logoutButtonMobile: {
     alignSelf: "stretch",
     minWidth: 0,
+  },
+  buttonDisabled: {
+    opacity: 0.65,
   },
   logoutIcon: {
     fontSize: 19,
@@ -539,7 +598,12 @@ const styles = StyleSheet.create({
   logoutText: {
     fontSize: 15.5,
     fontWeight: "800",
-    color: "#D32F2F",
+    color: NAVY,
+  },
+  logoutAllText: {
+    fontSize: 15.5,
+    fontWeight: "800",
+    color: "#FFFFFF",
   },
 
   /* App version */

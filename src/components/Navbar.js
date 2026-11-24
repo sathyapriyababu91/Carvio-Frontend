@@ -20,10 +20,9 @@ import { API_URL } from '../utils/config';
 
 const NAV_ITEMS = [
   { label: 'HOME', icon: '⌂' },
-  { label: 'ABOUT', icon: '◈' },
   { label: 'BUY CARS', icon: '🚘' },
   { label: 'SELL CARS', icon: '＋' },
-  { label: 'SERVICES', icon: '⚙' },
+  
   { label: 'MESSAGES', icon: '✉' },
   { label: 'MY ACCOUNT', icon: '♙' },
   { label: 'HELP & SUPPORT', icon: '❔' },

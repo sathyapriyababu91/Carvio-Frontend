@@ -16,14 +16,27 @@ const RED = '#D92D20';
 const webOnly = (style) => (Platform.OS === 'web' ? style : {});
 
 const cardShadow = Platform.select({
-  android: { elevation: 1 },
+  android: { elevation: 2 },
   ios: {
     shadowColor: '#101B36',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.07,
+    shadowRadius: 8,
   },
-  web: { boxShadow: '0px 2px 10px rgba(16, 27, 54, 0.05)' },
+  web: { boxShadow: '0px 3px 12px rgba(16, 27, 54, 0.07)' },
+  default: {},
+});
+
+// Blue glow under the main action buttons.
+const blueShadow = Platform.select({
+  android: { elevation: 4 },
+  ios: {
+    shadowColor: BLUE,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+  },
+  web: { boxShadow: '0px 4px 12px rgba(47, 111, 237, 0.3)' },
   default: {},
 });
 
@@ -49,23 +62,23 @@ export const styles = StyleSheet.create({
   },
 
   title: {
-    fontSize: 24,
-    lineHeight: 30,
+    fontSize: 26,
+    lineHeight: 32,
     fontWeight: '800',
     color: NAVY,
     marginBottom: 4,
   },
 
   subtitle: {
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: 13.5,
+    lineHeight: 20,
     color: MUTED,
   },
 
   progressCard: {
     marginTop: 14,
-    padding: 12,
-    borderRadius: 14,
+    padding: 14,
+    borderRadius: 16,
     backgroundColor: WHITE,
     borderWidth: 1,
     borderColor: BORDER,
@@ -76,31 +89,31 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 8,
+    marginBottom: 9,
   },
 
   progressLabel: {
-    fontSize: 12,
+    fontSize: 12.5,
     fontWeight: '700',
     color: LABEL,
   },
 
   progressPercent: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '800',
     color: BLUE,
   },
 
   progressTrack: {
-    height: 6,
-    borderRadius: 3,
+    height: 8,
+    borderRadius: 4,
     backgroundColor: '#E8EEFB',
     overflow: 'hidden',
   },
 
   progressFill: {
     height: '100%',
-    borderRadius: 3,
+    borderRadius: 4,
     backgroundColor: BLUE,
   },
 
@@ -108,9 +121,9 @@ export const styles = StyleSheet.create({
   card: {
     width: '100%',
     backgroundColor: WHITE,
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 12,
+    borderRadius: 18,
+    padding: 18,
+    marginBottom: 14,
     borderWidth: 1,
     borderColor: BORDER,
     ...cardShadow,
@@ -119,13 +132,16 @@ export const styles = StyleSheet.create({
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 4,
+    paddingBottom: 12,
+    marginBottom: 2,
+    borderBottomWidth: 1,
+    borderBottomColor: '#EEF2F8',
   },
 
   sectionIconBox: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
+    width: 34,
+    height: 34,
+    borderRadius: 11,
     backgroundColor: BLUE_SOFT,
     alignItems: 'center',
     justifyContent: 'center',
@@ -133,7 +149,7 @@ export const styles = StyleSheet.create({
   },
 
   sectionIcon: {
-    fontSize: 16,
+    fontSize: 17,
   },
 
   sectionTitle: {
@@ -145,21 +161,21 @@ export const styles = StyleSheet.create({
 
   /* ---------- Fields ---------- */
   label: {
-    fontSize: 12,
+    fontSize: 12.5,
     fontWeight: '700',
     color: LABEL,
-    marginBottom: 7,
+    marginBottom: 8,
     marginTop: 16,
   },
 
   input: {
     width: '100%',
-    height: 46,
+    height: 48,
     borderWidth: 1,
     borderColor: FIELD_BORDER,
     borderRadius: 12,
-    paddingHorizontal: 13,
-    fontSize: 14,
+    paddingHorizontal: 14,
+    fontSize: 15,
     color: TEXT,
     backgroundColor: '#FBFCFE',
     ...webOnly({ outlineStyle: 'none' }),
@@ -173,18 +189,18 @@ export const styles = StyleSheet.create({
 
   inputRow: {
     width: '100%',
-    height: 46,
+    height: 48,
     borderWidth: 1,
     borderColor: FIELD_BORDER,
     borderRadius: 12,
-    paddingHorizontal: 13,
+    paddingHorizontal: 14,
     backgroundColor: '#FBFCFE',
     flexDirection: 'row',
     alignItems: 'center',
   },
 
   inputAffix: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '700',
     color: MUTED,
   },
@@ -194,23 +210,23 @@ export const styles = StyleSheet.create({
     minWidth: 0,
     height: '100%',
     paddingHorizontal: 8,
-    fontSize: 14,
+    fontSize: 15,
     color: TEXT,
     ...webOnly({ outlineStyle: 'none', backgroundColor: 'transparent' }),
   },
 
   helperText: {
-    fontSize: 11,
+    fontSize: 11.5,
     lineHeight: 16,
     color: MUTED,
     marginTop: 6,
   },
 
   pricePreview: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '800',
     color: GREEN,
-    marginTop: 6,
+    marginTop: 7,
   },
 
   textArea: {
@@ -219,11 +235,11 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: FIELD_BORDER,
     borderRadius: 12,
-    paddingHorizontal: 13,
+    paddingHorizontal: 14,
     paddingTop: 12,
     paddingBottom: 12,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 15,
+    lineHeight: 21,
     color: TEXT,
     backgroundColor: '#FBFCFE',
     textAlignVertical: 'top',
@@ -233,18 +249,18 @@ export const styles = StyleSheet.create({
   characterCount: {
     textAlign: 'right',
     color: MUTED,
-    fontSize: 11,
+    fontSize: 11.5,
     marginTop: 6,
   },
 
   /* ---------- Select field (brand / location) ---------- */
   dropdownInput: {
     width: '100%',
-    minHeight: 46,
+    minHeight: 48,
     borderWidth: 1,
     borderColor: FIELD_BORDER,
     borderRadius: 12,
-    paddingHorizontal: 13,
+    paddingHorizontal: 14,
     backgroundColor: '#FBFCFE',
     flexDirection: 'row',
     alignItems: 'center',
@@ -254,7 +270,7 @@ export const styles = StyleSheet.create({
 
   dropdownText: {
     flex: 1,
-    fontSize: 14,
+    fontSize: 15,
     color: TEXT,
   },
 
@@ -276,9 +292,9 @@ export const styles = StyleSheet.create({
   },
 
   chip: {
-    minHeight: 38,
-    paddingHorizontal: 14,
-    borderRadius: 19,
+    minHeight: 40,
+    paddingHorizontal: 16,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: FIELD_BORDER,
     backgroundColor: WHITE,
@@ -293,7 +309,7 @@ export const styles = StyleSheet.create({
   },
 
   chipText: {
-    fontSize: 13,
+    fontSize: 13.5,
     fontWeight: '600',
     color: '#475467',
   },
@@ -305,8 +321,8 @@ export const styles = StyleSheet.create({
 
   /* ---------- Location summary ---------- */
   locationSummary: {
-    marginTop: 10,
-    padding: 12,
+    marginTop: 12,
+    padding: 14,
     borderRadius: 12,
     backgroundColor: '#F0FBF5',
     borderWidth: 1,
@@ -314,13 +330,13 @@ export const styles = StyleSheet.create({
   },
 
   locationSummaryTitle: {
-    fontSize: 14,
+    fontSize: 14.5,
     fontWeight: '700',
     color: NAVY,
   },
 
   locationSummarySub: {
-    fontSize: 12,
+    fontSize: 12.5,
     color: MUTED,
     marginTop: 3,
   },
@@ -342,9 +358,10 @@ export const styles = StyleSheet.create({
     alignSelf: 'center',
     maxHeight: '78%',
     backgroundColor: WHITE,
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
     overflow: 'hidden',
+    paddingBottom: Platform.OS === 'ios' ? 20 : 0,
   },
 
   sheetHandle: {
@@ -385,7 +402,7 @@ export const styles = StyleSheet.create({
   },
 
   dropdownOption: {
-    minHeight: 50,
+    minHeight: 52,
     paddingHorizontal: 18,
     flexDirection: 'row',
     alignItems: 'center',
@@ -399,7 +416,7 @@ export const styles = StyleSheet.create({
 
   dropdownOptionText: {
     flex: 1,
-    fontSize: 14,
+    fontSize: 14.5,
     color: LABEL,
   },
 
@@ -417,7 +434,7 @@ export const styles = StyleSheet.create({
 
   /* ---------- Photos ---------- */
   photoDescription: {
-    fontSize: 12,
+    fontSize: 12.5,
     color: MUTED,
     lineHeight: 18,
     marginBottom: 14,
@@ -425,11 +442,11 @@ export const styles = StyleSheet.create({
 
   photoUploadButton: {
     width: '100%',
-    minHeight: 120,
+    minHeight: 130,
     borderWidth: 1.5,
     borderColor: BLUE,
     borderStyle: 'dashed',
-    borderRadius: 14,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#F7F9FF',
@@ -437,9 +454,9 @@ export const styles = StyleSheet.create({
   },
 
   photoUploadIconCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: BLUE_SOFT,
     alignItems: 'center',
     justifyContent: 'center',
@@ -447,14 +464,14 @@ export const styles = StyleSheet.create({
   },
 
   photoUploadIcon: {
-    fontSize: 24,
+    fontSize: 26,
     color: BLUE,
     fontWeight: '400',
-    lineHeight: 28,
+    lineHeight: 30,
   },
 
   photoUploadText: {
-    fontSize: 13,
+    fontSize: 13.5,
     color: BLUE,
     fontWeight: '800',
   },
@@ -499,7 +516,7 @@ export const styles = StyleSheet.create({
   },
 
   addPhotoTileText: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '800',
     color: BLUE,
     marginTop: 2,
@@ -510,14 +527,14 @@ export const styles = StyleSheet.create({
     left: 5,
     bottom: 5,
     backgroundColor: NAVY,
-    paddingHorizontal: 6,
+    paddingHorizontal: 7,
     paddingVertical: 3,
-    borderRadius: 5,
+    borderRadius: 6,
   },
 
   mainPhotoText: {
     color: WHITE,
-    fontSize: 9,
+    fontSize: 9.5,
     fontWeight: '800',
   },
 
@@ -525,24 +542,25 @@ export const styles = StyleSheet.create({
     position: 'absolute',
     top: 5,
     right: 5,
-    width: 22,
-    height: 22,
-    borderRadius: 11,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
     backgroundColor: WHITE,
     alignItems: 'center',
     justifyContent: 'center',
+    ...cardShadow,
     ...webOnly({ cursor: 'pointer' }),
   },
 
   removePhotoText: {
     color: RED,
-    fontSize: 17,
-    lineHeight: 19,
+    fontSize: 19,
+    lineHeight: 21,
     fontWeight: '700',
   },
 
   photoCount: {
-    fontSize: 12,
+    fontSize: 12.5,
     color: MUTED,
     marginTop: 10,
     fontWeight: '600',
@@ -558,7 +576,7 @@ export const styles = StyleSheet.create({
 
   paymentOption: {
     width: '48.5%',
-    minHeight: 92,
+    minHeight: 96,
     borderWidth: 1,
     borderColor: FIELD_BORDER,
     borderRadius: 14,
@@ -574,24 +592,25 @@ export const styles = StyleSheet.create({
 
   paymentOptionSelected: {
     borderColor: BLUE,
+    borderWidth: 1.5,
     backgroundColor: BLUE_SOFT,
   },
 
   paymentLogoBox: {
-    width: 38,
-    height: 38,
+    width: 42,
+    height: 42,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 6,
   },
 
   paymentLogo: {
-    width: 34,
-    height: 34,
+    width: 38,
+    height: 38,
   },
 
   paymentText: {
-    fontSize: 12,
+    fontSize: 12.5,
     fontWeight: '600',
     color: '#101B36',
     textAlign: 'center',
@@ -606,16 +625,16 @@ export const styles = StyleSheet.create({
     position: 'absolute',
     top: 7,
     right: 7,
-    width: 18,
-    height: 18,
-    borderRadius: 9,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
     backgroundColor: BLUE,
     alignItems: 'center',
     justifyContent: 'center',
   },
 
   paymentCheck: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '800',
     color: WHITE,
   },
@@ -623,6 +642,8 @@ export const styles = StyleSheet.create({
   /* ---------- Back link ---------- */
   backButton: {
     alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 48,
     marginTop: 4,
     padding: 10,
   },
@@ -649,18 +670,23 @@ export const styles = StyleSheet.create({
     }),
   },
 
+  // The prices sit in one row and the Post button gets its own full-width
+  // row below them, so nothing is squeezed on a small phone.
   footerInner: {
     width: '100%',
     maxWidth: 900,
     alignSelf: 'center',
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
-    gap: 12,
+    columnGap: 12,
+    rowGap: 10,
   },
 
   footerPriceBox: {
-    flexShrink: 1,
-    maxWidth: '42%',
+    flexGrow: 1,
+    flexBasis: '40%',
+    minWidth: 0,
   },
 
   footerPriceLabel: {
@@ -671,21 +697,23 @@ export const styles = StyleSheet.create({
   },
 
   footerPrice: {
-    fontSize: 16,
+    fontSize: 17,
     fontWeight: '900',
     color: NAVY,
     marginTop: 1,
   },
 
   submitButton: {
-    flex: 1,
-    minHeight: 50,
+    width: '100%',
+    flexBasis: '100%',
+    minHeight: 52,
     backgroundColor: BLUE,
-    borderRadius: 13,
+    borderRadius: 14,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
+    ...blueShadow,
     ...webOnly({ cursor: 'pointer' }),
   },
 
@@ -695,7 +723,7 @@ export const styles = StyleSheet.create({
 
   submitButtonText: {
     color: WHITE,
-    fontSize: 15,
+    fontSize: 15.5,
     fontWeight: '800',
   },
 
@@ -776,12 +804,13 @@ export const styles = StyleSheet.create({
   },
 
   mapPrimaryButton: {
-    minHeight: 50,
+    minHeight: 52,
     backgroundColor: BLUE,
-    borderRadius: 13,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 24,
+    ...blueShadow,
     ...webOnly({ cursor: 'pointer' }),
   },
 
@@ -799,8 +828,8 @@ export const styles = StyleSheet.create({
   },
 
   mapSelectedCard: {
-    padding: 12,
-    borderRadius: 12,
+    padding: 14,
+    borderRadius: 14,
     backgroundColor: WHITE,
     marginBottom: 10,
     borderWidth: 1,
@@ -809,20 +838,20 @@ export const styles = StyleSheet.create({
   },
 
   mapSelectedTitle: {
-    fontSize: 14,
+    fontSize: 14.5,
     fontWeight: '800',
     color: NAVY,
   },
 
   mapSelectedSub: {
-    fontSize: 12,
+    fontSize: 12.5,
     color: MUTED,
     marginTop: 2,
   },
 
   mapSecondaryButton: {
-    minHeight: 46,
-    borderRadius: 13,
+    minHeight: 48,
+    borderRadius: 14,
     backgroundColor: WHITE,
     borderWidth: 1,
     borderColor: BLUE,

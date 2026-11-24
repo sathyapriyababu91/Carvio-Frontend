@@ -15,9 +15,36 @@ import {
 
 const API = 'https://carvio-backend.onrender.com/feedbacks';
 
+// CHANGE THIS to the real CARVIO support email address.
+const SUPPORT_EMAIL = 'support@carvio.in';
+
 // outlineStyle is a web-only style; keep it away from native platforms.
 const WEB_NO_OUTLINE =
   Platform.OS === 'web' ? { outlineStyle: 'none' } : {};
+
+// Questions people ask most. Each one answers from how the app works.
+const FAQS = [
+  {
+    question: 'How do I list my vehicle for sale?',
+    answer:
+      'Tap the blue + Sell button at the bottom of the screen, fill in the vehicle details, add clear photos and submit.',
+  },
+  {
+    question: 'How do I contact a seller?',
+    answer:
+      'Open any vehicle and tap "Chat with Seller". Your conversation is saved, so you can come back to it later.',
+  },
+  {
+    question: 'How do I save a vehicle I like?',
+    answer:
+      'Tap the heart icon on the vehicle. Saved vehicles stay in your favourites.',
+  },
+  {
+    question: 'I have a problem with a listing. What should I do?',
+    answer:
+      'Use the form above and choose "Car Listing Issue". Add the vehicle name and what went wrong so we can look into it quickly.',
+  },
+];
 
 // TextInput with a blue focus highlight (UI only)
 const FormInput = ({ style, onFocus, onBlur, ...props }) => {
@@ -45,6 +72,7 @@ export default function HelpSupport({ setActiveTab }) {
   const [category, setCategory] = useState('General Support');
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
+  const [openFaq, setOpenFaq] = useState(-1);
 
   const categories = [
     'General Support',
@@ -130,28 +158,24 @@ export default function HelpSupport({ setActiveTab }) {
         'Submission Failed',
         error.fromServer
           ? error.message
-          : 'Unable to submit feedback. Please check that the CARVIO backend is running and try again.'
+          : 'Unable to submit feedback. Please check your internet connection and try again.'
       );
     } finally {
       setLoading(false);
     }
   };
 
-    const handleCallSupport = async () => {
+  const handleEmailSupport = async () => {
     try {
-      await Linking.openURL('tel:7845534428');
-    } catch (error) {
-      showMessage('Unable to Call', 'Please call 7845534428 directly.');
-    }
-  };
-
-  const handleWhatsAppSupport = async () => {
-    try {
-      await Linking.openURL('https://wa.me/917845534428');
+      await Linking.openURL(
+        `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
+          'CARVIO Support Request'
+        )}`
+      );
     } catch (error) {
       showMessage(
-        'WhatsApp Unavailable',
-        'Please contact CARVIO Support at 7845534428.'
+        'Unable to Open Email',
+        `Please write to us at ${SUPPORT_EMAIL}`
       );
     }
   };
@@ -177,6 +201,16 @@ export default function HelpSupport({ setActiveTab }) {
         <Text style={styles.subtitle}>
           Need help with CARVIO? Tell us your issue or share your feedback.
         </Text>
+
+        <View style={styles.heroChips}>
+          <View style={styles.heroChip}>
+            <Text style={styles.heroChipText}>✓ Quick answers</Text>
+          </View>
+
+          <View style={styles.heroChip}>
+            <Text style={styles.heroChipText}>✓ Email support</Text>
+          </View>
+        </View>
       </View>
 
       <View style={styles.card}>
@@ -198,7 +232,7 @@ export default function HelpSupport({ setActiveTab }) {
           maxLength={100}
         />
 
-        <Text style={styles.label}>Mobile Number *</Text>
+        <Text style={styles.label}>Your Mobile Number *</Text>
 
         <FormInput
           placeholder="Enter 10-digit mobile number"
@@ -281,70 +315,84 @@ export default function HelpSupport({ setActiveTab }) {
         </Text>
       </View>
 
-            <View style={styles.contactCard}>
+      <View style={styles.contactCard}>
         <View style={styles.contactHeader}>
-          <View>
+          <View style={styles.contactHeaderText}>
             <Text style={styles.contactTag}>WE ARE HERE TO HELP</Text>
-            <Text style={styles.contactTitle}>Contact CARVIO</Text>
+            <Text style={styles.contactTitle}>Email Us</Text>
             <Text style={styles.contactSubtitle}>
-              Need quick assistance? Our support team is just a call away.
+              Prefer to write to us directly? Send us an email and our
+              support team will get back to you.
             </Text>
           </View>
 
           <View style={styles.contactIconCircle}>
-            <Text style={styles.contactIcon}>🎧</Text>
+            <Text style={styles.contactIcon}>✉️</Text>
           </View>
         </View>
 
-        <View style={styles.contactNumberBox}>
-          <Text style={styles.contactNumberLabel}>CUSTOMER SUPPORT NUMBER</Text>
-          <Text style={styles.contactNumber}>+91 78455 34428</Text>
-          <Text style={styles.contactAvailability}>
-            CARVIO Customer Support
+        <View style={styles.contactEmailBox}>
+          <Text style={styles.contactEmailLabel}>SUPPORT EMAIL</Text>
+          <Text style={styles.contactEmail} selectable>
+            {SUPPORT_EMAIL}
           </Text>
         </View>
 
-        <View style={styles.contactActions}>
-          <TouchableOpacity
-            style={styles.callButton}
-            onPress={handleCallSupport}
-            activeOpacity={0.85}
-          >
-            <Text style={styles.callButtonText}>☎  Call Support</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.whatsappButton}
-            onPress={handleWhatsAppSupport}
-            activeOpacity={0.85}
-          >
-            <Text style={styles.whatsappButtonText}>
-              WhatsApp Us
-            </Text>
-          </TouchableOpacity>
-        </View>
+        <TouchableOpacity
+          style={styles.emailButton}
+          onPress={handleEmailSupport}
+          activeOpacity={0.85}
+          accessibilityRole="button"
+          accessibilityLabel="Send an email to CARVIO support"
+        >
+          <Text style={styles.emailButtonText}>Send Email</Text>
+        </TouchableOpacity>
       </View>
 
-      <View style={styles.infoCard}>
-        <Text style={styles.infoTitle}>
-          How can we help?
+      <View style={styles.faqCard}>
+        <Text style={styles.faqTitle}>Frequently Asked Questions</Text>
+        <Text style={styles.faqSubtitle}>
+          Quick answers to the most common questions.
         </Text>
 
-        <Text style={styles.infoText}>
-          • Payment and listing fee questions
-        </Text>
+        {FAQS.map((item, index) => {
+          const open = openFaq === index;
 
-        <Text style={styles.infoText}>
-          • Problems posting or editing a vehicle
-        </Text>
+          return (
+            <View
+              key={item.question}
+              style={[
+                styles.faqItem,
+                index === FAQS.length - 1 && styles.faqItemLast,
+              ]}
+            >
+              <TouchableOpacity
+                style={styles.faqRow}
+                onPress={() => setOpenFaq(open ? -1 : index)}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: open }}
+              >
+                <Text style={styles.faqQuestion}>{item.question}</Text>
 
-        <Text style={styles.infoText}>
-          • Login and account-related issues
-        </Text>
+                <View style={[styles.faqToggle, open && styles.faqToggleOpen]}>
+                  <Text
+                    style={[
+                      styles.faqToggleText,
+                      open && styles.faqToggleTextOpen,
+                    ]}
+                  >
+                    {open ? '−' : '+'}
+                  </Text>
+                </View>
+              </TouchableOpacity>
 
-        <Text style={styles.infoText}>
-          • Suggestions to improve CARVIO
-        </Text>
+              {open ? (
+                <Text style={styles.faqAnswer}>{item.answer}</Text>
+              ) : null}
+            </View>
+          );
+        })}
       </View>
 
       <TouchableOpacity
@@ -412,6 +460,23 @@ const styles = StyleSheet.create({
     color: '#C9D4EE',
     fontSize: 15,
     lineHeight: 23,
+  },
+  heroChips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 18,
+  },
+  heroChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+  },
+  heroChipText: {
+    color: '#E4EDFF',
+    fontSize: 12,
+    fontWeight: '700',
   },
   card: {
     backgroundColor: '#FFFFFF',
@@ -523,36 +588,9 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 12,
   },
-  infoCard: {
-    backgroundColor: '#EEF4FF',
-    borderRadius: 20,
-    padding: 22,
-    marginBottom: 20,
-    borderWidth: 1,
-    borderColor: '#DCE7FF',
-  },
-  infoTitle: {
-    color: '#12224F',
-    fontSize: 19,
-    fontWeight: '800',
-    marginBottom: 12,
-  },
-  infoText: {
-    color: '#34466D',
-    fontSize: 14,
-    lineHeight: 25,
-  },
-  backButton: {
-    alignSelf: 'flex-start',
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-  },
-  backButtonText: {
-    color: '#2F6FED',
-    fontSize: 14,
-    fontWeight: '700',
-  },
-    contactCard: {
+
+  /* ---------- Email card ---------- */
+  contactCard: {
     backgroundColor: '#FFFFFF',
     borderRadius: 22,
     padding: 22,
@@ -570,6 +608,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 20,
+  },
+  contactHeaderText: {
+    flex: 1,
+    minWidth: 0,
   },
   contactTag: {
     color: '#2F6FED',
@@ -600,9 +642,9 @@ const styles = StyleSheet.create({
     marginLeft: 10,
   },
   contactIcon: {
-    fontSize: 27,
+    fontSize: 25,
   },
-  contactNumberBox: {
+  contactEmailBox: {
     backgroundColor: '#F4F7FF',
     borderRadius: 15,
     padding: 18,
@@ -610,57 +652,110 @@ const styles = StyleSheet.create({
     borderColor: '#E2EAFF',
     marginBottom: 16,
   },
-  contactNumberLabel: {
+  contactEmailLabel: {
     color: '#75829B',
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 1,
     marginBottom: 9,
   },
-  contactNumber: {
+  contactEmail: {
     color: '#12224F',
-    fontSize: 27,
+    fontSize: 19,
     fontWeight: '800',
-    letterSpacing: 0.5,
   },
-  contactAvailability: {
-    color: '#71809A',
-    fontSize: 12,
-    marginTop: 7,
-  },
-  contactActions: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  callButton: {
-    flex: 1,
-    minWidth: 130,
+  emailButton: {
     height: 49,
     borderRadius: 12,
     backgroundColor: '#2F6FED',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  callButtonText: {
+  emailButtonText: {
     color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '800',
   },
-  whatsappButton: {
-    flex: 1,
-    minWidth: 130,
-    height: 49,
-    borderRadius: 12,
-    backgroundColor: '#EAF8EF',
+
+  /* ---------- FAQ ---------- */
+  faqCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
+    padding: 22,
+    marginBottom: 20,
     borderWidth: 1,
-    borderColor: '#BCE8CC',
+    borderColor: '#E4EAF4',
+  },
+  faqTitle: {
+    color: '#12224F',
+    fontSize: 19,
+    fontWeight: '800',
+  },
+  faqSubtitle: {
+    color: '#68758D',
+    fontSize: 13,
+    marginTop: 5,
+    marginBottom: 8,
+  },
+  faqItem: {
+    borderBottomWidth: 1,
+    borderBottomColor: '#EEF2F8',
+    paddingVertical: 4,
+  },
+  faqItemLast: {
+    borderBottomWidth: 0,
+  },
+  faqRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    minHeight: 50,
+    paddingVertical: 8,
+  },
+  faqQuestion: {
+    flex: 1,
+    color: '#25345A',
+    fontSize: 14.5,
+    fontWeight: '700',
+    lineHeight: 21,
+  },
+  faqToggle: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: '#EEF4FF',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  whatsappButtonText: {
-    color: '#168443',
-    fontSize: 14,
+  faqToggleOpen: {
+    backgroundColor: '#2F6FED',
+  },
+  faqToggleText: {
+    color: '#2F6FED',
+    fontSize: 17,
+    lineHeight: 20,
     fontWeight: '800',
+  },
+  faqToggleTextOpen: {
+    color: '#FFFFFF',
+  },
+  faqAnswer: {
+    color: '#526079',
+    fontSize: 13.5,
+    lineHeight: 21,
+    paddingBottom: 12,
+    paddingRight: 38,
+  },
+
+  backButton: {
+    alignSelf: 'flex-start',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+  },
+  backButtonText: {
+    color: '#2F6FED',
+    fontSize: 14,
+    fontWeight: '700',
   },
 });

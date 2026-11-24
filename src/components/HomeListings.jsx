@@ -1,8 +1,8 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
-  ActivityIndicator,
   Alert,
+  Animated,
   Image,
   Linking,
   Platform,
@@ -113,25 +113,90 @@ const formatPosted = (date) => {
   })}`;
 };
 
-// Small pill design for the "Posted" label.
-const postedPillStyle = {
-  flexDirection: 'row',
-  alignItems: 'center',
-  backgroundColor: '#EEF3FF',
-  borderRadius: 20,
-  paddingHorizontal: 10,
-  paddingVertical: 4,
+// Grey pulsing block, used to build the loading placeholder cards.
+const SkeletonBlock = ({ style }) => {
+  const pulse = useRef(new Animated.Value(0.45)).current;
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, {
+          toValue: 1,
+          duration: 700,
+          useNativeDriver: Platform.OS !== 'web',
+        }),
+        Animated.timing(pulse, {
+          toValue: 0.45,
+          duration: 700,
+          useNativeDriver: Platform.OS !== 'web',
+        }),
+      ])
+    );
+
+    loop.start();
+
+    return () => loop.stop();
+  }, [pulse]);
+
+  return (
+    <Animated.View
+      style={[styles.skeletonBlock, style, { opacity: pulse }]}
+    />
+  );
 };
 
-const postedPillIconStyle = {
-  fontSize: 11,
-  marginRight: 4,
-};
+const SkeletonVehicleCard = ({ isMobile, cardWidth }) => {
+  if (isMobile) {
+    return (
+      <View
+        style={[styles.card, styles.cardMobile, { width: cardWidth }]}
+      >
+        <SkeletonBlock
+          style={{ width: '100%', aspectRatio: 1.33, borderRadius: 0 }}
+        />
 
-const postedPillTextStyle = {
-  fontSize: 11,
-  fontWeight: '600',
-  color: '#2F6FED',
+        <View style={styles.cardBodyMobile}>
+          <SkeletonBlock style={{ width: '55%', height: 16 }} />
+          <SkeletonBlock
+            style={{ width: '90%', height: 12, marginTop: 8 }}
+          />
+          <SkeletonBlock
+            style={{ width: '70%', height: 10, marginTop: 8 }}
+          />
+          <SkeletonBlock
+            style={{ width: '50%', height: 10, marginTop: 10 }}
+          />
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <View style={[styles.card, { width: cardWidth }]}>
+      <SkeletonBlock
+        style={{ width: '100%', aspectRatio: 1.55, borderRadius: 0 }}
+      />
+
+      <View style={styles.cardBody}>
+        <SkeletonBlock style={{ width: '40%', height: 21 }} />
+        <SkeletonBlock
+          style={{ width: '75%', height: 15, marginTop: 12 }}
+        />
+        <SkeletonBlock
+          style={{ width: '60%', height: 11, marginTop: 10 }}
+        />
+      </View>
+
+      <View style={styles.actionRow}>
+        <SkeletonBlock
+          style={{ flex: 1, height: 45, borderRadius: 12 }}
+        />
+        <SkeletonBlock
+          style={{ flex: 1, height: 45, borderRadius: 12 }}
+        />
+      </View>
+    </View>
+  );
 };
 
 export default function HomeListings({
@@ -139,16 +204,15 @@ export default function HomeListings({
   setActiveTab,
   onOpenVehicle,
   openChat,
-}) 
-
-{
+}) {
   const { width } = useWindowDimensions();
 
   const isMobile = width < 768;
   const isWideScreen = width >= 1500;
 
+  // Phone: two cards per row (OLX style).
   const cardWidth = isMobile
-    ? '100%'
+    ? '48%'
     : isWideScreen
       ? '31%'
       : '48%';
@@ -370,7 +434,8 @@ export default function HomeListings({
       notify('Call failed', 'Unable to open the phone dialer.');
     }
   };
-    const handleChat = async (vehicle) => {
+
+  const handleChat = async (vehicle) => {
     const token = await getToken();
 
     if (!token) {
@@ -415,14 +480,16 @@ export default function HomeListings({
 
           {!loading && !error ? (
             <Text style={styles.headingCount}>
-              {visibleVehicles.length} vehicles available
+              {visibleVehicles.length}{' '}
+              {visibleVehicles.length === 1 ? 'vehicle' : 'vehicles'}{' '}
+              available
             </Text>
           ) : null}
         </View>
 
         <Pressable
           onPress={() => setActiveTab && setActiveTab('BUY CARS')}
-          hitSlop={8}
+          hitSlop={12}
           accessibilityRole="button"
         >
           <Text style={styles.viewAll}>View all →</Text>
@@ -430,9 +497,14 @@ export default function HomeListings({
       </View>
 
       {loading ? (
-        <View style={styles.stateBox}>
-          <ActivityIndicator size="large" color="#2F6FED" />
-          <Text style={styles.stateText}>Loading vehicles...</Text>
+        <View style={[styles.grid, isMobile && styles.gridMobile]}>
+          {[1, 2, 3, 4].map((item) => (
+            <SkeletonVehicleCard
+              key={item}
+              isMobile={isMobile}
+              cardWidth={cardWidth}
+            />
+          ))}
         </View>
       ) : error ? (
         <View style={styles.stateBox}>
@@ -440,7 +512,10 @@ export default function HomeListings({
           <Text style={styles.stateTitle}>Something went wrong</Text>
           <Text style={styles.stateText}>{error}</Text>
 
-          <Pressable style={styles.stateButton} onPress={fetchVehicles}>
+          <Pressable
+            style={styles.stateButton}
+            onPress={() => fetchVehicles()}
+          >
             <Text style={styles.stateButtonText}>Try Again</Text>
           </Pressable>
         </View>
@@ -510,7 +585,7 @@ export default function HomeListings({
                       pressed && styles.pressed,
                     ]}
                     onPress={() => handleLike(vehicle.id)}
-                    hitSlop={6}
+                    hitSlop={8}
                     accessibilityRole="button"
                     accessibilityLabel={
                       isLiked
@@ -552,9 +627,9 @@ export default function HomeListings({
                       </Text>
 
                       {posted && !isMobile ? (
-                        <View style={postedPillStyle}>
-                          <Text style={postedPillIconStyle}>🕒</Text>
-                          <Text style={postedPillTextStyle}>
+                        <View style={styles.postedPill}>
+                          <Text style={styles.postedPillIcon}>🕒</Text>
+                          <Text style={styles.postedPillText}>
                             {posted}
                           </Text>
                         </View>
@@ -566,27 +641,17 @@ export default function HomeListings({
                     </Text>
 
                     {isMobile ? (
-                      <View style={styles.chipRow}>
+                      <Text style={styles.metaMobile} numberOfLines={1}>
                         {[
-                          vehicle.year ? `📅 ${vehicle.year}` : '',
+                          vehicle.year ? String(vehicle.year) : '',
                           vehicle.kmsDriven
-                            ? `⏱️ ${formatNumber(vehicle.kmsDriven)} km`
+                            ? `${formatNumber(vehicle.kmsDriven)} km`
                             : '',
-                          vehicle.fuelType ? `⛽ ${vehicle.fuelType}` : '',
-                          vehicle.ownerType ? `👤 ${vehicle.ownerType}` : '',
-                          vehicle.transmission
-                            ? `⚙️ ${vehicle.transmission}`
-                            : '',
+                          vehicle.fuelType,
                         ]
                           .filter(Boolean)
-                          .map((label) => (
-                            <View key={label} style={styles.chip}>
-                              <Text style={styles.chipText} numberOfLines={1}>
-                                {label}
-                              </Text>
-                            </View>
-                          ))}
-                      </View>
+                          .join(' · ')}
+                      </Text>
                     ) : (
                       <Text style={styles.meta} numberOfLines={1}>
                         {[
@@ -622,36 +687,46 @@ export default function HomeListings({
                   </View>
                 </Pressable>
 
-                {/* Home page: Call button only */}
+                {/* Chat and Call buttons */}
                 <View style={[styles.actionRow, isMobile && styles.actionRowMobile]}>
-  <Pressable
-    style={({ pressed }) => [
-      styles.chatButton,
-      isMobile && styles.actionButtonMobile,
-      pressed && styles.pressed,
-    ]}
-    onPress={() => handleChat(vehicle)}
-    accessibilityRole="button"
-  >
-    <Text style={styles.chatButtonText}>
-      ✉️ Chat
-    </Text>
-  </Pressable>
+                  <Pressable
+                    style={({ pressed }) => [
+                      styles.chatButton,
+                      isMobile && styles.actionButtonMobile,
+                      pressed && styles.pressed,
+                    ]}
+                    onPress={() => handleChat(vehicle)}
+                    accessibilityRole="button"
+                  >
+                    <Text
+                      style={[
+                        styles.chatButtonText,
+                        isMobile && styles.actionTextMobile,
+                      ]}
+                    >
+                      Chat
+                    </Text>
+                  </Pressable>
 
-  <Pressable
-    style={({ pressed }) => [
-      styles.callButton,
-      isMobile && styles.actionButtonMobile,
-      pressed && styles.pressed,
-    ]}
-    onPress={() => handleCall(vehicle)}
-    accessibilityRole="button"
-  >
-    <Text style={styles.callButtonText}>
-      📞 Call
-    </Text>
-  </Pressable>
-</View>
+                  <Pressable
+                    style={({ pressed }) => [
+                      styles.callButton,
+                      isMobile && styles.actionButtonMobile,
+                      pressed && styles.pressed,
+                    ]}
+                    onPress={() => handleCall(vehicle)}
+                    accessibilityRole="button"
+                  >
+                    <Text
+                      style={[
+                        styles.callButtonText,
+                        isMobile && styles.actionTextMobile,
+                      ]}
+                    >
+                      Call
+                    </Text>
+                  </Pressable>
+                </View>
               </View>
             );
           })}

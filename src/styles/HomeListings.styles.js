@@ -5,11 +5,9 @@ const web = (value) => (isWeb ? value : {});
 
 const NAVY = '#12224F';
 const BLUE = '#2F6FED';
-const SKY = '#6EA8FF';
 const WHITE = '#FFFFFF';
 const MUTED = '#71809A';
 const BORDER = '#E7ECF5';
-const BACKGROUND = '#F7F9FC';
 
 export const styles = StyleSheet.create({
   section: {
@@ -39,14 +37,14 @@ export const styles = StyleSheet.create({
 
   headingCount: {
     color: MUTED,
-    fontSize: 12,
+    fontSize: 12.5,
     fontWeight: '600',
     marginTop: 5,
   },
 
   viewAll: {
     color: BLUE,
-    fontSize: 13,
+    fontSize: 13.5,
     fontWeight: '900',
   },
 
@@ -83,6 +81,12 @@ export const styles = StyleSheet.create({
       boxShadow: '0 10px 30px rgba(18,34,79,0.07)',
       cursor: 'default',
     }),
+  },
+
+  /* ---------- Loading skeleton ---------- */
+  skeletonBlock: {
+    backgroundColor: '#E3E8F1',
+    borderRadius: 8,
   },
 
   imageWrap: {
@@ -205,6 +209,27 @@ export const styles = StyleSheet.create({
     fontWeight: '600',
   },
 
+  // Small pill for the "Posted" label (wide screens).
+  postedPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#EEF3FF',
+    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+
+  postedPillIcon: {
+    fontSize: 11,
+    marginRight: 4,
+  },
+
+  postedPillText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: BLUE,
+  },
+
   title: {
     color: '#182746',
     fontSize: 15,
@@ -214,7 +239,7 @@ export const styles = StyleSheet.create({
 
   meta: {
     color: MUTED,
-    fontSize: 11,
+    fontSize: 11.5,
     fontWeight: '600',
     marginTop: 7,
     lineHeight: 17,
@@ -237,7 +262,7 @@ export const styles = StyleSheet.create({
 
   chatButton: {
     flex: 1,
-    minHeight: 45,
+    minHeight: 46,
     borderRadius: 12,
     borderWidth: 1.5,
     borderColor: BLUE,
@@ -253,17 +278,27 @@ export const styles = StyleSheet.create({
 
   chatButtonText: {
     color: BLUE,
-    fontSize: 13,
+    fontSize: 13.5,
     fontWeight: '900',
   },
 
   callButton: {
     flex: 1,
-    minHeight: 45,
+    minHeight: 46,
     borderRadius: 12,
     backgroundColor: BLUE,
     alignItems: 'center',
     justifyContent: 'center',
+
+    ...(isWeb
+      ? null
+      : {
+          elevation: 3,
+          shadowColor: BLUE,
+          shadowOffset: { width: 0, height: 3 },
+          shadowOpacity: 0.25,
+          shadowRadius: 6,
+        }),
 
     ...web({
       cursor: 'pointer',
@@ -273,50 +308,54 @@ export const styles = StyleSheet.create({
 
   callButtonText: {
     color: WHITE,
-    fontSize: 13,
+    fontSize: 13.5,
     fontWeight: '900',
   },
 
-  /* ---------- MOBILE (OLX style: small image on the left) ---------- */
+  /* ---------- MOBILE (OLX style: 2 cards per row, picture on top) ---------- */
   gridMobile: {
     gap: 10,
   },
 
   cardMobile: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'flex-start',
-    padding: 10,
-    borderRadius: 16,
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    padding: 0,
+    borderRadius: 14,
   },
 
   imageWrapMobile: {
-    width: 112,
-    height: 112,
-    aspectRatio: undefined,
-    borderRadius: 12,
-    flexShrink: 0,
+    width: '100%',
+    aspectRatio: 1.33,
+    borderRadius: 0,
   },
 
   detailsPressMobile: {
-    flex: 1,
     minWidth: 0,
-    marginLeft: 12,
   },
 
   cardBodyMobile: {
-    paddingHorizontal: 0,
-    paddingTop: 0,
+    paddingHorizontal: 10,
+    paddingTop: 8,
     paddingBottom: 0,
   },
 
   priceMobile: {
-    fontSize: 18,
+    fontSize: 17,
     letterSpacing: -0.3,
   },
 
   titleMobile: {
-    fontSize: 14,
+    fontSize: 12.5,
+    fontWeight: '600',
+    color: '#3F4E6B',
+    marginTop: 3,
+  },
+
+  metaMobile: {
+    color: MUTED,
+    fontSize: 11,
+    fontWeight: '600',
     marginTop: 3,
   },
 
@@ -329,10 +368,10 @@ export const styles = StyleSheet.create({
 
   chip: {
     maxWidth: '100%',
-    paddingHorizontal: 7,
-    paddingVertical: 3,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
     borderRadius: 8,
-    backgroundColor: '#F0F4FB',
+    backgroundColor: '#EEF3FC',
   },
 
   chipText: {
@@ -345,7 +384,7 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
+    gap: 6,
     marginTop: 8,
   },
 
@@ -353,28 +392,28 @@ export const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     color: '#53627C',
-    fontSize: 11,
+    fontSize: 10.5,
     fontWeight: '600',
   },
 
   postedMobile: {
     color: MUTED,
-    fontSize: 10,
+    fontSize: 9.5,
     fontWeight: '600',
     flexShrink: 0,
   },
 
   likeButtonMobile: {
-    top: 6,
-    right: 6,
+    top: 8,
+    right: 8,
     width: 30,
     height: 30,
     borderRadius: 15,
   },
 
   likeIconMobile: {
-    fontSize: 18,
-    lineHeight: 22,
+    fontSize: 17,
+    lineHeight: 21,
   },
 
   featuredBadgeMobile: {
@@ -393,14 +432,19 @@ export const styles = StyleSheet.create({
 
   actionRowMobile: {
     width: '100%',
-    paddingHorizontal: 0,
+    gap: 12,
+    paddingHorizontal: 12,
     paddingTop: 10,
-    paddingBottom: 0,
+    paddingBottom: 12,
   },
 
   actionButtonMobile: {
-    minHeight: 38,
-    borderRadius: 10,
+    minHeight: 30,
+    borderRadius: 8,
+  },
+
+  actionTextMobile: {
+    fontSize: 11.5,
   },
 
   pressed: {
@@ -409,7 +453,7 @@ export const styles = StyleSheet.create({
   },
 
   moreButton: {
-    minHeight: 50,
+    minHeight: 52,
     marginTop: 22,
     borderRadius: 14,
     borderWidth: 1.5,
@@ -455,7 +499,7 @@ export const styles = StyleSheet.create({
 
   stateText: {
     color: MUTED,
-    fontSize: 12,
+    fontSize: 12.5,
     fontWeight: '500',
     textAlign: 'center',
     marginTop: 8,
@@ -463,7 +507,7 @@ export const styles = StyleSheet.create({
   },
 
   stateButton: {
-    minHeight: 44,
+    minHeight: 46,
     marginTop: 18,
     paddingHorizontal: 24,
     borderRadius: 12,
@@ -478,7 +522,7 @@ export const styles = StyleSheet.create({
 
   stateButtonText: {
     color: WHITE,
-    fontSize: 13,
+    fontSize: 13.5,
     fontWeight: '900',
   },
 });

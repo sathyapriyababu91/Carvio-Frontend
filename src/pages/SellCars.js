@@ -52,6 +52,380 @@ const showAlert = (title, message, buttons) => {
 
 const TOTAL_STEPS = 13;
 
+// Kept outside the component, so this big list is not rebuilt every time
+// the person types a letter.
+const carBrands = {
+  'Maruti Suzuki': [
+    'Swift',
+    'Baleno',
+    'Wagon R',
+    'Dzire',
+    'Brezza',
+    'Ertiga',
+    'Fronx',
+    'Grand Vitara',
+    'Alto K10',
+    'Celerio',
+    'New-gen Swift',
+    'S-Presso',
+    'Victoris',
+    'Ignis',
+    'Invicto',
+    'XL6',
+    'Jimny',
+    'e Vitara',
+    '800',
+    'A-star',
+    'Alto',
+    'Alto-800',
+    'Alto-k10',
+    'Celerio X',
+    'Ciaz',
+    'Ciaz S',
+    'Eeco',
+    'Esteem',
+    'Estilo',
+    'Gypsy',
+    'Omni',
+    'Ritz',
+    'S Cross',
+    'Swift Dzire Tour',
+    'SX4',
+    'Versa',
+    'Vitara Brezza',
+    'Zen Estilo',
+  ],
+
+  Hyundai: [
+    'Alcazar',
+    'Accent',
+    'Avante',
+    'Bayon',
+    'Carlino',
+    'Creta Electric',
+    'Creta N Line',
+    'Creta EV',
+    'Exter',
+    'Elantra',
+    'Getz',
+    'Genesis',
+    'Grand i10 Nios',
+    'Grand i10 Prime',
+    'Kona EV',
+    'Ioniq 5',
+    'Ioniq 5 facelift',
+    'Ioniq 6',
+    'Ioniq 9',
+    'Neo Fluidic Elantra',
+    'New Elantra',
+    'New Santa Fe',
+    'Palisade',
+    'Santro',
+    'Santro Xing',
+    'Sonata',
+    'Sonata Embera',
+    'Stargazer',
+    'Terracan',
+    'Tucson',
+    'Tucson facelift',
+    'Venue N Line',
+    'Venue',
+    'i20',
+    'Verna',
+    'i20 N Line',
+  ],
+
+  Tata: [
+    'Altroz EV',
+    'Altroz',
+    'Avinya',
+    'Curvv EV',
+    'Harrier EV',
+    'Indigo V2',
+    'Indica',
+    'Nexon EV Max',
+    'Nexon',
+    'Punch',
+    'Punch EV',
+    'Punch Facelift',
+    'Safari',
+    'Sierra',
+    'Tiago EV',
+    'Aria',
+    'Bolt',
+    'Estate',
+    'H5X',
+    'Harrier',
+    'Hexa',
+    'Indigo CS',
+    'Indigo Marina',
+    'Manza',
+    'Nano',
+    'Spacio',
+    'Sumo',
+    'Sumo Gold',
+    'Sumo Grande',
+    'Sumo Victa',
+    'Tiago',
+    'Tigor',
+    'Tigor EV',
+    'Ventura',
+    'Winger',
+    'Curvv',
+    'Tiago NRG',
+    'Xenon XT',
+    'Zest',
+  ],
+
+  Mahindra: [
+    'Bolero',
+    'Bolero Neo',
+    'Bolero Neo Plus',
+    'Genio',
+    'Pick Up',
+    'Imperio',
+    'KUV100NXT',
+    'Maxx',
+    'Scorpio',
+    'Thar',
+    'Vision S sub-4metre SUV',
+    'Vision',
+    'Vision SXT',
+    'Vision T',
+    'Vision X',
+    'Scorpio N',
+    'XEV 7e',
+    'XEV 9s',
+    'XEV 9e',
+    'XUV 3XO',
+    'XUV 3XO EV',
+    'XUV 7XO',
+    'XUV700',
+    'XUV300',
+    'XUV400',
+    'XUV400 EV',
+    'Marazzo',
+    'Alturas G4',
+    'Armada',
+    'Bolero Power Plus',
+    'E Verito',
+    'e2o',
+    'e2o plus',
+    'Inferno',
+    'Ingenio',
+    'Logan',
+    'Jeep',
+    'Marshal',
+    'NuvoSport',
+    'Rexton',
+    'Quanto',
+    'Supro',
+    'TUV 300',
+    'TUV 300 Plus',
+    'Willys',
+    'XUV 300',
+    'XUV 500',
+    'Xylo',
+  ],
+
+  Toyota: [
+    'Innova Crysta',
+    'Innova Hycross',
+    'Fortuner',
+    'Glanza',
+    'Urban Cruiser Hyryder',
+    'Rumion',
+    'Camry',
+    'Vellfire',
+  ],
+
+  Honda: [
+    'City',
+    'Amaze',
+    'Elevate',
+    'WR-V',
+    'Jazz',
+    'Civic',
+    'CR-V',
+  ],
+
+  Kia: [
+    'Seltos',
+    'Sonet',
+    'Carens',
+    'EV6',
+    'Carnival',
+  ],
+
+  Renault: [
+    'Kwid',
+    'Triber',
+    'Kiger',
+    'Duster',
+  ],
+
+  Nissan: [
+    'Magnite',
+    'Kicks',
+    'Terrano',
+  ],
+
+  Volkswagen: [
+    'Polo',
+    'Virtus',
+    'Taigun',
+    'Vento',
+    'Tiguan',
+  ],
+
+  Skoda: [
+    'Slavia',
+    'Kushaq',
+    'Kodiaq',
+    'Superb',
+    'Rapid',
+  ],
+
+  MG: [
+    'Hector',
+    'Astor',
+    'ZS EV',
+    'Gloster',
+    'Comet EV',
+  ],
+
+  Jeep: [
+    'Compass',
+    'Meridian',
+    'Wrangler',
+    'Grand Cherokee',
+  ],
+
+  Ford: [
+    'EcoSport',
+    'Endeavour',
+    'Figo',
+    'Aspire',
+    'Freestyle',
+  ],
+
+  'Ashok Leyland': [
+    'Dost',
+    'Dost Plus',
+    'Bada Dost',
+    'Partner',
+  ],
+
+  BMW: [
+    '3 Series',
+    '5 Series',
+    '7 Series',
+    'X1',
+    'X3',
+    'X5',
+    'X7',
+  ],
+
+  'Mercedes-Benz': [
+    'A-Class',
+    'C-Class',
+    'E-Class',
+    'S-Class',
+    'GLA',
+    'GLC',
+    'GLE',
+  ],
+
+  Audi: [
+    'A3',
+    'A4',
+    'A6',
+    'Q3',
+    'Q5',
+    'Q7',
+  ],
+
+  Volvo: [
+    'XC40',
+    'XC60',
+    'XC90',
+    'S90',
+  ],
+
+  Bentley: [
+    'Continental GT',
+    'Flying Spur',
+    'Bentayga',
+  ],
+
+  Ferrari: [
+    'Roma',
+    '296 GTB',
+    'SF90 Stradale',
+    'Purosangue',
+  ],
+
+  Jaguar: [
+    'XE',
+    'XF',
+    'XJ',
+    'F-Pace',
+    'F-Type',
+    'I-Pace',
+  ],
+
+  Lamborghini: [
+    'Urus',
+    'Huracan',
+    'Aventador',
+    'Revuelto',
+  ],
+
+  'Land Rover': [
+    'Range Rover',
+    'Range Rover Sport',
+    'Range Rover Velar',
+    'Range Rover Evoque',
+    'Discovery',
+    'Defender',
+  ],
+
+  Lexus: [
+    'ES',
+    'NX',
+    'RX',
+    'LX',
+    'LC',
+  ],
+
+  Maserati: [
+    'Ghibli',
+    'Levante',
+    'Quattroporte',
+    'MC20',
+    'GranTurismo',
+  ],
+
+  MINI: [
+    'Cooper',
+    'Countryman',
+    'Clubman',
+    'Convertible',
+  ],
+
+  Porsche: [
+    '911',
+    'Cayenne',
+    'Macan',
+    'Panamera',
+    'Taycan',
+  ],
+
+  'Multi-Brand': [],
+};
+
+const brandList = Object.keys(carBrands);
+
 function SectionHeader({ icon, title }) {
   return (
     <View style={styles.sectionHeader}>
@@ -92,10 +466,10 @@ function ChipGroup({ options, value, onChange }) {
   );
 }
 
-export default function SellCars({ 
-  setActiveTab, 
-  goToPayment, 
-  onFeedbackRequired, 
+export default function SellCars({
+  setActiveTab,
+  goToPayment,
+  onFeedbackRequired,
 }) {
   const [brand, setBrand] = useState('');
   const [year, setYear] = useState('');
@@ -103,378 +477,6 @@ export default function SellCars({
 
   const [brandDropdownVisible, setBrandDropdownVisible] =
     useState(false);
-
-  const carBrands = {
-    'Maruti Suzuki': [
-      'Swift',
-      'Baleno',
-      'Wagon R',
-      'Dzire',
-      'Brezza',
-      'Ertiga',
-      'Fronx',
-      'Grand Vitara',
-      'Alto K10',
-      'Celerio',
-      'New-gen Swift',
-      'S-Presso',
-      'Victoris',
-      'Ignis',
-      'Invicto',
-      'XL6',
-      'Jimny',
-      'e Vitara',
-      '800',
-      'A-star',
-      'Alto',
-      'Alto-800',
-      'Alto-k10',
-      'Celerio X',
-      'Ciaz',
-      'Ciaz S',
-      'Eeco',
-      'Esteem',
-      'Estilo',
-      'Gypsy',
-      'Omni',
-      'Ritz',
-      'S Cross',
-      'Swift Dzire Tour',
-      'SX4',
-      'Versa',
-      'Vitara Brezza',
-      'Zen Estilo',
-    ],
-
-    Hyundai: [
-      'Alcazar',
-      'Accent',
-      'Avante',
-      'Bayon',
-      'Carlino',
-      'Creta Electric',
-      'Creta N Line',
-      'Creta EV',
-      'Exter',
-      'Elantra',
-      'Getz',
-      'Genesis',
-      'Grand i10 Nios',
-      'Grand i10 Prime',
-      'Kona EV',
-      'Ioniq 5',
-      'Ioniq 5 facelift',
-      'Ioniq 6',
-      'Ioniq 9',
-      'Neo Fluidic Elantra',
-      'New Elantra',
-      'New Santa Fe',
-      'Palisade',
-      'Santro',
-      'Santro Xing',
-      'Sonata',
-      'Sonata Embera',
-      'Stargazer',
-      'Terracan',
-      'Tucson',
-      'Tucson facelift',
-      'Venue N Line',
-      'Venue',
-      'i20',
-      'Verna',
-      'i20 N Line',
-    ],
-
-    Tata: [
-      'Altroz EV',
-      'Altroz',
-      'Avinya',
-      'Curvv EV',
-      'Harrier EV',
-      'Indigo V2',
-      'Indica',
-      'Nexon EV Max',
-      'Nexon',
-      'Punch',
-      'Punch EV',
-      'Punch Facelift',
-      'Safari',
-      'Sierra',
-      'Tiago EV',
-      'Aria',
-      'Bolt',
-      'Estate',
-      'H5X',
-      'Harrier',
-      'Hexa',
-      'Indigo CS',
-      'Indigo Marina',
-      'Manza',
-      'Nano',
-      'Spacio',
-      'Sumo',
-      'Sumo Gold',
-      'Sumo Grande',
-      'Sumo Victa',
-      'Tiago',
-      'Tigor',
-      'Tigor EV',
-      'Ventura',
-      'Winger',
-      'Curvv',
-      'Tiago NRG',
-      'Xenon XT',
-      'Zest',
-    ],
-
-    Mahindra: [
-      'Bolero',
-      'Bolero Neo',
-      'Bolero Neo Plus',
-      'Genio',
-      'Pick Up',
-      'Imperio',
-      'KUV100NXT',
-      'Maxx',
-      'Scorpio',
-      'Thar',
-      'Vision S sub-4metre SUV',
-      'Vision',
-      'Vision SXT',
-      'Vision T',
-      'Vision X',
-      'Scorpio N',
-      'XEV 7e',
-      'XEV 9s',
-      'XEV 9e',
-      'XUV 3XO',
-      'XUV 3XO EV',
-      'XUV 7XO',
-      'XUV700',
-      'XUV300',
-      'XUV400',
-      'XUV400 EV',
-      'Marazzo',
-      'Alturas G4',
-      'Armada',
-      'Bolero Power Plus',
-      'E Verito',
-      'e2o',
-      'e2o plus',
-      'Inferno',
-      'Ingenio',
-      'Logan',
-      'Jeep',
-      'Marshal',
-      'NuvoSport',
-      'Rexton',
-      'Quanto',
-      'Supro',
-      'TUV 300',
-      'TUV 300 Plus',
-      'Willys',
-      'XUV 300',
-      'XUV 500',
-      'Xylo',
-    ],
-
-    Toyota: [
-      'Innova Crysta',
-      'Innova Hycross',
-      'Fortuner',
-      'Glanza',
-      'Urban Cruiser Hyryder',
-      'Rumion',
-      'Camry',
-      'Vellfire',
-    ],
-
-    Honda: [
-      'City',
-      'Amaze',
-      'Elevate',
-      'WR-V',
-      'Jazz',
-      'Civic',
-      'CR-V',
-    ],
-
-    Kia: [
-      'Seltos',
-      'Sonet',
-      'Carens',
-      'EV6',
-      'Carnival',
-    ],
-
-    Renault: [
-      'Kwid',
-      'Triber',
-      'Kiger',
-      'Duster',
-    ],
-
-    Nissan: [
-      'Magnite',
-      'Kicks',
-      'Terrano',
-    ],
-
-    Volkswagen: [
-      'Polo',
-      'Virtus',
-      'Taigun',
-      'Vento',
-      'Tiguan',
-    ],
-
-    Skoda: [
-      'Slavia',
-      'Kushaq',
-      'Kodiaq',
-      'Superb',
-      'Rapid',
-    ],
-
-    MG: [
-      'Hector',
-      'Astor',
-      'ZS EV',
-      'Gloster',
-      'Comet EV',
-    ],
-
-    Jeep: [
-      'Compass',
-      'Meridian',
-      'Wrangler',
-      'Grand Cherokee',
-    ],
-
-    Ford: [
-      'EcoSport',
-      'Endeavour',
-      'Figo',
-      'Aspire',
-      'Freestyle',
-    ],
-
-    'Ashok Leyland': [
-      'Dost',
-      'Dost Plus',
-      'Bada Dost',
-      'Partner',
-    ],
-
-    BMW: [
-      '3 Series',
-      '5 Series',
-      '7 Series',
-      'X1',
-      'X3',
-      'X5',
-      'X7',
-    ],
-
-    'Mercedes-Benz': [
-      'A-Class',
-      'C-Class',
-      'E-Class',
-      'S-Class',
-      'GLA',
-      'GLC',
-      'GLE',
-    ],
-
-    Audi: [
-      'A3',
-      'A4',
-      'A6',
-      'Q3',
-      'Q5',
-      'Q7',
-    ],
-
-    Volvo: [
-      'XC40',
-      'XC60',
-      'XC90',
-      'S90',
-    ],
-     Bentley: [
-      'Continental GT',
-      'Flying Spur',
-      'Bentayga',
-    ],
-
-    Ferrari: [
-      'Roma',
-      '296 GTB',
-      'SF90 Stradale',
-      'Purosangue',
-    ],
-
-    Jaguar: [
-      'XE',
-      'XF',
-      'XJ',
-      'F-Pace',
-      'F-Type',
-      'I-Pace',
-    ],
-
-    Lamborghini: [
-      'Urus',
-      'Huracan',
-      'Aventador',
-      'Revuelto',
-    ],
-
-    'Land Rover': [
-      'Range Rover',
-      'Range Rover Sport',
-      'Range Rover Velar',
-      'Range Rover Evoque',
-      'Discovery',
-      'Defender',
-    ],
-
-    Lexus: [
-      'ES',
-      'NX',
-      'RX',
-      'LX',
-      'LC',
-    ],
-
-    Maserati: [
-      'Ghibli',
-      'Levante',
-      'Quattroporte',
-      'MC20',
-      'GranTurismo',
-    ],
-
-    MINI: [
-      'Cooper',
-      'Countryman',
-      'Clubman',
-      'Convertible',
-    ],
-
-    Porsche: [
-      '911',
-      'Cayenne',
-      'Macan',
-      'Panamera',
-      'Taycan',
-    ],
-
-    'Multi-Brand': [],
-  
-  };
-
-  const brandList = Object.keys(carBrands);
 
   const selectBrand = (selectedBrand) => {
     setBrand(selectedBrand);
@@ -492,15 +494,13 @@ export default function SellCars({
 
   const [focusedField, setFocusedField] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  // Shows "Uploading photo 2/5..." on the Post button while photos upload.
-  const [uploadStatus, setUploadStatus] = useState('');
- 
+
   const [mapVisible, setMapVisible] = useState(false);
   const [selectedLocation, setSelectedLocation] = useState(null);
   const [locationMode, setLocationMode] = useState('map');
-const [manualCity, setManualCity] = useState('');
-const [manualState, setManualState] = useState('');
-const [manualPincode, setManualPincode] = useState('');
+  const [manualCity, setManualCity] = useState('');
+  const [manualState, setManualState] = useState('');
+  const [manualPincode, setManualPincode] = useState('');
 
   const [mapRegion, setMapRegion] = useState({
     latitude: 11.0168,
@@ -508,13 +508,13 @@ const [manualPincode, setManualPincode] = useState('');
     latitudeDelta: 0.08,
     longitudeDelta: 0.08,
   });
-const bodyTypeOptions = [
-  'Hatchback',
-  'Sedan',
-  'SUV',
-  'MUV',
-  'Luxury',
-];
+  const bodyTypeOptions = [
+    'Hatchback',
+    'Sedan',
+    'SUV',
+    'MUV',
+    'Luxury',
+  ];
   const fuelOptions = [
     'Petrol',
     'Diesel',
@@ -705,30 +705,30 @@ const bodyTypeOptions = [
     setMapVisible(false);
   };
   const saveManualLocation = () => {
-  const city = manualCity.trim();
-  const state = manualState.trim();
-  const pincode = manualPincode.trim();
+    const city = manualCity.trim();
+    const state = manualState.trim();
+    const pincode = manualPincode.trim();
 
-  if (!city || !state || !/^\d{6}$/.test(pincode)) {
-    showAlert(
-      'Invalid Location',
-      'Please enter City, State and a valid 6-digit PIN Code.'
-    );
-    return;
-  }
+    if (!city || !state || !/^\d{6}$/.test(pincode)) {
+      showAlert(
+        'Invalid Location',
+        'Please enter City, State and a valid 6-digit PIN Code.'
+      );
+      return;
+    }
 
-  setSelectedLocation({
-    city,
-    state,
-    pincode,
-    country: 'India',
-    address: `${city}, ${state}, ${pincode}`,
-    latitude: null,
-    longitude: null,
-  });
+    setSelectedLocation({
+      city,
+      state,
+      pincode,
+      country: 'India',
+      address: `${city}, ${state}, ${pincode}`,
+      latitude: null,
+      longitude: null,
+    });
 
-  setMapVisible(false);
-};
+    setMapVisible(false);
+  };
 
   const [carPhotos, setCarPhotos] = useState([]);
 
@@ -803,13 +803,10 @@ const bodyTypeOptions = [
     }
 
     // Same server address as the rest of the app (utils/config).
-    const response = await fetch(
-      `${API_URL}/upload/image`,
-      {
-        method: 'POST',
-        body: formData,
-      }
-    );
+    const response = await fetch(`${API_URL}/upload/image`, {
+      method: 'POST',
+      body: formData,
+    });
 
     const data = await response.json();
 
@@ -824,49 +821,39 @@ const bodyTypeOptions = [
     const uploadedImageUrls = [];
 
     for (let i = 0; i < carPhotos.length; i++) {
-      setUploadStatus(`Uploading photo ${i + 1}/${carPhotos.length}...`);
-
       const imageUrl = await uploadPhotoToCloudinary(carPhotos[i]);
 
       uploadedImageUrls.push(imageUrl);
     }
 
-    setUploadStatus('Posting...');
-
     return uploadedImageUrls;
   };
- 
+
 
   const handleSubmit = async () => {
     if (submitting) {
       return;
     }
 
-    // Tells the person exactly which details are still empty.
-    const missingFields = [
-      ['Body Type', bodyType],
-      ['Car Brand', brand],
-      ['Manufacturing Year', year],
-      ['Variant', variant],
-      ['Fuel Type', fuelType],
-      ['Transmission', transmission],
-      ['KM Driven', kmDriven],
-      ['Number of Owners', owners],
-      ['Car Condition', condition],
-      ['Selling Price', price],
-      ['Payment Method', paymentMethod],
-    ]
-      .filter(([, value]) => !value)
-      .map(([label]) => label);
-
-    if (missingFields.length > 0) {
+    if (
+      !brand ||
+      !year ||
+      !variant ||
+      !bodyType ||
+      !fuelType ||
+      !transmission ||
+      !kmDriven ||
+      !owners ||
+      !condition ||
+      !price ||
+      !paymentMethod
+    ) {
       showAlert(
         'Missing Details',
-        `Please fill: ${missingFields.join(', ')}.`
+        'Please fill all required car details.'
       );
       return;
     }
-
     if (year.length !== 4) {
       showAlert(
         'Invalid Year',
@@ -884,7 +871,7 @@ const bodyTypeOptions = [
       );
       return;
     }
-        if (Number(price) < 10000) {
+    if (Number(price) < 10000) {
       showAlert(
         'Invalid Selling Price',
         'Minimum car selling price must be ₹10,000.'
@@ -895,7 +882,7 @@ const bodyTypeOptions = [
     if (!selectedLocation) {
       showAlert(
         'Location Required',
-        'Please select your car location (current location, manual entry or map).'
+        'Please select your car location on the map.'
       );
       return;
     }
@@ -951,6 +938,7 @@ const bodyTypeOptions = [
         images: uploadedImageUrls,
       };
 
+      // Same server address as the rest of the app (utils/config).
       const response = await fetch(`${API_URL}/car/add`, {
         method: 'POST',
         headers: {
@@ -971,18 +959,19 @@ const bodyTypeOptions = [
       }
 
       if (data.paymentRequired) {
-        if (typeof goToPayment === 'function') {
-          goToPayment({
-            vehicleType: 'Car',
-            paymentMethod: paymentMethod,
-            carId: data.carId,
-          });
-        } else {
+        if (typeof goToPayment !== 'function') {
           showAlert(
             'Payment Required',
-            'Please complete the listing payment to publish your car.'
+            'Payment page is not available. Please try again later.'
           );
+          return;
         }
+
+        goToPayment({
+          vehicleType: 'Car',
+          paymentMethod: paymentMethod,
+          carId: data.carId,
+        });
         return;
       }
 
@@ -1007,7 +996,7 @@ const bodyTypeOptions = [
       setBrandDropdownVisible(false);
       setMapVisible(false);
 
-      
+
       showAlert(
         'Car Posted Successfully 🎉',
         data.message ||
@@ -1033,27 +1022,26 @@ const bodyTypeOptions = [
       );
     } finally {
       setSubmitting(false);
-      setUploadStatus('');
     }
   };
 
   const completedCount =
-  [
-    brand,
-    year,
-    variant,
-    bodyType,
-    fuelType,
-    transmission,
-    kmDriven,
-    owners,
-    condition,
-    price,
-    paymentMethod,
-  ].filter(Boolean).length +
-  (selectedLocation ? 1 : 0) +
-  (carPhotos.length > 0 ? 1 : 0);
-  
+    [
+      brand,
+      year,
+      variant,
+      bodyType,
+      fuelType,
+      transmission,
+      kmDriven,
+      owners,
+      condition,
+      price,
+      paymentMethod,
+    ].filter(Boolean).length +
+    (selectedLocation ? 1 : 0) +
+    (carPhotos.length > 0 ? 1 : 0);
+
   const progressPercent = Math.round(
     (completedCount / TOTAL_STEPS) * 100
   );
@@ -1061,19 +1049,19 @@ const bodyTypeOptions = [
   const formattedPrice = price
     ? `₹ ${Number(price).toLocaleString('en-IN')}`
     : '';
-const numericPrice = Number(price) || 0;
+  const numericPrice = Number(price) || 0;
 
-const listingFee =
-  numericPrice < 10000
-    ? 0
-    : numericPrice <= 500000
-    ? 250
-    : numericPrice <= 1000000
-    ? 300
-    : 500;
+  const listingFee =
+    numericPrice < 10000
+      ? 0
+      : numericPrice <= 500000
+        ? 250
+        : numericPrice <= 1000000
+          ? 300
+          : 500;
 
-const formattedListingFee =
-  `₹ ${listingFee.toLocaleString('en-IN')}`;
+  const formattedListingFee =
+    `₹ ${listingFee.toLocaleString('en-IN')}`;
 
   const locationTitle =
     selectedLocation?.city ||
@@ -1125,11 +1113,11 @@ const formattedListingFee =
 
           <Text style={styles.label}>Body Type</Text>
 
-<ChipGroup
-  options={bodyTypeOptions}
-  value={bodyType}
-  onChange={setBodyType}
-/>
+          <ChipGroup
+            options={bodyTypeOptions}
+            value={bodyType}
+            onChange={setBodyType}
+          />
 
           <Text style={styles.label}>Car Brand</Text>
 
@@ -1238,71 +1226,70 @@ const formattedListingFee =
           />
         </View>
 
-      
-          
-<View style={styles.card}>
-  <SectionHeader icon="📍" title="Location" />
 
-  <Text style={styles.label}>
-    Where is your car located?
-  </Text>
+        <View style={styles.card}>
+          <SectionHeader icon="📍" title="Location" />
 
-  <TouchableOpacity
-    style={styles.dropdownInput}
-    onPress={useCurrentLocation}
-    activeOpacity={0.8}
-  >
-    <Text style={styles.dropdownText}>
-      📍 Use Current Location
-    </Text>
-  </TouchableOpacity>
+          <Text style={styles.label}>
+            Where is your car located?
+          </Text>
 
-  <TouchableOpacity
-    style={[styles.dropdownInput, { marginTop: 10 }]}
-    onPress={() => {
-      setLocationMode('manual');
-      setMapVisible(true);
-    }}
-    activeOpacity={0.8}
-  >
-    <Text style={styles.dropdownText}>
-      ✍️ Enter Location Manually
-    </Text>
-  </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.dropdownInput}
+            onPress={useCurrentLocation}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.dropdownText}>
+              📍 Use Current Location
+            </Text>
+          </TouchableOpacity>
 
-  <TouchableOpacity
-    style={[styles.dropdownInput, { marginTop: 10 }]}
-    onPress={() => {
-      setLocationMode('map');
-      setMapVisible(true);
-    }}
-    activeOpacity={0.8}
-  >
-    <Text style={styles.dropdownText}>
-      🗺️ Select on Map
-    </Text>
-  </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.dropdownInput, { marginTop: 10 }]}
+            onPress={() => {
+              setLocationMode('manual');
+              setMapVisible(true);
+            }}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.dropdownText}>
+              ✍️ Enter Location Manually
+            </Text>
+          </TouchableOpacity>
 
-  {selectedLocation && (
-    <View style={styles.locationSummary}>
-      <Text style={styles.locationSummaryTitle}>
-        📍 {locationTitle}
-      </Text>
+          <TouchableOpacity
+            style={[styles.dropdownInput, { marginTop: 10 }]}
+            onPress={() => {
+              setLocationMode('map');
+              setMapVisible(true);
+            }}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.dropdownText}>
+              🗺️ Select on Map
+            </Text>
+          </TouchableOpacity>
 
-      {selectedLocation.state ? (
-        <Text style={styles.locationSummarySub}>
-          {selectedLocation.state}
-        </Text>
-      ) : null}
+          {selectedLocation && (
+            <View style={styles.locationSummary}>
+              <Text style={styles.locationSummaryTitle}>
+                📍 {locationTitle}
+              </Text>
 
-      {selectedLocation.pincode ? (
-        <Text style={styles.locationSummarySub}>
-          PIN: {selectedLocation.pincode}
-        </Text>
-      ) : null}
-    </View>
-  )}
-</View>
+              {selectedLocation.state ? (
+                <Text style={styles.locationSummarySub}>
+                  {selectedLocation.state}
+                </Text>
+              ) : null}
+
+              {selectedLocation.pincode ? (
+                <Text style={styles.locationSummarySub}>
+                  PIN: {selectedLocation.pincode}
+                </Text>
+              ) : null}
+            </View>
+          )}
+        </View>
 
 
         <View style={styles.card}>
@@ -1329,32 +1316,32 @@ const formattedListingFee =
             />
           </View>
 
-          
-{formattedPrice ? (
-  <Text style={styles.pricePreview}>{formattedPrice}</Text>
-) : null}
 
-{price !== '' && (
-  <View
-    style={{
-      marginTop: 14,
-      padding: 14,
-      backgroundColor: '#EEF4FF',
-      borderRadius: 12,
-    }}
-  >
-    {numericPrice < 10000 ? (
-      <Text style={{ color: '#D92D20', fontWeight: '600' }}>
-        Minimum selling price is ₹10,000.
-      </Text>
-    ) : (
-      <Text style={{ color: '#12224F', fontSize: 15, fontWeight: '700' }}>
-        Listing Fee: {formattedListingFee}
-      </Text>
-    )}
-  </View>
-)}
-</View>
+          {formattedPrice ? (
+            <Text style={styles.pricePreview}>{formattedPrice}</Text>
+          ) : null}
+
+          {price !== '' && (
+            <View
+              style={{
+                marginTop: 14,
+                padding: 14,
+                backgroundColor: '#EEF4FF',
+                borderRadius: 12,
+              }}
+            >
+              {numericPrice < 10000 ? (
+                <Text style={{ color: '#D92D20', fontWeight: '600' }}>
+                  Minimum selling price is ₹10,000.
+                </Text>
+              ) : (
+                <Text style={{ color: '#12224F', fontSize: 15, fontWeight: '700' }}>
+                  Listing Fee: {formattedListingFee}
+                </Text>
+              )}
+            </View>
+          )}
+        </View>
 
 
         <View style={styles.card}>
@@ -1401,7 +1388,7 @@ const formattedListingFee =
                   <TouchableOpacity
                     style={styles.removePhotoButton}
                     onPress={() => removePhoto(index)}
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                     accessibilityLabel="Remove photo"
                   >
                     <Text style={styles.removePhotoText}>×</Text>
@@ -1533,28 +1520,28 @@ const formattedListingFee =
       <View style={styles.footer}>
         <View style={styles.footerInner}>
           {formattedPrice ? (
-  <View style={styles.footerPriceBox}>
-    <Text style={styles.footerPriceLabel}>
-      ASKING PRICE
-    </Text>
+            <View style={styles.footerPriceBox}>
+              <Text style={styles.footerPriceLabel}>
+                ASKING PRICE
+              </Text>
 
-    <Text style={styles.footerPrice} numberOfLines={1}>
-      {formattedPrice}
-    </Text>
-  </View>
-) : null}
+              <Text style={styles.footerPrice} numberOfLines={1}>
+                {formattedPrice}
+              </Text>
+            </View>
+          ) : null}
 
-{price !== '' && numericPrice >= 10000 ? (
-  <View style={styles.footerPriceBox}>
-    <Text style={styles.footerPriceLabel}>
-      LISTING FEE
-    </Text>
+          {price !== '' && numericPrice >= 10000 ? (
+            <View style={styles.footerPriceBox}>
+              <Text style={styles.footerPriceLabel}>
+                LISTING FEE
+              </Text>
 
-    <Text style={styles.footerPrice} numberOfLines={1}>
-      {formattedListingFee}
-    </Text>
-  </View>
-) : null}
+              <Text style={styles.footerPrice} numberOfLines={1}>
+                {formattedListingFee}
+              </Text>
+            </View>
+          ) : null}
           <TouchableOpacity
             style={[
               styles.submitButton,
@@ -1569,7 +1556,7 @@ const formattedListingFee =
                 <ActivityIndicator color="#FFFFFF" size="small" />
 
                 <Text style={styles.submitButtonText}>
-                  {uploadStatus || 'Posting...'}
+                  Posting...
                 </Text>
               </>
             ) : (
@@ -1649,170 +1636,172 @@ const formattedListingFee =
         </View>
       </Modal>
 
-      
-<Modal
-  visible={mapVisible}
-  animationType="slide"
-  onRequestClose={() => setMapVisible(false)}
->
-  <View style={styles.mapScreen}>
-    <View style={styles.mapHeader}>
-      <View>
-        <Text style={styles.mapHeaderTitle}>
-          Select Car Location
-        </Text>
-        <Text style={styles.mapHeaderSub}>
-          Choose your preferred location method
-        </Text>
-      </View>
 
-      <TouchableOpacity
-        onPress={() => setMapVisible(false)}
-        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        accessibilityLabel="Close"
+      <Modal
+        visible={mapVisible}
+        animationType="slide"
+        onRequestClose={() => setMapVisible(false)}
       >
-        <Text style={styles.mapClose}>×</Text>
-      </TouchableOpacity>
-    </View>
-
-    {locationMode === 'manual' ? (
-      <ScrollView
-        style={{ flex: 1, padding: 20 }}
-        keyboardShouldPersistTaps="handled"
-      >
-        <Text style={styles.label}>City</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="Enter city"
-          placeholderTextColor="#98A2B3"
-          value={manualCity}
-          onChangeText={setManualCity}
-        />
-
-        <Text style={styles.label}>State</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="Enter state"
-          placeholderTextColor="#98A2B3"
-          value={manualState}
-          onChangeText={setManualState}
-        />
-
-        <Text style={styles.label}>PIN Code</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="6-digit PIN code"
-          placeholderTextColor="#98A2B3"
-          keyboardType="numeric"
-          maxLength={6}
-          value={manualPincode}
-          onChangeText={(text) =>
-            setManualPincode(text.replace(/[^0-9]/g, ''))
-          }
-        />
-
-        <TouchableOpacity
-          style={[styles.mapPrimaryButton, { marginTop: 20 }]}
-          onPress={saveManualLocation}
-        >
-          <Text style={styles.mapPrimaryButtonText}>
-            Save Location
-          </Text>
-        </TouchableOpacity>
-      </ScrollView>
-    ) : Platform.OS === 'web' ? (
-      <View style={styles.webMapFallback}>
-        <Text style={styles.webMapPin}>📍</Text>
-
-        <Text style={styles.webMapTitle}>
-          Current Location
-        </Text>
-
-        <Text style={styles.webMapText}>
-          You can use GPS or enter your car's location manually.
-          Interactive map selection is available in the native app.
-        </Text>
-
-        <TouchableOpacity
-          style={styles.mapPrimaryButton}
-          onPress={useCurrentLocation}
-        >
-          <Text style={styles.mapPrimaryButtonText}>
-            Use Current Location
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.mapSecondaryButton, { marginTop: 10 }]}
-          onPress={() => setLocationMode('manual')}
-        >
-          <Text style={styles.mapSecondaryButtonText}>
-            Enter Location Manually
-          </Text>
-        </TouchableOpacity>
-      </View>
-    ) : (
-      <>
-        <MapView
-          provider={PROVIDER_GOOGLE}
-          style={{ flex: 1 }}
-          initialRegion={mapRegion}
-          onPress={handleMapPress}
-          onRegionChangeComplete={(region) =>
-            setMapRegion(region)
-          }
-        >
-          {selectedLocation &&
-            selectedLocation.latitude != null &&
-            selectedLocation.longitude != null && (
-              <Marker
-                coordinate={{
-                  latitude: selectedLocation.latitude,
-                  longitude: selectedLocation.longitude,
-                }}
-                title="Car Location"
-                description="Your selected car location"
-              />
-            )}
-        </MapView>
-
-        <View style={styles.mapFooter}>
-          {selectedLocation && (
-            <View style={styles.mapSelectedCard}>
-              <Text style={styles.mapSelectedTitle}>
-                📍 {locationTitle}
+        <View style={styles.mapScreen}>
+          <View style={styles.mapHeader}>
+            <View>
+              <Text style={styles.mapHeaderTitle}>
+                Select Car Location
               </Text>
-              {selectedLocation.state ? (
-                <Text style={styles.mapSelectedSub}>
-                  {selectedLocation.state}
-                </Text>
-              ) : null}
+              <Text style={styles.mapHeaderSub}>
+                Choose your preferred location method
+              </Text>
             </View>
+
+            <TouchableOpacity
+              onPress={() => setMapVisible(false)}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              accessibilityLabel="Close"
+            >
+              <Text style={styles.mapClose}>×</Text>
+            </TouchableOpacity>
+          </View>
+
+          {locationMode === 'manual' ? (
+            <ScrollView
+              style={{ flex: 1, padding: 20 }}
+              keyboardShouldPersistTaps="handled"
+            >
+              <Text style={styles.label}>City</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Enter city"
+                placeholderTextColor="#98A2B3"
+                autoCapitalize="words"
+                value={manualCity}
+                onChangeText={setManualCity}
+              />
+
+              <Text style={styles.label}>State</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Enter state"
+                placeholderTextColor="#98A2B3"
+                autoCapitalize="words"
+                value={manualState}
+                onChangeText={setManualState}
+              />
+
+              <Text style={styles.label}>PIN Code</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="6-digit PIN code"
+                placeholderTextColor="#98A2B3"
+                keyboardType="numeric"
+                maxLength={6}
+                value={manualPincode}
+                onChangeText={(text) =>
+                  setManualPincode(text.replace(/[^0-9]/g, ''))
+                }
+              />
+
+              <TouchableOpacity
+                style={[styles.mapPrimaryButton, { marginTop: 20 }]}
+                onPress={saveManualLocation}
+              >
+                <Text style={styles.mapPrimaryButtonText}>
+                  Save Location
+                </Text>
+              </TouchableOpacity>
+            </ScrollView>
+          ) : Platform.OS === 'web' ? (
+            <View style={styles.webMapFallback}>
+              <Text style={styles.webMapPin}>📍</Text>
+
+              <Text style={styles.webMapTitle}>
+                Current Location
+              </Text>
+
+              <Text style={styles.webMapText}>
+                You can use GPS or enter your car's location manually.
+                Interactive map selection is available in the native app.
+              </Text>
+
+              <TouchableOpacity
+                style={styles.mapPrimaryButton}
+                onPress={useCurrentLocation}
+              >
+                <Text style={styles.mapPrimaryButtonText}>
+                  Use Current Location
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.mapSecondaryButton, { marginTop: 10 }]}
+                onPress={() => setLocationMode('manual')}
+              >
+                <Text style={styles.mapSecondaryButtonText}>
+                  Enter Location Manually
+                </Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <>
+              <MapView
+                provider={PROVIDER_GOOGLE}
+                style={{ flex: 1 }}
+                initialRegion={mapRegion}
+                onPress={handleMapPress}
+                onRegionChangeComplete={(region) =>
+                  setMapRegion(region)
+                }
+              >
+                {selectedLocation &&
+                  selectedLocation.latitude != null &&
+                  selectedLocation.longitude != null && (
+                    <Marker
+                      coordinate={{
+                        latitude: selectedLocation.latitude,
+                        longitude: selectedLocation.longitude,
+                      }}
+                      title="Car Location"
+                      description="Your selected car location"
+                    />
+                  )}
+              </MapView>
+
+              <View style={styles.mapFooter}>
+                {selectedLocation && (
+                  <View style={styles.mapSelectedCard}>
+                    <Text style={styles.mapSelectedTitle}>
+                      📍 {locationTitle}
+                    </Text>
+                    {selectedLocation.state ? (
+                      <Text style={styles.mapSelectedSub}>
+                        {selectedLocation.state}
+                      </Text>
+                    ) : null}
+                  </View>
+                )}
+
+                <TouchableOpacity
+                  style={styles.mapSecondaryButton}
+                  onPress={useCurrentLocation}
+                >
+                  <Text style={styles.mapSecondaryButtonText}>
+                    📍 Use My Current Location
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.mapPrimaryButton}
+                  onPress={confirmLocation}
+                >
+                  <Text style={styles.mapPrimaryButtonText}>
+                    Confirm Location
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </>
           )}
-
-          <TouchableOpacity
-            style={styles.mapSecondaryButton}
-            onPress={useCurrentLocation}
-          >
-            <Text style={styles.mapSecondaryButtonText}>
-              📍 Use My Current Location
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.mapPrimaryButton}
-            onPress={confirmLocation}
-          >
-            <Text style={styles.mapPrimaryButtonText}>
-              Confirm Location
-            </Text>
-          </TouchableOpacity>
         </View>
-      </>
-    )}
-  </View>
-</Modal>
+      </Modal>
 
-          </KeyboardAvoidingView>
-    );
+    </KeyboardAvoidingView>
+  );
 }

@@ -5,6 +5,7 @@ import {
   SafeAreaView,
   ActivityIndicator,
   BackHandler,
+  AppState,
   Platform,
   View,
   useWindowDimensions,
@@ -13,7 +14,7 @@ import {
 import Navbar from './src/components/Navbar';
 
 import Home from './src/pages/Home';
-import About from './src/pages/About';
+
 import BuyCars from './src/pages/BuyCars';
 
 import SellVehicleCategory from './src/pages/SellVehicleCategory';
@@ -40,22 +41,19 @@ import ChatScreen from './src/pages/ChatScreen';
 import AIChatScreen from './src/pages/AIChatScreen';
 
 import CarDetails from './src/pages/CarDetails';
-import Services from './src/pages/Services';
+
 import HelpSupport from './src/pages/HelpSupport';
 import SellCarFeedbackModal from './src/components/SellCarFeedbackModal';
-import { isLoggedIn } from './src/utils/authStorage';
+import { isLoggedIn, getToken, clearAuth } from './src/utils/authStorage';
+
+const API_BASE_URL =
+  process.env.EXPO_PUBLIC_API_URL || "http://localhost:8080/auth";
 
 const AUTH_TABS = ['LOGIN', 'REGISTER'];
 
 const NO_HISTORY_TABS = ['LOGIN', 'REGISTER', 'CHAT', 'PAYMENT'];
 
 const MAX_HISTORY = 20;
-
-const EMPTY_FILTERS = {
-  bodyType: '',
-  brand: '',
-  budget: null,
-};
 
 const nextHistory = (stack, current, next) => {
   if (AUTH_TABS.includes(next)) {
@@ -73,6 +71,12 @@ const nextHistory = (stack, current, next) => {
   }
 
   return stack;
+};
+
+const EMPTY_FILTERS = {
+  bodyType: '',
+  brand: '',
+  budget: null,
 };
 
 export default function App() {
@@ -121,6 +125,50 @@ export default function App() {
     setActiveTabState(tab);
   }, []);
 
+  const forceLogoutToLogin = useCallback(async () => {
+    try {
+      await clearAuth();
+    } catch (err) {
+      console.log('FORCE LOGOUT CLEAR ERROR:', err);
+    }
+    historyRef.current = [];
+    setChatData({ car: null, sellerId: null });
+    showTab('LOGIN');
+  }, [showTab]);
+
+  // Backend-ல் session இன்னும் valid-ஆ இருக்கா எனச் சரிபார்க்கும் helper
+  const verifySessionWithServer = useCallback(async () => {
+    const current = activeTabRef.current;
+    if (current && AUTH_TABS.includes(current)) {
+      return true;
+    }
+
+    const token = await getToken();
+    if (!token) {
+      await forceLogoutToLogin();
+      return false;
+    }
+
+    try {
+      const res = await fetch(`${API_BASE_URL}/me`, {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (res.status === 401) {
+        await forceLogoutToLogin();
+        return false;
+      }
+
+      return true;
+    } catch {
+      // நெட்வொர்க் தற்காலிகமாக offline இருந்தால் உள்ளூர் login status-ஐப் பயன்படுத்தும்
+      return isLoggedIn();
+    }
+  }, [forceLogoutToLogin]);
+
   const navigate = useCallback(
     (next) => {
       const current = activeTabRef.current;
@@ -134,8 +182,12 @@ export default function App() {
       );
 
       showTab(next);
+
+      if (!AUTH_TABS.includes(next)) {
+        verifySessionWithServer();
+      }
     },
-    [showTab]
+    [showTab, verifySessionWithServer]
   );
 
   const closeChat = useCallback(() => {
@@ -213,6 +265,17 @@ export default function App() {
       active = false;
     };
   }, [showTab]);
+
+  // போன் / டேப் மீண்டும் active ஆகும்போது session valid-ஆ எனச் சரிபார்க்கும்
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (nextAppState) => {
+      if (nextAppState === 'active') {
+        verifySessionWithServer();
+      }
+    });
+
+    return () => sub.remove();
+  }, [verifySessionWithServer]);
 
   // Existing vehicle listing payment
   const goToPayment = ({
@@ -310,18 +373,15 @@ export default function App() {
           />
         );
 
-    case 'VEHICLE DETAILS':
-  return (
-    <CarDetails
-      key={selectedVehicle?.id}
-      car={selectedVehicle}
-      onBack={goBack}
-      openChat={openChat}
-    />
-  );
-
-      case 'ABOUT':
-        return <About setActiveTab={navigate} />;
+      case 'VEHICLE DETAILS':
+        return (
+          <CarDetails
+            key={selectedVehicle?.id}
+            car={selectedVehicle}
+            onBack={goBack}
+            openChat={openChat}
+          />
+        );
 
       case 'BUY CARS':
         return (
@@ -388,9 +448,6 @@ export default function App() {
             }}
           />
         );
-
-      case 'SERVICES':
-        return <Services setActiveTab={navigate} />;
 
       case 'HELP & SUPPORT':
         return <HelpSupport setActiveTab={navigate} />;

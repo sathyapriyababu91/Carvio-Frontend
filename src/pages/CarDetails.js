@@ -15,6 +15,8 @@ import {styles, getResponsiveStyles,} from "../styles/CarDetails.styles";
 
 import { getToken, getUserId,} from "../utils/authStorage";
 
+const ICON_COLOR = "#0F1C45";
+
 const formatPrice = (value) => {
   const number = Number(value);
 
@@ -37,6 +39,82 @@ const formatKm = (value) => {
   }
 
   return `${number.toLocaleString("en-IN")} km`;
+};
+
+// Real "share" icon (three connected dots), drawn with plain Views so it
+// looks the same on the web, Android and iOS (no icon library needed).
+const ShareIcon = ({ size = 20, color = ICON_COLOR }) => {
+  const dot = Math.round(size * 0.3);
+  const line = 2;
+  const run = size - dot;
+  const length = run * Math.sqrt(1.25);
+  const angle = Math.atan(0.5) * (180 / Math.PI);
+
+  const dotStyle = (left, top) => ({
+    position: "absolute",
+    left,
+    top,
+    width: dot,
+    height: dot,
+    borderRadius: dot / 2,
+    backgroundColor: color,
+  });
+
+  const lineStyle = (centerY, rotate) => ({
+    position: "absolute",
+    left: size / 2 - length / 2,
+    top: centerY - line / 2,
+    width: length,
+    height: line,
+    backgroundColor: color,
+    transform: [{ rotate }],
+  });
+
+  return (
+    <View style={{ width: size, height: size }}>
+      <View style={lineStyle(size / 4 + dot / 4, `-${angle}deg`)} />
+      <View style={lineStyle((3 * size) / 4 - dot / 4, `${angle}deg`)} />
+      <View style={dotStyle(0, size / 2 - dot / 2)} />
+      <View style={dotStyle(size - dot, 0)} />
+      <View style={dotStyle(size - dot, size - dot)} />
+    </View>
+  );
+};
+
+// Bold "back" arrow (line + arrow head), also drawn with plain Views.
+const BackIcon = ({ size = 20, color = ICON_COLOR }) => {
+  const stroke = 2.6;
+  const head = size * 0.5;
+
+  return (
+    <View style={{ width: size, height: size }}>
+      <View
+        style={{
+          position: "absolute",
+          left: 1,
+          right: 1,
+          top: size / 2 - stroke / 2,
+          height: stroke,
+          borderRadius: stroke,
+          backgroundColor: color,
+        }}
+      />
+
+      <View
+        style={{
+          position: "absolute",
+          left: 1 + head * 0.2071,
+          top: size / 2 - head / 2,
+          width: head,
+          height: head,
+          borderLeftWidth: stroke,
+          borderBottomWidth: stroke,
+          borderColor: color,
+          transform: [{ rotate: "45deg" }],
+        }}
+      />
+    </View>
+  );
 };
 
 export default function CarDetails({
@@ -276,7 +354,7 @@ export default function CarDetails({
       ) : null}
 
       <Text style={[styles.price, r.price]}>{formatPrice(carPrice)}</Text>
-      <Text style={styles.priceNote}>Other charges may apply</Text>
+      
 
       {quickChips.length > 0 && (
         <View style={styles.chipRow}>
@@ -378,8 +456,9 @@ export default function CarDetails({
               style={styles.backIconButton}
               onPress={onBack}
               activeOpacity={0.8}
+              accessibilityLabel="Go back"
             >
-              <Text style={styles.backIcon}>←</Text>
+              <BackIcon size={20} color={ICON_COLOR} />
             </TouchableOpacity>
 
             <Text style={styles.topBarTitle}>Vehicle Details</Text>
@@ -389,10 +468,12 @@ export default function CarDetails({
                 style={styles.topActionButton}
                 onPress={() => setIsFavourite(!isFavourite)}
                 activeOpacity={0.8}
+                accessibilityLabel="Add to favourites"
               >
                 <Text
                   style={[
                     styles.topActionIcon,
+                    { fontSize: 24, lineHeight: 28, color: ICON_COLOR },
                     isFavourite && styles.topActionIconActive,
                   ]}
                 >
@@ -404,8 +485,9 @@ export default function CarDetails({
                 style={styles.topActionButton}
                 onPress={shareCar}
                 activeOpacity={0.8}
+                accessibilityLabel="Share vehicle"
               >
-                <Text style={styles.topActionIcon}>↗</Text>
+                <ShareIcon size={20} color={ICON_COLOR} />
               </TouchableOpacity>
             </View>
           </View>
