@@ -33,13 +33,14 @@ export const styles = StyleSheet.create({
     width: '100%',
   },
 
+  // Top announcement strip: dark neutral instead of heavy blue.
   annBar: {
     width: '100%',
     minHeight: 35,
-    backgroundColor: NAVY,
+    backgroundColor: '#111827',
     ...web({
       backgroundImage:
-        'linear-gradient(100deg,#0C1838 0%,#12224F 55%,#1B3A82 100%)',
+        'linear-gradient(100deg,#0F172A 0%,#111827 55%,#1F2937 100%)',
     }),
   },
 
@@ -83,18 +84,18 @@ export const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#86B5FF',
+    backgroundColor: '#4ADE80',
   },
 
   annDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#8DB8FF',
+    backgroundColor: '#4ADE80',
   },
 
   annText: {
-    color: '#DCE7FF',
+    color: '#E5E7EB',
     fontSize: 11,
     fontWeight: '500',
     letterSpacing: 0.3,
@@ -139,7 +140,7 @@ export const styles = StyleSheet.create({
   },
 
   mobileTopBar: {
-    minHeight: 70,
+    minHeight: 90,
     paddingHorizontal: 14,
     paddingVertical: 6,
     gap: 8,
@@ -171,9 +172,9 @@ export const styles = StyleSheet.create({
   },
 
   logoWrap: {
-    width: 48,
-    height: 48,
-    borderRadius: 13,
+    width: 60,
+    height: 60,
+    borderRadius: 15,
     backgroundColor: WHITE,
     alignItems: 'center',
     justifyContent: 'center',
@@ -184,9 +185,32 @@ export const styles = StyleSheet.create({
   },
 
   mobileLogoWrap: {
-    width: 39,
-    height: 39,
-    borderRadius: 10,
+    width: 74,
+    height: 74,
+    borderRadius: 16,
+  },
+
+  // Phone: the name is hidden next to the logo and shown centred instead.
+  mobileBrandTextHidden: {
+    display: 'none',
+  },
+
+  mobileBrandCenter: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  mobileCenterName: {
+    color: NAVY,
+    fontSize: 21,
+    fontWeight: '900',
+    letterSpacing: 1.2,
+    lineHeight: 26,
   },
 
   logoImage: {

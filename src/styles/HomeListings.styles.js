@@ -102,6 +102,15 @@ export const styles = StyleSheet.create({
     height: '100%',
   },
 
+  // Whole picture area is tappable (opens the vehicle).
+  imagePress: {
+    width: '100%',
+    height: '100%',
+    ...web({
+      cursor: 'pointer',
+    }),
+  },
+
   imagePlaceholder: {
     flex: 1,
     alignItems: 'center',
@@ -439,12 +448,12 @@ export const styles = StyleSheet.create({
   },
 
   actionButtonMobile: {
-    minHeight: 30,
-    borderRadius: 8,
+    minHeight: 38,
+    borderRadius: 10,
   },
 
   actionTextMobile: {
-    fontSize: 11.5,
+    fontSize: 12.5,
   },
 
   pressed: {

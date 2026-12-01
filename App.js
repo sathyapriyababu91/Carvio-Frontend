@@ -83,7 +83,7 @@ export default function App() {
   const { width } = useWindowDimensions();
 
   const [activeTab, setActiveTabState] = useState(null);
-
+const [sellCarFormMounted, setSellCarFormMounted] = useState(false);
   const activeTabRef = useRef(null);
   const historyRef = useRef([]);
 
@@ -180,6 +180,10 @@ export default function App() {
         current,
         next
       );
+
+      if (next === 'SELL CAR') {
+  setSellCarFormMounted(true);
+}
 
       showTab(next);
 
@@ -289,7 +293,7 @@ export default function App() {
       paymentMethod,
       carId,
       boostType: null,
-      backTab: 'SELL CARS',
+      backTab: 'SELL CAR',
     });
 
     navigate('PAYMENT');
@@ -400,13 +404,9 @@ export default function App() {
         return <SellVehicleCategory setActiveTab={navigate} />;
 
       case 'SELL CAR':
-        return (
-          <SellCars
-            setActiveTab={navigate}
-            goToPayment={goToPayment}
-            onFeedbackRequired={openSellFeedback}
-          />
-        );
+  return null;
+
+        
 
       case 'SELL TWO WHEELER':
         return (
@@ -536,6 +536,25 @@ export default function App() {
           showBottomBar && styles.screenWithBottomBar,
         ]}
       >
+        {sellCarFormMounted && (
+  <View
+    style={{
+      flex: 1,
+      display:
+        activeTab === 'SELL CAR' ||
+        (activeTab === 'PAYMENT' &&
+          paymentData.backTab === 'SELL CAR')
+          ? 'flex'
+          : 'none',
+    }}
+  >
+    <SellCars
+      setActiveTab={navigate}
+      goToPayment={goToPayment}
+      onFeedbackRequired={openSellFeedback}
+    />
+  </View>
+)}
         {renderScreen()}
       </View>
 

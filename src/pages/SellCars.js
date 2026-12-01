@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 import {
   View,
@@ -19,14 +19,57 @@ import { API_URL } from '../utils/config';
 
 import Gpay from '../assets/Gpay.png';
 import Phonepay from '../assets/Phonepay.png';
-import Bank from '../assets/Bank.png';
-import Loan from '../assets/Loan.png';
-
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { styles } from '../styles/SellCars.styles';
 
-// react-native-maps web-ல் வேலை செய்யாது, அதனால் native-ல் மட்டும் load செய்கிறோம்
+const ExpoVideoModule =
+  Platform.OS !== 'web' ? require('expo-video') : null;
+
+  function NativeVehicleVideoPreview({ uri }) {
+  const player = ExpoVideoModule.useVideoPlayer(null, (player) => {
+    player.loop = true;
+  });
+
+  useEffect(() => {
+    player.replace(uri);
+  }, [uri, player]);
+
+  return (
+    <ExpoVideoModule.VideoView
+      player={player}
+      style={{
+        width: '100%',
+        height: 220,
+        backgroundColor: '#000',
+        borderRadius: 12,
+        marginBottom: 12,
+      }}
+      nativeControls
+      contentFit="contain"
+    />
+  );
+}
+
+function VehicleVideoPreview({ uri }) {
+  if (Platform.OS === 'web') {
+    return React.createElement('video', {
+      src: uri,
+      controls: true,
+      playsInline: true,
+      style: {
+        width: '100%',
+        height: 220,
+        backgroundColor: '#000',
+        borderRadius: 12,
+        marginBottom: 12,
+      },
+    });
+  }
+
+  return <NativeVehicleVideoPreview uri={uri} />;
+}
+
 const MapsModule =
   Platform.OS !== 'web' ? require('react-native-maps') : null;
 
@@ -50,7 +93,7 @@ const showAlert = (title, message, buttons) => {
   Alert.alert(title, message, buttons);
 };
 
-const TOTAL_STEPS = 13;
+const TOTAL_STEPS = 12;
 
 // Kept outside the component, so this big list is not rebuilt every time
 // the person types a letter.
@@ -426,6 +469,75 @@ const carBrands = {
 
 const brandList = Object.keys(carBrands);
 
+// Red "missing field" look (used when Post My Car is pressed with gaps).
+const ERROR_RED = '#D92D20';
+
+const errorField = {
+  borderColor: ERROR_RED,
+  borderWidth: 1.5,
+  backgroundColor: '#FFF5F5',
+};
+
+const errorBox = {
+  borderWidth: 1.5,
+  borderColor: ERROR_RED,
+  borderRadius: 14,
+  padding: 6,
+  backgroundColor: '#FFF5F5',
+};
+
+// Order of the fields on the screen (the screen scrolls to the first one
+// that has a problem).
+const ERROR_ORDER = [
+  'brand',
+  'year',
+  'variant',
+  'fuelType',
+  'transmission',
+  'kmDriven',
+  'owners',
+  'condition',
+  'location',
+  'price',
+  'photos',
+  'paymentMethod',
+];
+
+// Which card each field sits in (used for scrolling).
+const FIELD_CARD = {
+  brand: 'details',
+  year: 'details',
+  variant: 'details',
+  fuelType: 'specs',
+  transmission: 'specs',
+  kmDriven: 'specs',
+  owners: 'specs',
+  condition: 'specs',
+  location: 'location',
+  price: 'price',
+  photos: 'photos',
+  paymentMethod: 'payment',
+};
+
+function FieldError({ message }) {
+  if (!message) {
+    return null;
+  }
+
+  return (
+    <Text
+      style={{
+        color: ERROR_RED,
+        fontSize: 12.5,
+        fontWeight: '600',
+        marginTop: 6,
+      }}
+    >
+      ⚠ {message}
+    </Text>
+  );
+}
+
 function SectionHeader({ icon, title }) {
   return (
     <View style={styles.sectionHeader}>
@@ -480,9 +592,9 @@ export default function SellCars({
 
   const selectBrand = (selectedBrand) => {
     setBrand(selectedBrand);
+    clearError('brand');
     setBrandDropdownVisible(false);
   };
-  const [bodyType, setBodyType] = useState('');
   const [fuelType, setFuelType] = useState('');
   const [transmission, setTransmission] = useState('');
   const [kmDriven, setKmDriven] = useState('');
@@ -494,6 +606,42 @@ export default function SellCars({
 
   const [focusedField, setFocusedField] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  // Field name -> message, filled when Post My Car is pressed with gaps.
+  const [errors, setErrors] = useState({});
+  const scrollRef = useRef(null);
+  const cardY = useRef({});
+  const fieldY = useRef({});
+
+  const clearError = (name) =>
+    setErrors((previous) =>
+      previous[name] ? { ...previous, [name]: undefined } : previous
+    );
+
+  const cardRef = (key) => ({
+    onLayout: (event) => {
+      cardY.current[key] = event.nativeEvent.layout.y;
+    },
+  });
+
+  const fieldRef = (name) => ({
+    onLayout: (event) => {
+      fieldY.current[name] = event.nativeEvent.layout.y;
+    },
+  });
+
+  const scrollToField = (name) => {
+    const y =
+      (cardY.current[FIELD_CARD[name]] || 0) +
+      (fieldY.current[name] || 0);
+
+    if (scrollRef.current) {
+      scrollRef.current.scrollTo({
+        y: Math.max(y - 90, 0),
+        animated: true,
+      });
+    }
+  };
 
   const [mapVisible, setMapVisible] = useState(false);
   const [selectedLocation, setSelectedLocation] = useState(null);
@@ -508,13 +656,6 @@ export default function SellCars({
     latitudeDelta: 0.08,
     longitudeDelta: 0.08,
   });
-  const bodyTypeOptions = [
-    'Hatchback',
-    'Sedan',
-    'SUV',
-    'MUV',
-    'Luxury',
-  ];
   const fuelOptions = [
     'Petrol',
     'Diesel',
@@ -731,6 +872,19 @@ export default function SellCars({
   };
 
   const [carPhotos, setCarPhotos] = useState([]);
+  const [carVideo, setCarVideo] = useState(null);
+
+  useEffect(() => {
+    if (selectedLocation) {
+      clearError('location');
+    }
+  }, [selectedLocation]);
+
+  useEffect(() => {
+    if (carPhotos.length > 0) {
+      clearError('photos');
+    }
+  }, [carPhotos]);
 
   const pickCarPhotos = async () => {
     if (carPhotos.length >= 8) {
@@ -780,6 +934,83 @@ export default function SellCars({
       currentPhotos.filter((_, index) => index !== indexToRemove)
     );
   };
+
+  const pickCarVideo = async () => {
+  try {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['videos'],
+      allowsEditing: false,
+      quality: 1,
+    });
+
+    if (result.canceled) return;
+
+    const video = result.assets[0];
+
+    if (video.duration && video.duration > 40000) {
+      showAlert(
+        'Video Too Long',
+        'Please select a video under 40 seconds.'
+      );
+      return;
+    }
+
+    if (
+      video.mimeType &&
+      video.mimeType !== 'video/mp4'
+    ) {
+      showAlert(
+  'Invalid Video',
+  'Please select an MP4 video.'
+);
+      return;
+    }
+
+    setCarVideo(video);
+  } catch (error) {
+    showAlert('Error', 'Unable to select video.');
+  }
+};
+
+const uploadVehicleVideo = async (video) => {
+  const formData = new FormData();
+
+  if (Platform.OS === 'web') {
+    const videoResponse = await fetch(video.uri);
+    const blob = await videoResponse.blob();
+
+    formData.append(
+      'video',
+      blob,
+      video.fileName || `car-${Date.now()}.mp4`
+    );
+  } else {
+    formData.append('video', {
+      uri: video.uri,
+      name: video.fileName || `car-${Date.now()}.mp4`,
+      type: video.mimeType || 'video/mp4',
+    });
+  }
+
+  const response = await fetch(`${API_URL}/upload/video`, {
+    method: 'POST',
+    body: formData,
+  });
+
+  const data = await response.json();
+
+  if (!response.ok || !data.success) {
+    throw new Error(
+      data.message || 'Vehicle video verification failed'
+    );
+  }
+
+  return {
+    url: data.videoUrl,
+    publicId: data.public_id,
+    duration: data.duration,
+  };
+};
 
   const uploadPhotoToCloudinary = async (photo) => {
     const formData = new FormData();
@@ -835,63 +1066,46 @@ export default function SellCars({
       return;
     }
 
-    if (
-      !brand ||
-      !year ||
-      !variant ||
-      !bodyType ||
-      !fuelType ||
-      !transmission ||
-      !kmDriven ||
-      !owners ||
-      !condition ||
-      !price ||
-      !paymentMethod
-    ) {
-      showAlert(
-        'Missing Details',
-        'Please fill all required car details.'
-      );
-      return;
-    }
-    if (year.length !== 4) {
-      showAlert(
-        'Invalid Year',
-        'Please enter a valid 4-digit manufacturing year.'
-      );
-      return;
+    const newErrors = {};
+
+    if (!brand) newErrors.brand = 'Please select a car brand';
+
+    if (!year) {
+      newErrors.year = 'Please enter the manufacturing year';
+    } else if (year.length !== 4) {
+      newErrors.year = 'Enter a valid 4-digit year';
+    } else {
+      const latestYear = new Date().getFullYear() + 1;
+
+      if (Number(year) < 1980 || Number(year) > latestYear) {
+        newErrors.year = `Year must be between 1980 and ${latestYear}`;
+      }
     }
 
-    const latestYear = new Date().getFullYear() + 1;
+    if (!variant) newErrors.variant = 'Please enter the variant';
+    if (!fuelType) newErrors.fuelType = 'Please select the fuel type';
+    if (!transmission) newErrors.transmission = 'Please select the transmission';
+    if (!kmDriven) newErrors.kmDriven = 'Please enter the KM driven';
+    if (!owners) newErrors.owners = 'Please select the number of owners';
+    if (!condition) newErrors.condition = 'Please select the car condition';
+    if (!selectedLocation) newErrors.location = 'Please select your car location';
 
-    if (Number(year) < 1980 || Number(year) > latestYear) {
-      showAlert(
-        'Invalid Year',
-        `Manufacturing year must be between 1980 and ${latestYear}.`
-      );
-      return;
-    }
-    if (Number(price) < 10000) {
-      showAlert(
-        'Invalid Selling Price',
-        'Minimum car selling price must be ₹10,000.'
-      );
-      return;
+    if (!price) {
+      newErrors.price = 'Please enter the selling price';
+    } else if (Number(price) < 10000) {
+      newErrors.price = 'Minimum car selling price is ₹10,000';
     }
 
-    if (!selectedLocation) {
-      showAlert(
-        'Location Required',
-        'Please select your car location on the map.'
-      );
-      return;
-    }
+    if (carPhotos.length === 0) newErrors.photos = 'Please add at least one car photo';
+    if (!paymentMethod) newErrors.paymentMethod = 'Please select a payment method';
 
-    if (carPhotos.length === 0) {
-      showAlert(
-        'Photo Required',
-        'Please add at least one car photo.'
-      );
+    setErrors(newErrors);
+
+    const firstError = ERROR_ORDER.find((key) => newErrors[key]);
+
+    if (firstError) {
+      // Small wait so the red message box is drawn before we scroll.
+      setTimeout(() => scrollToField(firstError), 120);
       return;
     }
 
@@ -909,11 +1123,14 @@ export default function SellCars({
         return;
       }
 
+      const uploadedVideoData = carVideo
+  ? await uploadVehicleVideo(carVideo)
+  : null;
+
       const uploadedImageUrls = await uploadAllCarPhotos();
 
       const carData = {
         vehicleType: 'Car',
-        bodyType: bodyType,
         title: `${brand} ${variant}`,
         brand: brand,
         modelName: variant,
@@ -936,6 +1153,7 @@ export default function SellCars({
         condition: condition,
         description: description,
         images: uploadedImageUrls,
+        video: uploadedVideoData,
       };
 
       // Same server address as the rest of the app (utils/config).
@@ -979,7 +1197,6 @@ export default function SellCars({
       setYear('');
       setVariant('');
       setFuelType('');
-      setBodyType('');
       setTransmission('');
       setKmDriven('');
       setOwners('');
@@ -989,6 +1206,7 @@ export default function SellCars({
       setDescription('');
       setSelectedLocation(null);
       setCarPhotos([]);
+      setCarVideo(null);
       setManualCity('');
       setManualState('');
       setManualPincode('');
@@ -1030,7 +1248,6 @@ export default function SellCars({
       brand,
       year,
       variant,
-      bodyType,
       fuelType,
       transmission,
       kmDriven,
@@ -1041,6 +1258,8 @@ export default function SellCars({
     ].filter(Boolean).length +
     (selectedLocation ? 1 : 0) +
     (carPhotos.length > 0 ? 1 : 0);
+
+  const errorCount = Object.values(errors).filter(Boolean).length;
 
   const progressPercent = Math.round(
     (completedCount / TOTAL_STEPS) * 100
@@ -1074,6 +1293,7 @@ export default function SellCars({
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView
+        ref={scrollRef}
         style={styles.container}
         contentContainerStyle={styles.contentContainer}
         keyboardShouldPersistTaps="handled"
@@ -1108,131 +1328,222 @@ export default function SellCars({
           </View>
         </View>
 
-        <View style={styles.card}>
+        {errorCount > 0 ? (
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              backgroundColor: '#FFF1F2',
+              borderWidth: 1,
+              borderColor: '#FDA4AF',
+              borderRadius: 14,
+              padding: 14,
+              marginBottom: 14,
+            }}
+          >
+            <Text style={{ fontSize: 18, marginRight: 10 }}>⚠️</Text>
+
+            <Text
+              style={{
+                flex: 1,
+                color: '#B42318',
+                fontSize: 13.5,
+                fontWeight: '700',
+              }}
+            >
+              Please fix the {errorCount} highlighted{' '}
+              {errorCount === 1 ? 'field' : 'fields'} below.
+            </Text>
+          </View>
+        ) : null}
+
+        <View style={styles.card} {...cardRef('details')}>
           <SectionHeader icon="🚗" title="Car Details" />
 
-          <Text style={styles.label}>Body Type</Text>
+          <View {...fieldRef('brand')}>
+            <Text style={styles.label}>Car Brand</Text>
 
-          <ChipGroup
-            options={bodyTypeOptions}
-            value={bodyType}
-            onChange={setBodyType}
-          />
-
-          <Text style={styles.label}>Car Brand</Text>
-
-          <TouchableOpacity
-            style={styles.dropdownInput}
-            onPress={() => setBrandDropdownVisible(true)}
-            activeOpacity={0.8}
-          >
-            <Text
+            <TouchableOpacity
               style={[
-                styles.dropdownText,
-                !brand && styles.dropdownPlaceholder,
+                styles.dropdownInput,
+                errors.brand && errorField,
               ]}
+              onPress={() => setBrandDropdownVisible(true)}
+              activeOpacity={0.8}
             >
-              {brand || 'Select Car Brand'}
-            </Text>
+              <Text
+                style={[
+                  styles.dropdownText,
+                  !brand && styles.dropdownPlaceholder,
+                ]}
+              >
+                {brand || 'Select Car Brand'}
+              </Text>
 
-            <Text style={styles.dropdownArrow}>▼</Text>
-          </TouchableOpacity>
+              <Text style={styles.dropdownArrow}>▼</Text>
+            </TouchableOpacity>
 
-          <Text style={styles.label}>Manufacturing Year</Text>
-
-          <TextInput
-            style={[
-              styles.input,
-              focusedField === 'year' && styles.inputFocused,
-            ]}
-            placeholder="Eg: 2022"
-            placeholderTextColor="#98A2B3"
-            keyboardType="numeric"
-            maxLength={4}
-            value={year}
-            onChangeText={(text) => setYear(onlyDigits(text))}
-            {...focusProps('year')}
-          />
-
-          <Text style={styles.label}>Variant</Text>
-
-          <TextInput
-            style={[
-              styles.input,
-              focusedField === 'variant' && styles.inputFocused,
-            ]}
-            placeholder="Eg: VXI / VDI / EV"
-            placeholderTextColor="#98A2B3"
-            value={variant}
-            onChangeText={setVariant}
-            {...focusProps('variant')}
-          />
-        </View>
-
-        <View style={styles.card}>
-          <SectionHeader icon="⚙️" title="Car Specifications" />
-
-          <Text style={styles.label}>Fuel Type</Text>
-
-          <ChipGroup
-            options={fuelOptions}
-            value={fuelType}
-            onChange={setFuelType}
-          />
-
-          <Text style={styles.label}>Transmission</Text>
-
-          <ChipGroup
-            options={transmissionOptions}
-            value={transmission}
-            onChange={setTransmission}
-          />
-
-          <Text style={styles.label}>KM Driven</Text>
-
-          <View
-            style={[
-              styles.inputRow,
-              focusedField === 'km' && styles.inputFocused,
-            ]}
-          >
-            <TextInput
-              style={[styles.inputInner, { paddingLeft: 0 }]}
-              placeholder="Eg: 45000"
-              placeholderTextColor="#98A2B3"
-              keyboardType="numeric"
-              value={kmDriven}
-              onChangeText={(text) => setKmDriven(onlyDigits(text))}
-              {...focusProps('km')}
-            />
-
-            <Text style={styles.inputAffix}>km</Text>
+            <FieldError message={errors.brand} />
           </View>
 
-          <Text style={styles.label}>Number of Owners</Text>
+          <View {...fieldRef('year')}>
+            <Text style={styles.label}>Manufacturing Year</Text>
 
-          <ChipGroup
-            options={ownerOptions}
-            value={owners}
-            onChange={setOwners}
-          />
+            <TextInput
+              style={[
+                styles.input,
+                focusedField === 'year' && styles.inputFocused,
+                errors.year && errorField,
+              ]}
+              placeholder="Eg: 2022"
+              placeholderTextColor="#98A2B3"
+              keyboardType="numeric"
+              maxLength={4}
+              value={year}
+              onChangeText={(text) => {
+                setYear(onlyDigits(text));
+                clearError('year');
+              }}
+              {...focusProps('year')}
+            />
 
-          <Text style={styles.label}>Car Condition</Text>
+            <FieldError message={errors.year} />
+          </View>
 
-          <ChipGroup
-            options={conditionOptions}
-            value={condition}
-            onChange={setCondition}
-          />
+          <View {...fieldRef('variant')}>
+            <Text style={styles.label}>Variant</Text>
+
+            <TextInput
+              style={[
+                styles.input,
+                focusedField === 'variant' && styles.inputFocused,
+                errors.variant && errorField,
+              ]}
+              placeholder="Eg: VXI / VDI / EV"
+              placeholderTextColor="#98A2B3"
+              value={variant}
+              onChangeText={(text) => {
+                setVariant(text);
+                clearError('variant');
+              }}
+              {...focusProps('variant')}
+            />
+
+            <FieldError message={errors.variant} />
+          </View>
+        </View>
+
+        <View style={styles.card} {...cardRef('specs')}>
+          <SectionHeader icon="⚙️" title="Car Specifications" />
+
+          <View {...fieldRef('fuelType')}>
+            <Text style={styles.label}>Fuel Type</Text>
+
+            <View style={errors.fuelType ? errorBox : null}>
+              <ChipGroup
+                options={fuelOptions}
+                value={fuelType}
+                onChange={(value) => {
+                  setFuelType(value);
+                  clearError('fuelType');
+                }}
+              />
+            </View>
+
+            <FieldError message={errors.fuelType} />
+          </View>
+
+          <View {...fieldRef('transmission')}>
+            <Text style={styles.label}>Transmission</Text>
+
+            <View style={errors.transmission ? errorBox : null}>
+              <ChipGroup
+                options={transmissionOptions}
+                value={transmission}
+                onChange={(value) => {
+                  setTransmission(value);
+                  clearError('transmission');
+                }}
+              />
+            </View>
+
+            <FieldError message={errors.transmission} />
+          </View>
+
+          <View {...fieldRef('kmDriven')}>
+            <Text style={styles.label}>KM Driven</Text>
+
+            <View
+              style={[
+                styles.inputRow,
+                focusedField === 'km' && styles.inputFocused,
+                errors.kmDriven && errorField,
+              ]}
+            >
+              <TextInput
+                style={[styles.inputInner, { paddingLeft: 0 }]}
+                placeholder="Eg: 45000"
+                placeholderTextColor="#98A2B3"
+                keyboardType="numeric"
+                value={kmDriven}
+                onChangeText={(text) => {
+                  setKmDriven(onlyDigits(text));
+                  clearError('kmDriven');
+                }}
+                {...focusProps('km')}
+              />
+
+              <Text style={styles.inputAffix}>km</Text>
+            </View>
+
+            <FieldError message={errors.kmDriven} />
+          </View>
+
+          <View {...fieldRef('owners')}>
+            <Text style={styles.label}>Number of Owners</Text>
+
+            <View style={errors.owners ? errorBox : null}>
+              <ChipGroup
+                options={ownerOptions}
+                value={owners}
+                onChange={(value) => {
+                  setOwners(value);
+                  clearError('owners');
+                }}
+              />
+            </View>
+
+            <FieldError message={errors.owners} />
+          </View>
+
+          <View {...fieldRef('condition')}>
+            <Text style={styles.label}>Car Condition</Text>
+
+            <View style={errors.condition ? errorBox : null}>
+              <ChipGroup
+                options={conditionOptions}
+                value={condition}
+                onChange={(value) => {
+                  setCondition(value);
+                  clearError('condition');
+                }}
+              />
+            </View>
+
+            <FieldError message={errors.condition} />
+          </View>
         </View>
 
 
-        <View style={styles.card}>
+        <View style={styles.card} {...cardRef('location')}>
           <SectionHeader icon="📍" title="Location" />
 
+          <View {...fieldRef('location')}>
           <Text style={styles.label}>
             Where is your car located?
           </Text>
+
+          <View style={errors.location ? errorBox : null}>
 
           <TouchableOpacity
             style={styles.dropdownInput}
@@ -1269,6 +1580,10 @@ export default function SellCars({
               🗺️ Select on Map
             </Text>
           </TouchableOpacity>
+          </View>
+
+          <FieldError message={errors.location} />
+          </View>
 
           {selectedLocation && (
             <View style={styles.locationSummary}>
@@ -1292,15 +1607,17 @@ export default function SellCars({
         </View>
 
 
-        <View style={styles.card}>
+        <View style={styles.card} {...cardRef('price')}>
           <SectionHeader icon="💰" title="Selling Price" />
 
+          <View {...fieldRef('price')}>
           <Text style={styles.label}>Selling Price</Text>
 
           <View
             style={[
               styles.inputRow,
               focusedField === 'price' && styles.inputFocused,
+              errors.price && errorField,
             ]}
           >
             <Text style={styles.inputAffix}>₹</Text>
@@ -1311,9 +1628,15 @@ export default function SellCars({
               placeholderTextColor="#98A2B3"
               keyboardType="numeric"
               value={price}
-              onChangeText={(text) => setPrice(onlyDigits(text))}
+              onChangeText={(text) => {
+                setPrice(onlyDigits(text));
+                clearError('price');
+              }}
               {...focusProps('price')}
             />
+          </View>
+
+          <FieldError message={errors.price} />
           </View>
 
 
@@ -1344,13 +1667,15 @@ export default function SellCars({
         </View>
 
 
-        <View style={styles.card}>
+        <View style={styles.card} {...cardRef('photos')}>
           <SectionHeader icon="📷" title="Car Photos" />
 
           <Text style={[styles.photoDescription, { marginTop: 8 }]}>
             Add clear photos of your car. You can upload up to 8 photos.
           </Text>
 
+          <View {...fieldRef('photos')}>
+          <View style={errors.photos ? errorBox : null}>
           {carPhotos.length === 0 ? (
             <TouchableOpacity
               style={styles.photoUploadButton}
@@ -1409,6 +1734,10 @@ export default function SellCars({
               )}
             </View>
           )}
+          </View>
+
+          <FieldError message={errors.photos} />
+          </View>
 
           {carPhotos.length > 0 && (
             <Text style={styles.photoCount}>
@@ -1416,6 +1745,58 @@ export default function SellCars({
             </Text>
           )}
         </View>
+        <View style={styles.card}>
+  <Text style={styles.sectionTitle}>
+    Vehicle Video (Optional)
+  </Text>
+
+  <Text style={{ color: '#666', marginBottom: 12 }}>
+    Add a vehicle video (MP4, maximum 40 seconds).
+  </Text>
+
+  {carVideo ? (
+    <View>
+      <Text style={{ color: '#12224F', marginBottom: 10 }}>
+        Selected: {carVideo.fileName || 'Vehicle video'}
+      </Text>
+
+  <VehicleVideoPreview
+  key={carVideo.uri}
+  uri={carVideo.uri}
+/>
+
+      <TouchableOpacity
+        onPress={() => setCarVideo(null)}
+        style={{
+          backgroundColor: '#FDECEC',
+          padding: 12,
+          borderRadius: 8,
+          marginBottom: 10,
+        }}
+      >
+        <Text style={{ color: 'red', textAlign: 'center' }}>
+          Remove Video
+        </Text>
+      </TouchableOpacity>
+    </View>
+  ) : (
+    <TouchableOpacity
+      onPress={pickCarVideo}
+      style={{
+        borderWidth: 1,
+        borderColor: '#2F6FED',
+        borderStyle: 'dashed',
+        padding: 16,
+        borderRadius: 8,
+        alignItems: 'center',
+      }}
+    >
+      <Text style={{ color: '#2F6FED', fontWeight: 'bold' }}>
+        + Select Vehicle Video
+      </Text>
+    </TouchableOpacity>
+  )}
+</View>
 
         <View style={styles.card}>
           <SectionHeader icon="📝" title="Additional Information" />
@@ -1442,13 +1823,15 @@ export default function SellCars({
           </Text>
         </View>
 
-        <View style={styles.card}>
+        <View style={styles.card} {...cardRef('payment')}>
           <SectionHeader icon="💳" title="Payment Method" />
 
           <Text style={[styles.photoDescription, { marginTop: 8 }]}>
             Select your preferred payment method
           </Text>
 
+          <View {...fieldRef('paymentMethod')}>
+          <View style={errors.paymentMethod ? errorBox : null}>
           <View style={styles.paymentContainer}>
             {[
               {
@@ -1460,12 +1843,12 @@ export default function SellCars({
                 logo: Phonepay,
               },
               {
-                name: 'Bank Transfer',
-                logo: Bank,
+                name: 'Paytm',
+                wordmark: true,
               },
               {
-                name: 'Finance / Loan',
-                logo: Loan,
+                name: 'Debit / Credit Card',
+                icon: '💳',
               },
             ].map((method) => {
               const selected = paymentMethod === method.name;
@@ -1477,15 +1860,33 @@ export default function SellCars({
                     styles.paymentOption,
                     selected && styles.paymentOptionSelected,
                   ]}
-                  onPress={() => setPaymentMethod(method.name)}
+                  onPress={() => {
+                    setPaymentMethod(method.name);
+                    clearError('paymentMethod');
+                  }}
                   activeOpacity={0.8}
                 >
                   <View style={styles.paymentLogoBox}>
-                    <Image
-                      source={method.logo}
-                      style={styles.paymentLogo}
-                      resizeMode="contain"
-                    />
+                    {method.logo ? (
+                      <Image
+                        source={method.logo}
+                        style={styles.paymentLogo}
+                        resizeMode="contain"
+                      />
+                    ) : method.wordmark ? (
+                      <Text
+                        style={{
+                          fontSize: 17,
+                          fontWeight: '900',
+                          letterSpacing: -0.4,
+                        }}
+                      >
+                        <Text style={{ color: '#002E6E' }}>pay</Text>
+                        <Text style={{ color: '#00BAF2' }}>tm</Text>
+                      </Text>
+                    ) : (
+                      <Text style={{ fontSize: 26 }}>{method.icon}</Text>
+                    )}
                   </View>
 
                   <Text
@@ -1506,6 +1907,10 @@ export default function SellCars({
                 </TouchableOpacity>
               );
             })}
+          </View>
+          </View>
+
+          <FieldError message={errors.paymentMethod} />
           </View>
         </View>
 

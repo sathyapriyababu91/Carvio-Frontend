@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 
 import {
@@ -15,6 +14,8 @@ import {
 import { getToken } from '../utils/authStorage';
 
 const API_URL = 'https://carvio-backend.onrender.com';
+
+
 
 const BOOSTER_PACKS = {
   '15_DAYS': {
@@ -77,17 +78,26 @@ export default function PaymentPage({
     ? BOOSTER_PACKS[boostType]
     : null;
 
-  const loadRazorpay = () => {
+  const loadCashfree = () => {
     return new Promise((resolve) => {
-      if (window.Razorpay) {
+      if (window.Cashfree) {
         resolve(true);
         return;
       }
 
-      const script = document.createElement('script');
+      const existingScript = document.querySelector(
+        'script[src="https://sdk.cashfree.com/js/v3/cashfree.js"]'
+      );
 
-      script.src =
-        'https://checkout.razorpay.com/v1/checkout.js';
+      if (existingScript) {
+        existingScript.addEventListener('load', () => resolve(true));
+        existingScript.addEventListener('error', () => resolve(false));
+        return;
+      }
+
+      const script = document.createElement('script');
+      script.src = 'https://sdk.cashfree.com/js/v3/cashfree.js';
+      script.async = true;
 
       script.onload = () => resolve(true);
       script.onerror = () => resolve(false);
@@ -153,12 +163,12 @@ export default function PaymentPage({
         return;
       }
 
-      const razorpayLoaded = await loadRazorpay();
+      const cashfreeLoaded = await loadCashfree();
 
-      if (!razorpayLoaded) {
+      if (!cashfreeLoaded || !window.Cashfree) {
         notify(
           'Payment Error',
-          'Razorpay could not be loaded. Please try again.'
+          'Cashfree SDK could not be loaded. Please try again.'
         );
         return;
       }
@@ -200,13 +210,15 @@ export default function PaymentPage({
       }
 
       const backendAmount = Number(data.amount);
+      const createdOrderId = data.orderId || data.order?.order_id;
+      const paymentSessionId =
+        data.paymentSessionId || data.order?.payment_session_id;
 
       if (
         !backendAmount ||
         backendAmount <= 0 ||
-        !data.order ||
-        !data.order.id ||
-        !data.keyId
+        !createdOrderId ||
+        !paymentSessionId
       ) {
         notify(
           'Payment Error',
@@ -217,151 +229,94 @@ export default function PaymentPage({
 
       setAmount(backendAmount);
 
-      const paymentDescription = isBoosterPayment
-        ? `${selectedBooster.title} - Vehicle Promotion`
-        : `${vehicleType} Listing Fee`;
+      const cfMode =
+        String(data.environment || 'SANDBOX').toUpperCase() === 'PRODUCTION'
+          ? 'production'
+          : 'sandbox';
 
-      // RAZORPAY OPTIONS
-      const options = {
-        key: data.keyId,
-        amount: data.order.amount,
-        currency: data.order.currency || 'INR',
+      const cashfree = window.Cashfree({
+        mode: cfMode,
+      });
 
-        name: 'CARVIO',
-        description: paymentDescription,
-        order_id: data.order.id,
+      const checkoutResult = await cashfree.checkout({
+        paymentSessionId,
+        redirectTarget: '_modal',
+      });
 
-        prefill: {
-          name: 'CARVIO User',
-        },
+      if (checkoutResult?.error) {
+        console.log('CASHFREE CHECKOUT ERROR / CLOSED:', checkoutResult.error);
+        setLoading(false);
+        setVerifying(false);
+        return;
+      }
 
-        notes: {
-          purpose,
-          vehicleType: vehicleType || '',
-          boostType: boostType || '',
-          paymentMethod: paymentMethod || '',
-        },
+      setVerifying(true);
 
-        theme: {
-          color: '#2F6FED',
-        },
-
-        // PAYMENT SUCCESS
-        handler: async (paymentResponse) => {
-          console.log(
-            'RAZORPAY PAYMENT RESPONSE:',
-            paymentResponse
-          );
-
-          setVerifying(true);
-
-          try {
-            // VERIFY PAYMENT WITH BACKEND
-            const verifyResponse = await fetch(
-              `${API_URL}/payment/verify`,
-              {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                  Authorization: `Bearer ${token}`,
-                },
-                body: JSON.stringify({
-                  razorpay_order_id:
-                    paymentResponse.razorpay_order_id,
-
-                  razorpay_payment_id:
-                    paymentResponse.razorpay_payment_id,
-
-                  razorpay_signature:
-                    paymentResponse.razorpay_signature,
-                }),
-              }
-            );
-
-            const verifyData = await verifyResponse.json();
-
-            console.log(
-              'VERIFY STATUS:',
-              verifyResponse.status
-            );
-
-            console.log(
-              'VERIFY RESPONSE:',
-              verifyData
-            );
-
-            if (
-              !verifyResponse.ok ||
-              !verifyData.success
-            ) {
-              notify(
-                'Verification Failed',
-                verifyData.message ||
-                  'Payment verification failed. Please check your payment status.'
-              );
-              return;
-            }
-
-            console.log(
-              'PAYMENT VERIFIED SUCCESSFULLY'
-            );
-
-            if (
-              typeof onPaymentSuccess === 'function'
-            ) {
-              onPaymentSuccess({
-                purpose,
-                vehicleType,
-                carId,
-                boostType,
-                amount: backendAmount,
-                paymentResponse,
-                verifyData,
-              });
-            } else {
-              notify(
-                'Payment Successful',
-                `₹${backendAmount.toLocaleString('en-IN')} payment verified successfully.`,
-                () => {
-                  setActiveTab(
-                    isBoosterPayment
-                      ? 'MY ADS'
-                      : 'MY LISTINGS'
-                  );
-                }
-              );
-            }
-          } catch (error) {
-            console.error(
-              'VERIFY PAYMENT ERROR:',
-              error
-            );
-
-            notify(
-              'Verification Error',
-              'Payment was completed, but verification could not be confirmed. Please check your payment status before trying again.'
-            );
-          } finally {
-            setVerifying(false);
+      try {
+        // VERIFY PAYMENT WITH BACKEND
+        const verifyResponse = await fetch(
+          `${API_URL}/payment/verify`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({
+              orderId: createdOrderId,
+            }),
           }
-        },
+        );
 
-        // USER CLOSES RAZORPAY
-        modal: {
-          ondismiss: () => {
-            console.log(
-              'Razorpay payment popup closed'
-            );
+        const verifyData = await verifyResponse.json();
 
-            setLoading(false);
-            setVerifying(false);
-          },
-        },
-      };
+        console.log('VERIFY STATUS:', verifyResponse.status);
+        console.log('VERIFY RESPONSE:', verifyData);
 
-      const razorpay = new window.Razorpay(options);
+        if (!verifyResponse.ok || !verifyData.success) {
+          notify(
+            'Verification Failed',
+            verifyData.message ||
+              'Payment verification failed. Please check your payment status.'
+          );
+          return;
+        }
 
-      razorpay.open();
+        console.log('PAYMENT VERIFIED SUCCESSFULLY');
+
+        if (typeof onPaymentSuccess === 'function') {
+          onPaymentSuccess({
+            purpose,
+            vehicleType,
+            carId,
+            boostType,
+            amount: backendAmount,
+            paymentResponse: checkoutResult,
+            verifyData,
+          });
+        } else {
+          notify(
+            'Payment Successful',
+            `₹${backendAmount.toLocaleString('en-IN')} payment verified successfully.`,
+            () => {
+              setActiveTab(
+                isBoosterPayment
+                  ? 'MY ADS'
+                  : 'MY LISTINGS'
+              );
+            }
+          );
+        }
+      } catch (error) {
+        console.error('VERIFY PAYMENT ERROR:', error);
+
+        notify(
+          'Verification Error',
+          'Payment was completed, but verification could not be confirmed. Please check your payment status before trying again.'
+        );
+      } finally {
+        setVerifying(false);
+      }
     } catch (error) {
       console.error('PAYMENT ERROR:', error);
 
@@ -520,7 +475,7 @@ export default function PaymentPage({
           </Text>
         ) : (
           <Text style={styles.secureNote}>
-            🔒 Secure payment powered by Razorpay
+            🔒 Secure payment powered by Cashfree
           </Text>
         )}
 

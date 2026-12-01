@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -15,7 +15,8 @@ import { getUser, getToken, clearAuth } from "../utils/authStorage";
 
 
 const API_BASE_URL =
-  process.env.EXPO_PUBLIC_API_URL || "http://localhost:8080/auth";
+  (process.env.EXPO_PUBLIC_API_URL ||
+    "https://carvio-backend.onrender.com").replace(/\/$/, "") + "/auth";
 
 // Shown at the bottom of the page. Change it when you publish a new build.
 const APP_VERSION = "1.0.0";
@@ -78,18 +79,22 @@ const supportItems = [
   },
 ];
 
+// One row in a card. A row either opens a tab (item.tab) or runs its own
+// action (item.onPress), like the two logout rows.
 const MenuGroup = ({ title, items, onSelect }) => (
   <View style={styles.card}>
     {title ? <Text style={styles.cardTitle}>{title}</Text> : null}
 
     {items.map((item, index) => (
       <TouchableOpacity
-        key={item.tab}
+        key={item.tab || item.title}
         style={[
           styles.menuItem,
           index === items.length - 1 && styles.menuItemLast,
+          item.disabled && styles.menuItemDisabled,
         ]}
-        onPress={() => onSelect(item.tab)}
+        onPress={() => (item.onPress ? item.onPress() : onSelect(item.tab))}
+        disabled={item.disabled}
         activeOpacity={0.7}
         accessibilityRole="button"
         accessibilityLabel={item.title}
@@ -104,12 +109,29 @@ const MenuGroup = ({ title, items, onSelect }) => (
         </View>
 
         <View style={styles.menuTextContainer}>
-          <Text style={styles.menuTitle}>{item.title}</Text>
+          <Text
+            style={[styles.menuTitle, item.danger && styles.menuTitleDanger]}
+          >
+            {item.title}
+          </Text>
           <Text style={styles.menuSubtitle}>{item.subtitle}</Text>
         </View>
 
-        <View style={styles.arrowBox}>
-          <Text style={styles.arrow}>›</Text>
+        <View
+          style={[styles.arrowBox, item.danger && styles.arrowBoxDanger]}
+        >
+          {item.loading ? (
+            <ActivityIndicator
+              size="small"
+              color={item.danger ? "#D92D20" : "#7A869F"}
+            />
+          ) : (
+            <Text
+              style={[styles.arrow, item.danger && styles.arrowDanger]}
+            >
+              ›
+            </Text>
+          )}
         </View>
       </TouchableOpacity>
     ))}
@@ -121,6 +143,9 @@ const MyAccount = ({ setActiveTab }) => {
 
   const [user, setUser] = useState(null);
   const [loggingOutAll, setLoggingOutAll] = useState(false);
+
+  // Stops "state update after the screen closed" when we go to LOGIN.
+  const mountedRef = useRef(true);
 
   const isMobile = width < 768;
   const isSmall = width < 390;
@@ -169,7 +194,9 @@ const MyAccount = ({ setActiveTab }) => {
         Alert.alert("Error", errMsg);
       }
     } finally {
-      setLoggingOutAll(false);
+      if (mountedRef.current) {
+        setLoggingOutAll(false);
+      }
     }
   };
 
@@ -207,6 +234,14 @@ const MyAccount = ({ setActiveTab }) => {
   };
 
   useEffect(() => {
+    mountedRef.current = true;
+
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
     let active = true;
 
     const loadUser = async () => {
@@ -227,9 +262,33 @@ const MyAccount = ({ setActiveTab }) => {
     };
   }, []);
 
-  const initial = user?.name
-    ? user.name.trim().charAt(0).toUpperCase()
-    : "";
+  const userName =
+    typeof user?.name === "string" ? user.name.trim() : "";
+
+  const initial = userName ? userName.charAt(0).toUpperCase() : "";
+
+  // The two logout actions are shown as rows in a "Session" card.
+  const sessionItems = [
+    {
+      icon: "🚪",
+      title: "Logout",
+      subtitle: "Sign out from this device",
+      tint: "#FFECEF",
+      danger: true,
+      disabled: loggingOutAll,
+      onPress: confirmLogout,
+    },
+    {
+      icon: "📱",
+      title: "Logout All Devices",
+      subtitle: "Sign out from web and mobile",
+      tint: "#FFECEF",
+      danger: true,
+      disabled: loggingOutAll,
+      loading: loggingOutAll,
+      onPress: confirmLogoutAllDevices,
+    },
+  ];
 
   return (
     <ScrollView
@@ -264,7 +323,7 @@ const MyAccount = ({ setActiveTab }) => {
               style={[styles.title, isMobile && styles.titleMobile]}
               numberOfLines={1}
             >
-              {user?.name || "My Account"}
+              {userName || "My Account"}
             </Text>
 
             <Text style={styles.subtitle} numberOfLines={1}>
@@ -286,53 +345,20 @@ const MyAccount = ({ setActiveTab }) => {
           </View>
         </View>
 
-        <View style={styles.supportGroup}>
-          <MenuGroup items={supportItems} onSelect={go} />
-        </View>
-
-        {/* LOGOUT ACTIONS — BOTTOM LEFT (BLUE / NAVY THEME) */}
         <View
           style={[
-            styles.logoutActionsRow,
-            isMobile && styles.logoutActionsRowMobile,
+            styles.groupsRow,
+            styles.secondRow,
+            isMobile && styles.groupsRowMobile,
           ]}
         >
-          <TouchableOpacity
-            style={[
-              styles.logoutButton,
-              isMobile && styles.logoutButtonMobile,
-            ]}
-            onPress={confirmLogout}
-            disabled={loggingOutAll}
-            activeOpacity={0.8}
-            accessibilityRole="button"
-            accessibilityLabel="Logout"
-          >
-            <Text style={styles.logoutIcon}>🚪</Text>
-            <Text style={styles.logoutText}>Logout</Text>
-          </TouchableOpacity>
+          <View style={styles.groupCol}>
+            <MenuGroup title="Support" items={supportItems} onSelect={go} />
+          </View>
 
-          <TouchableOpacity
-            style={[
-              styles.logoutAllButton,
-              isMobile && styles.logoutButtonMobile,
-              loggingOutAll && styles.buttonDisabled,
-            ]}
-            onPress={confirmLogoutAllDevices}
-            disabled={loggingOutAll}
-            activeOpacity={0.8}
-            accessibilityRole="button"
-            accessibilityLabel="Logout All Devices"
-          >
-            {loggingOutAll ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
-            ) : (
-              <>
-                <Text style={styles.logoutIcon}>📱</Text>
-                <Text style={styles.logoutAllText}>Logout All Devices</Text>
-              </>
-            )}
-          </TouchableOpacity>
+          <View style={styles.groupCol}>
+            <MenuGroup title="Session" items={sessionItems} onSelect={go} />
+          </View>
         </View>
 
         {/* APP VERSION */}
@@ -348,6 +374,19 @@ const NAVY = "#0F1C45";
 const NAVY_SOFT = "#12224F";
 const BLUE = "#2F6FED";
 const BORDER = "#E4EAF4";
+const DANGER = "#D92D20";
+
+// Web uses boxShadow (the old shadow* props are deprecated there).
+const shadow = (y, blur, opacity, elevation) =>
+  Platform.OS === "web"
+    ? { boxShadow: `0 ${y}px ${blur}px rgba(15,28,69,${opacity})` }
+    : {
+        shadowColor: NAVY,
+        shadowOffset: { width: 0, height: y },
+        shadowOpacity: opacity,
+        shadowRadius: blur / 2,
+        elevation,
+      };
 
 const styles = StyleSheet.create({
   container: {
@@ -373,11 +412,7 @@ const styles = StyleSheet.create({
     backgroundColor: NAVY,
     overflow: "hidden",
     marginBottom: 22,
-    shadowColor: NAVY,
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.22,
-    shadowRadius: 18,
-    elevation: 5,
+    ...shadow(10, 36, 0.22, 5),
   },
   bannerMobile: {
     padding: 20,
@@ -413,11 +448,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     marginRight: 20,
-    shadowColor: "#000000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 4,
+    ...shadow(4, 16, 0.25, 4),
   },
   profileIconText: {
     fontSize: 32,
@@ -461,12 +492,12 @@ const styles = StyleSheet.create({
     alignItems: "stretch",
     gap: 16,
   },
+  secondRow: {
+    marginTop: 20,
+  },
   groupCol: {
     flex: 1,
     minWidth: 0,
-  },
-  supportGroup: {
-    marginTop: 20,
   },
 
   card: {
@@ -477,11 +508,7 @@ const styles = StyleSheet.create({
     paddingBottom: 6,
     borderWidth: 1,
     borderColor: BORDER,
-    shadowColor: NAVY,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.06,
-    shadowRadius: 16,
-    elevation: 3,
+    ...shadow(8, 32, 0.06, 3),
   },
   cardTitle: {
     fontSize: 18,
@@ -500,6 +527,9 @@ const styles = StyleSheet.create({
   },
   menuItemLast: {
     borderBottomWidth: 0,
+  },
+  menuItemDisabled: {
+    opacity: 0.6,
   },
   menuIconBox: {
     width: 46,
@@ -522,6 +552,9 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: "#101B36",
   },
+  menuTitleDanger: {
+    color: DANGER,
+  },
   menuSubtitle: {
     fontSize: 12.5,
     lineHeight: 18,
@@ -537,79 +570,22 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginLeft: 10,
   },
+  arrowBoxDanger: {
+    backgroundColor: "#FFECEF",
+  },
   arrow: {
     fontSize: 22,
     lineHeight: 26,
     color: "#7A869F",
   },
-
-  /* Logout — Bottom Left (Blue & Navy) */
-  logoutActionsRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "flex-start",
-    flexWrap: "wrap",
-    gap: 14,
-    marginTop: 22,
-  },
-  logoutActionsRowMobile: {
-    flexDirection: "column",
-    alignItems: "stretch",
-    gap: 12,
-  },
-  logoutButton: {
-    minWidth: 170,
-    height: 54,
-    paddingHorizontal: 24,
-    borderRadius: 16,
-    borderWidth: 1.5,
-    borderColor: "#BFD4FF",
-    backgroundColor: "#EAF1FF",
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  logoutAllButton: {
-    minWidth: 210,
-    height: 54,
-    paddingHorizontal: 24,
-    borderRadius: 16,
-    backgroundColor: BLUE,
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    shadowColor: BLUE,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.22,
-    shadowRadius: 12,
-    elevation: 3,
-  },
-  logoutButtonMobile: {
-    alignSelf: "stretch",
-    minWidth: 0,
-  },
-  buttonDisabled: {
-    opacity: 0.65,
-  },
-  logoutIcon: {
-    fontSize: 19,
-    marginRight: 8,
-  },
-  logoutText: {
-    fontSize: 15.5,
-    fontWeight: "800",
-    color: NAVY,
-  },
-  logoutAllText: {
-    fontSize: 15.5,
-    fontWeight: "800",
-    color: "#FFFFFF",
+  arrowDanger: {
+    color: DANGER,
   },
 
   /* App version */
   versionText: {
     textAlign: "center",
-    marginTop: 20,
+    marginTop: 24,
     fontSize: 12,
     fontWeight: "600",
     color: "#98A2B3",

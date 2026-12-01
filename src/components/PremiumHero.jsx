@@ -1,50 +1,20 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import {
-  Animated,
-  Easing,
   Image,
-  Platform,
   Pressable,
+  StyleSheet,
   Text,
   View,
   useWindowDimensions,
 } from 'react-native';
 
 import { styles } from '../styles/PremiumHero.styles';
+import { extra } from '../styles/PremiumHero.extra.styles';
 import HomeListings from './HomeListings';
+import { requestRTOTab } from '../utils/rtoIntent';
 
-const USE_NATIVE_DRIVER = Platform.OS !== 'web';
-
-// VEHICLE IMAGES
-const CAR_IMAGE =
-  'https://motozite.com/_next/image?url=https%3A%2F%2Fmotoziteprodstorage.blob.core.windows.net%2Fweb-media%2Fpre_images%2F1_1787828927356_cjpxe.jpg&w=1920&q=75';
-
-const BIKE_IMAGE =
-  'https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=1600&q=90';
-
-const COMMERCIAL_IMAGE = require('../assets/carvio-commercial-truck.png');
-
-// MAIN HERO SLIDES
-const VEHICLE_SLIDES = [
-  {
-    title: 'Find Your Perfect Ride.',
-    subtitle: 'Explore premium cars from trusted sellers.',
-    image: CAR_IMAGE,
-    label: 'PREMIUM CARS',
-  },
-  {
-    title: 'Ride Your Way.',
-    subtitle: 'Discover premium two-wheelers for every journey.',
-    image: BIKE_IMAGE,
-    label: 'TWO WHEELERS',
-  },
-  {
-    title: 'Move More. Go Further.',
-    subtitle: 'Find reliable commercial vehicles for your business.',
-    image: COMMERCIAL_IMAGE,
-    label: 'COMMERCIAL VEHICLES',
-  },
-];
+// MAIN BANNER PICTURE (single image, text is already inside the picture)
+const BANNER_IMAGE = require('../assets/baner.jpeg');
 
 // CATEGORY CARDS
 
@@ -71,12 +41,40 @@ const VEHICLE_CATEGORIES = [
   },
 ];
 
-
 const SELL_FEATURES = [
   'Fast Listing',
   'Trusted Buyers',
   'Better Price',
 ];
+
+const TRUST_POINTS = [
+  { icon: '✅', text: 'Verified Listings' },
+  { icon: '💬', text: 'Chat with Sellers' },
+  { icon: '🤝', text: 'Trusted Marketplace' },
+];
+
+
+
+// Small number-plate badge used on the RTO card.
+const PlateChip = ({ text, small, tiny }) => (
+  <View style={[rto.plate, small && rto.plateSmall]}>
+    <View style={rto.plateStrip}>
+      <Text style={[rto.plateStripText, tiny && rto.plateStripTextTiny]}>
+        IND
+      </Text>
+    </View>
+
+    <Text
+      style={[
+        rto.plateText,
+        small && rto.plateTextSmall,
+        tiny && rto.plateTextTiny,
+      ]}
+    >
+      {text}
+    </Text>
+  </View>
+);
 
 export default function PremiumHero({
   setActiveTab,
@@ -88,137 +86,33 @@ export default function PremiumHero({
   const { width } = useWindowDimensions();
 
   const isMobile = width < 768;
-  const isSmallMobile = width < 380;
+  // Below 900px the picture and the text panel sit one under the other.
+  const isStacked = width < 900;
 
-  const [slideIndex, setSlideIndex] = useState(0);
   const [selectedType, setSelectedType] = useState('');
   const [failedImages, setFailedImages] = useState({});
 
-  const imageOpacity = useRef(new Animated.Value(1)).current;
-  const contentOpacity = useRef(new Animated.Value(0)).current;
-  const contentMove = useRef(new Animated.Value(18)).current;
+  // Picture size is worked out from the picture's own shape (1200 x 896),
+  // so the whole picture is always visible and never cropped or zoomed.
+  const contentWidth = Math.min(width - 64, 1180);
 
-  const activeSlide = VEHICLE_SLIDES[slideIndex];
+  const bannerWidth = isMobile
+    ? Math.max(width - 24, 240)
+    : isStacked
+    ? Math.min(640, Math.max(width - 64, 320))
+    : Math.round(Math.min(560, contentWidth * 0.5));
 
-  const imageFailed = Boolean(failedImages[activeSlide.image]);
+  const bannerHeight = Math.round(bannerWidth * (896 / 1200));
 
-  const titleWords = activeSlide.title.split(' ');
-  const titleLast = titleWords.pop();
-  const titleStart = titleWords.join(' ');
+  // Four cards share one row on a phone, so the card names get smaller on
+  // very narrow screens (they must never break in the middle of a word).
+  const phoneTitleSize = width < 340 ? 9 : width < 380 ? 10 : 10.5;
 
-  // CONTENT ANIMATION
-  useEffect(() => {
-    const animation = Animated.parallel([
-      Animated.timing(contentOpacity, {
-        toValue: 1,
-        duration: 700,
-        useNativeDriver: USE_NATIVE_DRIVER,
-      }),
-      Animated.timing(contentMove, {
-        toValue: 0,
-        duration: 700,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: USE_NATIVE_DRIVER,
-      }),
-    ]);
-
-    animation.start();
-
-    return () => animation.stop();
-  }, [contentOpacity, contentMove]);
-
-  // AUTO SLIDER
-  useEffect(() => {
-    let active = true;
-
-    const timer = setInterval(() => {
-      Animated.timing(imageOpacity, {
-        toValue: 0,
-        duration: 350,
-        useNativeDriver: USE_NATIVE_DRIVER,
-      }).start(({ finished }) => {
-        if (finished && active) {
-          setSlideIndex((current) =>
-            (current + 1) % VEHICLE_SLIDES.length
-          );
-
-          imageOpacity.setValue(0);
-
-          Animated.timing(imageOpacity, {
-            toValue: 1,
-            duration: 800,
-            easing: Easing.inOut(Easing.ease),
-            useNativeDriver: USE_NATIVE_DRIVER,
-          }).start();
-        }
-      });
-    }, 5000);
-
-    return () => {
-      active = false;
-      clearInterval(timer);
-    };
-  }, [imageOpacity]);
-
-  // MANUAL SLIDER
-  const goToSlide = (index) => {
-    imageOpacity.stopAnimation();
-    imageOpacity.setValue(0);
-
-    setSlideIndex(index);
-
-    Animated.timing(imageOpacity, {
-      toValue: 1,
-      duration: 600,
-      useNativeDriver: USE_NATIVE_DRIVER,
-    }).start();
+  // RTO card: opens the Buy page on its RTO tab.
+  const openRTO = () => {
+    requestRTOTab();
+    setActiveTab('BUY CARS');
   };
-
-  // MAIN BANNER IMAGE
-  // On a phone the picture sits in its own box on top (the text is below
-  // it), so the whole vehicle is visible and not zoomed in.
-  const imageLayer = (
-    <Animated.View
-      style={[
-        styles.imageFill,
-        isMobile && styles.imageFillMobile,
-        isMobile && isSmallMobile && styles.imageFillSmall,
-        { opacity: imageOpacity },
-      ]}
-    >
-      {imageFailed ? (
-        <View style={styles.imageFallback}>
-          <Text style={styles.imageFallbackText}>
-            CARVIO
-          </Text>
-        </View>
-      ) : (
-        <Image
-          key={activeSlide.label}
-          source={
-            typeof activeSlide.image === 'string'
-              ? { uri: activeSlide.image }
-              : activeSlide.image
-          }
-          style={styles.heroImage}
-          resizeMode="cover"
-          onError={() =>
-            setFailedImages((previous) => ({
-              ...previous,
-              [activeSlide.image]: true,
-            }))
-          }
-        />
-      )}
-
-      <View
-        style={[
-          styles.imageFade,
-          isMobile && styles.imageFadeMobile,
-        ]}
-      />
-    </Animated.View>
-  );
 
   return (
     <View
@@ -227,7 +121,7 @@ export default function PremiumHero({
         isMobile && styles.heroMobile,
       ]}
     >
-      {/* MAIN HERO BANNER */}
+      {/* MAIN HERO: PICTURE + SEARCH PANEL */}
 
       <View
         style={[
@@ -237,208 +131,119 @@ export default function PremiumHero({
       >
         <View
           style={[
-            styles.banner,
-            isMobile && styles.bannerMobile,
-            isMobile &&
-              isSmallMobile &&
-              styles.bannerSmall,
+            extra.heroRow,
+            isStacked && extra.heroRowStacked,
           ]}
         >
-          {imageLayer}
-
-          {isMobile ? (
-            <View style={styles.mobileBadge}>
-              <View style={styles.badgeDot} />
-
-              <Text style={styles.mobileBadgeText}>
-                INDIA'S SMARTER AUTO MARKETPLACE
-              </Text>
-            </View>
-          ) : null}
-
-          <Animated.View
-            style={[
-              styles.contentContainer,
-              isMobile && styles.contentMobile,
-              isSmallMobile && styles.contentSmall,
-              {
-                opacity: contentOpacity,
-                transform: [
-                  { translateY: contentMove },
-                ],
-              },
-            ]}
-          >
-            {!isMobile ? (
-              <View style={styles.topBadge}>
-                <View style={styles.badgeDot} />
-
-                <Text style={styles.topBadgeText}>
-                  INDIA'S SMARTER AUTO MARKETPLACE
-                </Text>
-              </View>
-            ) : null}
-
-            <Text
-              style={[
-                styles.heroTitle,
-                isMobile && styles.heroTitleMobile,
-                isSmallMobile && styles.heroTitleSmall,
-              ]}
-            >
-              {titleStart}{' '}
-
-              <Text
-                style={[
-                  styles.heroTitleAccent,
-                  isMobile &&
-                    styles.heroTitleAccentMobile,
-                ]}
-              >
-                {titleLast}
-              </Text>
-            </Text>
-
-            {!isMobile || userName ? (
-              <Text
-                style={[
-                  styles.welcomeText,
-                  isMobile && styles.welcomeTextMobile,
-                ]}
-              >
-                {userName
-                  ? `Welcome back, ${userName} 👋`
-                  : 'Buy smarter. Sell faster.'}
-              </Text>
-            ) : null}
-
-            <Text
-              numberOfLines={isMobile ? 1 : undefined}
-              style={[
-                styles.heroSubtitle,
-                isMobile && styles.heroSubtitleMobile,
-              ]}
-            >
-              {activeSlide.subtitle}
-
-              {!isMobile
-                ? ' Buy or sell with confidence on CARVIO.'
-                : ''}
-            </Text>
-
-            {!isMobile ? (
-              <View style={styles.trustRow}>
-                <View style={styles.trustItem}>
-                  <View style={styles.trustIcon}>
-                    <Text style={styles.trustIconText}>
-                      ✓
-                    </Text>
-                  </View>
-
-                  <Text style={styles.trustText}>
-                    Verified Listings
-                  </Text>
-                </View>
-
-                <View style={styles.trustItem}>
-                  <View style={styles.trustIcon}>
-                    <Text style={styles.trustIconText}>
-                      ✓
-                    </Text>
-                  </View>
-
-                  <Text style={styles.trustText}>
-                    Trusted Marketplace
-                  </Text>
-                </View>
-              </View>
-            ) : null}
-
-            <Pressable
-              onPress={() => setActiveTab('BUY CARS')}
-              style={({ pressed }) => [
-                styles.exploreButton,
-                isMobile &&
-                  styles.exploreButtonMobile,
-                pressed && styles.cardPressed,
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Explore listings"
-            >
-              <Text style={styles.exploreButtonText}>
-                Explore Listings →
-              </Text>
-            </Pressable>
-          </Animated.View>
-
-          {/* PREVIOUS BUTTON */}
-
           <Pressable
-            onPress={() =>
-              goToSlide(
-                (slideIndex -
-                  1 +
-                  VEHICLE_SLIDES.length) %
-                  VEHICLE_SLIDES.length
-              )
-            }
-            hitSlop={8}
-            style={[
-              styles.arrowButton,
-              styles.arrowLeft,
-              isMobile && styles.arrowMobile,
+            onPress={() => setActiveTab('BUY CARS')}
+            style={({ pressed }) => [
+              styles.bannerImageCard,
+              isMobile && styles.bannerImageCardMobile,
+              extra.bannerCardFix,
+              { width: bannerWidth, height: bannerHeight },
+              pressed && styles.cardPressed,
             ]}
             accessibilityRole="button"
-            accessibilityLabel="Previous slide"
+            accessibilityLabel="CARVIO, India's smarter auto marketplace. Explore listings"
           >
-            <Text style={styles.arrowText}>‹</Text>
+            <Image
+              source={BANNER_IMAGE}
+              style={{ width: '100%', height: '100%' }}
+              resizeMode="contain"
+            />
           </Pressable>
-
-          {/* NEXT BUTTON */}
-
-          <Pressable
-            onPress={() =>
-              goToSlide(
-                (slideIndex + 1) %
-                  VEHICLE_SLIDES.length
-              )
-            }
-            hitSlop={8}
-            style={[
-              styles.arrowButton,
-              styles.arrowRight,
-              isMobile && styles.arrowMobile,
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel="Next slide"
-          >
-            <Text style={styles.arrowText}>›</Text>
-          </Pressable>
-
-          {/* SLIDER DOTS */}
 
           <View
             style={[
-              styles.slideIndicators,
-              isMobile &&
-                styles.slideIndicatorsMobile,
-              isMobile &&
-                isSmallMobile &&
-                styles.slideIndicatorsSmall,
+              extra.panel,
+              isStacked && extra.panelStacked,
+              isStacked && { width: bannerWidth },
             ]}
           >
-            {VEHICLE_SLIDES.map((slide, index) => (
+            <Text style={extra.greeting}>
+              {userName
+                ? `Welcome back, ${userName} 👋`
+                : 'Welcome to CARVIO 👋'}
+            </Text>
+
+            <Text
+              style={[
+                extra.panelTitle,
+                isMobile && extra.panelTitleMobile,
+              ]}
+            >
+              Find it. Chat.{' '}
+              <Text style={extra.panelTitleAccent}>
+                Drive it home.
+              </Text>
+            </Text>
+
+            <Text
+              style={[
+                extra.panelSub,
+                isMobile && extra.panelSubMobile,
+              ]}
+            >
+              Browse verified cars, bikes and commercial vehicles,
+              and chat directly with the seller.
+            </Text>
+
+            {/* TRUST */}
+
+            <View
+              style={[
+                extra.trustWrap,
+                isMobile && extra.trustWrapMobile,
+              ]}
+            >
+              {TRUST_POINTS.map((point) => (
+                <View
+                  key={point.text}
+                  style={[
+                    extra.trustPill,
+                    isMobile && extra.trustPillMobile,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      extra.trustPillIcon,
+                      isMobile && extra.trustPillIconMobile,
+                    ]}
+                  >
+                    {point.icon}
+                  </Text>
+
+                  <Text
+                    style={[
+                      extra.trustPillText,
+                      isMobile && extra.trustPillTextMobile,
+                    ]}
+                  >
+                    {point.text}
+                  </Text>
+                </View>
+              ))}
+            </View>
+
+            {/* BUTTONS */}
+
+            <View style={extra.ctaRow}>
               <Pressable
-                key={slide.label}
-                hitSlop={8}
-                onPress={() => goToSlide(index)}
-                style={[
-                  styles.slideIndicator,
-                  index === slideIndex &&
-                    styles.slideIndicatorActive,
+                onPress={() => setActiveTab('BUY CARS')}
+                style={({ pressed }) => [
+                  extra.ctaPrimary,
+                  isMobile && extra.ctaMobile,
+                  pressed && styles.cardPressed,
                 ]}
-              />
-            ))}
+                accessibilityRole="button"
+                accessibilityLabel="Explore listings"
+              >
+                <Text style={extra.ctaPrimaryText}>
+                  Explore Listings →
+                </Text>
+              </Pressable>
+            </View>
           </View>
         </View>
       </View>
@@ -504,6 +309,9 @@ export default function PremiumHero({
             style={[
               styles.categoryRow,
               isMobile && styles.categoryRowMobile,
+              // flex: 0 becomes "0 1 0%" on the web and squashes the row to
+              // zero height; an automatic size keeps the cards in the layout.
+              isMobile && rto.rowFix,
             ]}
           >
             {VEHICLE_CATEGORIES.map((category) => {
@@ -584,14 +392,17 @@ export default function PremiumHero({
                           styles.categoryTextWrap,
                           isMobile &&
                             styles.categoryTextWrapMobile,
+                          isMobile && rto.textWrapPhone,
                         ]}
                       >
                         <Text
-                          numberOfLines={1}
+                          numberOfLines={isMobile ? 2 : 1}
                           style={[
                             styles.categoryTitle,
                             isMobile &&
                               styles.categoryTitleMobile,
+                            isMobile && rto.titlePhone,
+                            isMobile && { fontSize: phoneTitleSize },
                           ]}
                         >
                           {category.title}
@@ -611,6 +422,56 @@ export default function PremiumHero({
                 </Pressable>
               );
             })}
+
+            {/* RTO CARD: fourth card in the row, same size as the others */}
+
+            <Pressable
+              onPress={openRTO}
+              style={({ pressed }) => [
+                styles.categoryCard,
+                isMobile && styles.categoryCardMobile,
+                rto.tile,
+                pressed && styles.cardPressed,
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel="RTO code finder. Plate code to city, or city to code"
+            >
+              <View style={rto.glow} />
+
+              <View style={[rto.plateWrap, isMobile && rto.plateWrapPhone]}>
+                <PlateChip text="TN 41" small={isMobile} tiny={width < 340} />
+              </View>
+
+              <View style={styles.categoryBadge}>
+                <Text style={styles.categoryBadgeText}>→</Text>
+              </View>
+
+              <View
+                style={[
+                  styles.categoryTextWrap,
+                  isMobile && styles.categoryTextWrapMobile,
+                  isMobile && rto.textWrapPhone,
+                ]}
+              >
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    styles.categoryTitle,
+                    isMobile && styles.categoryTitleMobile,
+                    isMobile && rto.titlePhone,
+                            isMobile && { fontSize: phoneTitleSize },
+                  ]}
+                >
+                  RTO
+                </Text>
+
+                {!isMobile ? (
+                  <Text numberOfLines={1} style={styles.categoryDesc}>
+                    Find any RTO code
+                  </Text>
+                ) : null}
+              </View>
+            </Pressable>
           </View>
         </View>
 
@@ -624,6 +485,8 @@ export default function PremiumHero({
           openChat={openChat}
           onOpenVehicle={onOpenVehicle}
         />
+
+       
 
         {/* SELL VEHICLE BANNER */}
 
@@ -677,3 +540,108 @@ export default function PremiumHero({
     </View>
   );
 }
+
+// RTO card styles. They are kept here so PremiumHero.styles.js stays as it is.
+const rto = StyleSheet.create({
+  tile: {
+    backgroundColor: '#12224F',
+    borderColor: 'rgba(255,255,255,0.08)',
+  },
+
+  glow: {
+    position: 'absolute',
+    top: -60,
+    right: -40,
+    width: 150,
+    height: 150,
+    borderRadius: 75,
+    backgroundColor: 'rgba(47,111,237,0.30)',
+  },
+
+  plateWrap: {
+    position: 'absolute',
+    top: 18,
+    left: 15,
+  },
+
+  plate: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    overflow: 'hidden',
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    backgroundColor: '#FFFFFF',
+  },
+
+  plateSmall: {
+    borderRadius: 6,
+    borderWidth: 1.5,
+  },
+
+  plateStrip: {
+    alignSelf: 'stretch',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+    backgroundColor: '#1F4FBF',
+  },
+
+  plateStripText: {
+    color: '#FFFFFF',
+    fontSize: 7,
+    fontWeight: '800',
+  },
+
+  plateText: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    fontSize: 15,
+    fontWeight: '800',
+    letterSpacing: 1,
+    color: '#111827',
+  },
+
+  plateStripTextTiny: {
+    fontSize: 5.5,
+  },
+
+  plateTextTiny: {
+    paddingHorizontal: 3,
+    fontSize: 9,
+    letterSpacing: 0.2,
+  },
+
+  plateTextSmall: {
+    paddingHorizontal: 4,
+    paddingVertical: 3,
+    fontSize: 10.5,
+    letterSpacing: 0.4,
+  },
+
+  // Phone: four cards in one row, so the text and the plate are smaller.
+  rowFix: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: 'auto',
+    gap: 6,
+  },
+
+  plateWrapPhone: {
+    top: 46,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+  },
+
+  textWrapPhone: {
+    paddingHorizontal: 6,
+    paddingBottom: 9,
+  },
+
+  titlePhone: {
+    fontSize: 10.5,
+    lineHeight: 12,
+    letterSpacing: 0,
+  },
+});

@@ -61,19 +61,20 @@ export default function Home({
         />
       </ScrollView>
 
-      <TouchableOpacity
-        style={[
-          styles.aiButton,
-          isMobile && styles.aiButtonMobile,
-        ]}
-        onPress={() => setActiveTab('AI CHAT')}
-        activeOpacity={0.85}
-        accessibilityRole="button"
-        accessibilityLabel="Open CARVIO AI chat"
-      >
-        <Text style={styles.aiIcon}>✨</Text>
-        <Text style={styles.aiText}>CARVIO AI</Text>
-      </TouchableOpacity>
+      {/* On phones the AI chat is a tab in the bottom bar (see Navbar), so
+          the floating button is only shown on larger screens. */}
+      {!isMobile ? (
+        <TouchableOpacity
+          style={styles.aiButton}
+          onPress={() => setActiveTab('AI CHAT')}
+          activeOpacity={0.85}
+          accessibilityRole="button"
+          accessibilityLabel="Open CARVIO AI chat"
+        >
+          <Text style={styles.aiIcon}>✨</Text>
+          <Text style={styles.aiText}>CARVIO AI</Text>
+        </TouchableOpacity>
+      ) : null}
     </View>
   );
 }
@@ -82,7 +83,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     minHeight: 0,
-    backgroundColor: '#F7F9FC',
+    backgroundColor: '#F6F7F9',
   },
 
   scrollView: {
@@ -114,13 +115,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.2,
     shadowRadius: 6,
     elevation: 6,
-  },
-
-  aiButtonMobile: {
-    right: 12,
-    bottom: 15,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
   },
 
   aiIcon: {

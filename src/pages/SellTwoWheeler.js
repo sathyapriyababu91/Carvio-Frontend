@@ -94,12 +94,11 @@ const TWO_WHEELER_BRANDS = {
 
 const BRAND_LIST = Object.keys(TWO_WHEELER_BRANDS);
 
-const FUEL_OPTIONS = ['Petrol', 'Electric', 'CNG'];
+const FUEL_OPTIONS = ['Petrol', 'Electric', ];
 
 const TOTAL_STEPS = 9;
 
-// FIX: react-native-web-ல் Alert.alert எதுவும் காட்டாது.
-// அதனால் web-ல் window.alert பயன்படுத்துகிறோம்.
+
 const showAlert = (title, message, buttons) => {
   if (Platform.OS === 'web') {
     window.alert(message ? `${title}\n\n${message}` : title);
@@ -128,7 +127,7 @@ function SectionHeader({ icon, title }) {
   );
 }
 
-// Car page-ல் உள்ளது போல் Fuel Type chips
+
 function ChipGroup({ options, value, onChange }) {
   return (
     <View style={styles.chipRow}>
@@ -157,7 +156,7 @@ function ChipGroup({ options, value, onChange }) {
   );
 }
 
-// Brand தேர்வுக்கான bottom sheet
+
 function OptionSheet({ visible, title, options, selected, onSelect, onClose }) {
   return (
     <Modal
@@ -501,8 +500,7 @@ const [manualPincode, setManualPincode] = useState('');
     );
   };
 
-  // FIX: முன்பு phone/browser-ல் உள்ள local uri அப்படியே server-க்கு போனது (buyers-ஆல் பார்க்க முடியாது).
-  // Car page போலவே இப்போது முதலில் upload செய்து URL அனுப்புகிறோம்.
+ 
   const uploadPhotoToCloudinary = async (photo) => {
     const formData = new FormData();
 
@@ -623,7 +621,7 @@ if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
       return;
     }
 
-    // FIX: பல முறை tap செய்தால் பல முறை post ஆகாமல் தடுக்கிறது
+
     setSubmitting(true);
 
     try {
@@ -662,7 +660,6 @@ if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
 
         fuelType: fuelType,
 
-        transmission: 'Manual',
 
         ownerType: '1st Owner',
 

@@ -114,20 +114,22 @@ const formatPayment = (payment, index) => {
       `${vehicleType || 'Vehicle'} ${
         payment.purpose === 'REACTIVATION'
           ? 'Listing Reactivation'
-          : 'Listing Fee'
+          : payment.purpose === 'BOOSTER_PACK'
+            ? 'Booster Pack'
+            : 'Listing Fee'
       }`,
     amount: payment.amount,
     status: getStatusInfo(payment.status),
     date: payment.paidAt || payment.createdAt || payment.date,
     paymentId:
-      payment.razorpayPaymentId ||
-      payment.razorpay_payment_id ||
+      payment.cfPaymentId ||
+      payment.cf_payment_id ||
       payment.paymentId ||
       '',
     orderId:
-      payment.razorpayOrderId ||
-      payment.razorpay_order_id ||
       payment.orderId ||
+      payment.order_id ||
+     
       '',
   };
 };

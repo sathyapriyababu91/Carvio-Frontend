@@ -43,7 +43,6 @@ const COMMERCIAL_BRANDS = {
     'Dost',
     'Bada Dost',
   ],
-
   Mahindra: [
     'Bolero Pik-Up',
     'Jeeto',
@@ -54,6 +53,16 @@ const COMMERCIAL_BRANDS = {
     'Pro',
   ],
 
+  EulerTrucks: [],
+  Kinetic : [],
+  Piaggio : [],
+  Scania : [],
+  Volvo : [],
+  TVS : [],
+  Eka : [],
+  IBOARDTrucks : [],
+  PopularPropel  : [],
+  MontraElectric : [],
   BharatBenz: [],
 
   Force: [

@@ -1,6 +1,7 @@
 {
   "plugins": [
     "expo-audio",
-    "expo-speech-recognition"
+    "expo-speech-recognition",
+    "expo-video"
   ]
 }

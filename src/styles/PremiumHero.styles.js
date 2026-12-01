@@ -2,12 +2,17 @@ import { StyleSheet, Platform } from 'react-native';
 
 const isWeb = Platform.OS === 'web';
 
+// Colour palette: mostly white / light grey and dark neutral text.
+// BLUE is only used as the accent (buttons, small highlights).
 const NAVY = '#12224F';
+const INK = '#111827';
+const CHARCOAL = '#1F2937';
 const BLUE = '#2F6FED';
 const SKY = '#6EA8FF';
 const WHITE = '#FFFFFF';
 const MUTED = '#5B6785';
-const LIGHT_BG = '#F3F6FC';
+const LIGHT_BG = '#F6F7F9';
+const SOFT_GREY = '#EEF1F5';
 
 const web = (styles) => (isWeb ? styles : {});
 
@@ -16,7 +21,7 @@ const cardShadow = (opacity = 0.08, radius = 14, y = 6) =>
     ? {}
     : {
         elevation: 4,
-        shadowColor: NAVY,
+        shadowColor: '#000000',
         shadowOffset: { width: 0, height: y },
         shadowOpacity: opacity,
         shadowRadius: radius,
@@ -53,10 +58,10 @@ export const styles = StyleSheet.create({
     borderRadius: 24,
     overflow: 'hidden',
     position: 'relative',
-    backgroundColor: '#DCE8FA',
-    ...cardShadow(0.14, 22, 10),
+    backgroundColor: SOFT_GREY,
+    ...cardShadow(0.1, 22, 10),
     ...web({
-      boxShadow: '0 18px 44px rgba(18,34,79,0.16)',
+      boxShadow: '0 14px 36px rgba(15,23,42,0.12)',
     }),
   },
 
@@ -67,13 +72,16 @@ export const styles = StyleSheet.create({
     height: 'auto',
     flexDirection: 'column',
     borderRadius: 20,
-    backgroundColor: NAVY,
+    backgroundColor: WHITE,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
   },
 
   bannerSmall: {
     height: 'auto',
   },
 
+  // Bright white pill so the text is clearly readable on the photo.
   mobileBadge: {
     position: 'absolute',
     top: 12,
@@ -84,14 +92,18 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 11,
     paddingVertical: 7,
     borderRadius: 20,
-    backgroundColor: 'rgba(9,21,47,0.62)',
+    backgroundColor: 'rgba(255,255,255,0.96)',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.22)',
+    borderColor: 'rgba(17,24,39,0.06)',
     zIndex: 4,
+    ...cardShadow(0.12, 6, 2),
+    ...web({
+      boxShadow: '0 4px 14px rgba(0,0,0,0.18)',
+    }),
   },
 
   mobileBadgeText: {
-    color: WHITE,
+    color: INK,
     fontSize: 9,
     fontWeight: '900',
     letterSpacing: 0.8,
@@ -100,7 +112,7 @@ export const styles = StyleSheet.create({
 
   imageFill: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: '#DCE8FA',
+    backgroundColor: SOFT_GREY,
   },
 
   // Phone picture box: normal layout (not absolute) with a fixed shape
@@ -111,13 +123,21 @@ export const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    width: '100%',
-    height: 190,
+    width: 'auto',
+    height: 'auto',
+    alignSelf: 'stretch',
+    marginHorizontal: 8,
+    marginTop: 8,
+    marginBottom: 0,
+    borderRadius: 16,
+    aspectRatio: 1.68,
     overflow: 'hidden',
+    backgroundColor: '#F1F3F6',
   },
 
   imageFillSmall: {
-    height: 170,
+    height: 'auto',
+    aspectRatio: 1.68,
   },
 
   imageMobile: {
@@ -125,27 +145,32 @@ export const styles = StyleSheet.create({
     height: 175,
     position: 'relative',
     overflow: 'hidden',
-    backgroundColor: '#DCE8FA',
+    backgroundColor: SOFT_GREY,
   },
 
   imageSmall: {
     height: 150,
   },
 
+  // Slightly more contrast and colour on the web so the vehicle looks
+  // sharper and not washed out.
   heroImage: {
     width: '100%',
     height: '100%',
+    ...web({
+      filter: 'contrast(1.08) saturate(1.12)',
+    }),
   },
 
   imageFallback: {
     ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#DCE8FA',
+    backgroundColor: SOFT_GREY,
   },
 
   imageFallbackText: {
-    color: NAVY,
+    color: INK,
     fontSize: 13,
     fontWeight: '900',
     letterSpacing: 5,
@@ -157,14 +182,15 @@ export const styles = StyleSheet.create({
     pointerEvents: 'none',
     ...web({
       backgroundImage:
-        'linear-gradient(90deg, rgba(243,248,255,0.97) 0%, rgba(243,248,255,0.88) 32%, rgba(243,248,255,0.25) 56%, rgba(243,248,255,0) 72%)',
+        'linear-gradient(90deg, rgba(255,255,255,0.97) 0%, rgba(255,255,255,0.88) 32%, rgba(255,255,255,0.25) 56%, rgba(255,255,255,0) 72%)',
     }),
   },
 
+  // Phone: almost no overlay, so the truck photo stays bright and clear.
   imageFadeMobile: {
     ...web({
       backgroundImage:
-        'linear-gradient(180deg, rgba(9,21,47,0.18) 0%, rgba(9,21,47,0) 26%)',
+        'linear-gradient(180deg, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0) 22%)',
     }),
   },
 
@@ -177,14 +203,14 @@ export const styles = StyleSheet.create({
     paddingVertical: 38,
   },
 
-  // Phone: solid navy text panel under the picture.
+  // Phone: clean white text panel under the picture.
   contentMobile: {
     position: 'relative',
     width: '100%',
     paddingHorizontal: 16,
     paddingTop: 14,
     paddingBottom: 16,
-    backgroundColor: NAVY,
+    backgroundColor: WHITE,
   },
 
   contentSmall: {
@@ -200,9 +226,12 @@ export const styles = StyleSheet.create({
     paddingVertical: 8,
     marginBottom: 16,
     borderRadius: 24,
-    backgroundColor: '#E4EDFF',
+    backgroundColor: WHITE,
     borderWidth: 1,
-    borderColor: '#D3E1FB',
+    borderColor: '#E5E7EB',
+    ...web({
+      boxShadow: '0 4px 12px rgba(15,23,42,0.08)',
+    }),
   },
 
   badgeDot: {
@@ -215,7 +244,7 @@ export const styles = StyleSheet.create({
   },
 
   topBadgeText: {
-    color: NAVY,
+    color: INK,
     fontSize: 10,
     fontWeight: '900',
     letterSpacing: 0.8,
@@ -223,7 +252,7 @@ export const styles = StyleSheet.create({
   },
 
   heroTitle: {
-    color: NAVY,
+    color: INK,
     fontSize: 50,
     lineHeight: 54,
     fontWeight: '900',
@@ -233,22 +262,19 @@ export const styles = StyleSheet.create({
   },
 
   heroTitleMobile: {
-    color: WHITE,
-    fontSize: 27,
-    lineHeight: 32,
+    color: INK,
+    fontSize: 25,
+    lineHeight: 30,
     letterSpacing: -0.7,
     marginBottom: 4,
-    textShadowColor: 'rgba(0,0,0,0.45)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 4,
   },
 
   heroTitleAccentMobile: {
-    color: SKY,
+    color: BLUE,
   },
 
   welcomeTextMobile: {
-    color: SKY,
+    color: BLUE,
     fontSize: 12,
     marginBottom: 4,
   },
@@ -259,17 +285,21 @@ export const styles = StyleSheet.create({
   },
 
   heroSubtitleMobile: {
-    textShadowColor: 'rgba(0,0,0,0.45)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 4,
-    color: '#EEF3FF',
+    color: '#4B5563',
     fontSize: 13,
     lineHeight: 19,
   },
 
   topBadgeMobile: {
     marginBottom: 10,
+    paddingHorizontal: 11,
     paddingVertical: 6,
+    backgroundColor: '#F3F4F6',
+  },
+
+  topBadgeTextMobile: {
+    fontSize: 9,
+    letterSpacing: 0.5,
   },
 
   trustRowMobile: {
@@ -278,10 +308,11 @@ export const styles = StyleSheet.create({
   },
 
   exploreButtonMobile: {
-    alignSelf: 'flex-start',
-    marginTop: 12,
-    minHeight: 44,
+    alignSelf: 'stretch',
+    marginTop: 14,
+    minHeight: 46,
     paddingHorizontal: 22,
+    borderRadius: 14,
     backgroundColor: BLUE,
   },
 
@@ -297,7 +328,7 @@ export const styles = StyleSheet.create({
   },
 
   heroSubtitle: {
-    color: '#34415F',
+    color: '#4B5563',
     fontSize: 15,
     lineHeight: 23,
     maxWidth: 430,
@@ -320,7 +351,7 @@ export const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: NAVY,
+    backgroundColor: BLUE,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 8,
@@ -333,7 +364,7 @@ export const styles = StyleSheet.create({
   },
 
   trustText: {
-    color: NAVY,
+    color: INK,
     fontSize: 12,
     fontWeight: '800',
   },
@@ -344,12 +375,12 @@ export const styles = StyleSheet.create({
     marginTop: 20,
     paddingHorizontal: 26,
     borderRadius: 26,
-    backgroundColor: NAVY,
+    backgroundColor: BLUE,
     alignItems: 'center',
     justifyContent: 'center',
     ...web({
       cursor: 'pointer',
-      boxShadow: '0 10px 22px rgba(18,34,79,0.30)',
+      boxShadow: '0 10px 22px rgba(47,111,237,0.28)',
     }),
   },
 
@@ -367,7 +398,7 @@ export const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: 'rgba(18,34,79,0.55)',
+    backgroundColor: 'rgba(17,24,39,0.45)',
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 5,
@@ -410,21 +441,21 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 20,
-    backgroundColor: 'rgba(18,34,79,0.45)',
+    backgroundColor: 'rgba(17,24,39,0.38)',
     zIndex: 5,
   },
 
   slideIndicatorsMobile: {
     bottom: 'auto',
-    top: 12,
-    right: 12,
+    top: 18,
+    right: 18,
     alignSelf: 'flex-end',
     paddingHorizontal: 10,
     paddingVertical: 7,
   },
 
   slideIndicatorsSmall: {
-    top: 12,
+    top: 18,
   },
 
   slideIndicator: {
@@ -443,7 +474,50 @@ export const styles = StyleSheet.create({
     opacity: 0.88,
     transform: [{ scale: 0.98 }],
   },
+  /* ---------- SINGLE BANNER PICTURE ---------- */
+  bannerGreeting: {
+    width: '100%',
+    maxWidth: 720,
+    alignSelf: 'center',
+    marginBottom: 10,
+  },
 
+  bannerImageCard: {
+    width: '100%',
+    maxWidth: 720,
+    alignSelf: 'center',
+    borderRadius: 24,
+    overflow: 'hidden',
+    backgroundColor: WHITE,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    ...cardShadow(0.1, 22, 10),
+    ...web({
+      boxShadow: '0 14px 36px rgba(15,23,42,0.12)',
+      cursor: 'pointer',
+    }),
+  },
+
+  bannerImageCardMobile: {
+    maxWidth: '100%',
+    borderRadius: 20,
+  },
+
+  // Same shape as baner.jpeg (1200 x 896), so nothing is cropped.
+  bannerPhoto: {
+    width: '100%',
+    aspectRatio: 1200 / 896,
+  },
+
+  bannerActions: {
+    width: '100%',
+    maxWidth: 720,
+    alignSelf: 'center',
+  },
+
+  exploreButtonCenter: {
+    alignSelf: 'center',
+  },
   /* ---------- CATEGORIES ---------- */
   categorySection: {
     width: '100%',
@@ -493,7 +567,7 @@ export const styles = StyleSheet.create({
   },
 
   sectionTitle: {
-    color: NAVY,
+    color: INK,
     fontSize: 24,
     lineHeight: 28,
     fontWeight: '900',
@@ -534,22 +608,23 @@ export const styles = StyleSheet.create({
   // Photo tile: a real picture fills the whole card, the name sits at the
   // bottom on a dark layer.
   categoryCard: {
-  flex: 1,
-  minWidth: 0,
-  height: 126,
-  justifyContent: 'flex-end',
-  borderRadius: 14,
-  overflow: 'hidden',
-  backgroundColor: NAVY,
-  borderWidth: 1,
-  borderColor: 'rgba(18,34,79,0.12)',
-  ...cardShadow(0.08, 10, 4),
-  ...web({
-    boxShadow: '0 6px 18px rgba(18,34,79,0.10)',
-    cursor: 'pointer',
-    transition: 'transform .2s ease',
-  }),
-},
+    flex: 1,
+    minWidth: 0,
+    height: 126,
+    justifyContent: 'flex-end',
+    borderRadius: 14,
+    overflow: 'hidden',
+    backgroundColor: CHARCOAL,
+    borderWidth: 1,
+    borderColor: 'rgba(17,24,39,0.10)',
+    ...cardShadow(0.08, 10, 4),
+    ...web({
+      boxShadow: '0 6px 18px rgba(15,23,42,0.10)',
+      cursor: 'pointer',
+      transition: 'transform .2s ease',
+    }),
+  },
+
   categoryCardMobile: {
     height: 120,
     borderRadius: 12,
@@ -578,23 +653,23 @@ export const styles = StyleSheet.create({
   // Shown when the picture link does not load.
   categoryImageFallback: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: '#1A2F66',
+    backgroundColor: '#374151',
     ...web({
       backgroundImage:
-        'linear-gradient(135deg, #0D1A3A 0%, #19366F 60%, #2856A5 100%)',
+        'linear-gradient(135deg, #1F2937 0%, #374151 60%, #4B5563 100%)',
     }),
   },
 
   categoryShade: {
-  ...StyleSheet.absoluteFillObject,
-  pointerEvents: 'none',
-  backgroundColor: 'rgba(9,21,47,0.18)',
-  ...web({
-    backgroundColor: 'transparent',
-    backgroundImage:
-      'linear-gradient(180deg, rgba(9,21,47,0.02) 20%, rgba(9,21,47,0.72) 100%)',
-  }),
-},
+    ...StyleSheet.absoluteFillObject,
+    pointerEvents: 'none',
+    backgroundColor: 'rgba(0,0,0,0.14)',
+    ...web({
+      backgroundColor: 'transparent',
+      backgroundImage:
+        'linear-gradient(180deg, rgba(0,0,0,0.02) 30%, rgba(0,0,0,0.62) 100%)',
+    }),
+  },
 
   // Round badge at the top right: an arrow, or a tick when selected.
   categoryBadge: {
@@ -648,7 +723,7 @@ export const styles = StyleSheet.create({
   },
 
   categoryDesc: {
-    color: '#D7E3FF',
+    color: '#E5E7EB',
     fontSize: 12,
     fontWeight: '600',
     marginTop: 3,
@@ -665,7 +740,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 30,
     paddingVertical: 28,
     borderRadius: 24,
-    backgroundColor: NAVY,
+    backgroundColor: INK,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -674,8 +749,8 @@ export const styles = StyleSheet.create({
     overflow: 'hidden',
     ...web({
       backgroundImage:
-        'linear-gradient(110deg, #0D1A3A 0%, #19366F 58%, #2856A5 100%)',
-      boxShadow: '0 12px 30px rgba(18,34,79,0.14)',
+        'linear-gradient(110deg, #111827 0%, #1F2937 62%, #2B3648 100%)',
+      boxShadow: '0 12px 30px rgba(15,23,42,0.14)',
     }),
   },
 
@@ -693,7 +768,7 @@ export const styles = StyleSheet.create({
     width: 220,
     height: 220,
     borderRadius: 110,
-    backgroundColor: 'rgba(110,168,255,0.18)',
+    backgroundColor: 'rgba(110,168,255,0.10)',
     pointerEvents: 'none',
   },
 
@@ -721,7 +796,7 @@ export const styles = StyleSheet.create({
   },
 
   sellBannerSubtitle: {
-    color: '#D2DDF3',
+    color: '#D1D5DB',
     fontSize: 13,
     lineHeight: 20,
   },
@@ -741,7 +816,7 @@ export const styles = StyleSheet.create({
   },
 
   sellFeatureText: {
-    color: '#E4EDFF',
+    color: '#F3F4F6',
     fontSize: 11,
     fontWeight: '800',
   },

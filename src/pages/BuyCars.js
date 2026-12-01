@@ -19,6 +19,7 @@ import { styles } from '../styles/BuyCars.styles';
 import { getToken } from '../utils/authStorage';
 import { API_URL } from '../utils/config';
 import CarDetails from './CarDetails';
+import FilterSidebar from './FilterSidebar';
 
 const API = API_URL;
 
@@ -147,8 +148,41 @@ const sortOptions = [
   { value: 'default', label: 'Default' },
   { value: 'priceLow', label: 'Price: Low to High' },
   { value: 'priceHigh', label: 'Price: High to Low' },
-  { value: 'yearNew', label: 'Year: Newest First' },
-  { value: 'kmsLow', label: 'Kms: Low to High' },
+  { value: 'yearNew', label: 'Model Year: Newest' },
+  { value: 'kmsLow', label: 'Kms Driven: Lowest' },
+];
+
+// Empty values for the new range filters (web sidebar).
+const emptyRange = {
+  priceMin: '',
+  priceMax: '',
+  yearMin: '',
+  yearMax: '',
+  kmsMin: '',
+  kmsMax: '',
+};
+
+const emptyPicks = {
+  colors: [],
+  seats: [],
+  features: [],
+  cities: [],
+};
+
+// Brands counted as "Luxury" (normalised: lower case, no punctuation).
+const LUXURY_BRANDS_NORMALIZED = [
+  'bmw',
+  'mercedes benz',
+  'audi',
+  'bentley',
+  'ferrari',
+  'jaguar',
+  'lamborghini',
+  'land rover',
+  'lexus',
+  'maserati',
+  'porsche',
+  'volvo',
 ];
 
 const formatNumber = (value) => {
@@ -678,6 +712,12 @@ export default function BuyCars({
   const [selectedFuel, setSelectedFuel] = useState('');
   const [selectedTransmission, setSelectedTransmission] = useState('');
 
+  // New filters used by the web sidebar.
+  const [range, setRange] = useState(emptyRange);
+  const [selectedBodyTypes, setSelectedBodyTypes] = useState([]);
+  const [selectedOwners, setSelectedOwners] = useState([]);
+  const [picks, setPicks] = useState(emptyPicks);
+
   const [sortBy, setSortBy] = useState('default');
   const [sortOpen, setSortOpen] = useState(false);
 
@@ -791,6 +831,9 @@ export default function BuyCars({
             : [],
           condition: car.condition || 'Used Vehicle',
           ownerType: car.ownerType || '1st Owner',
+          color: car.color || '',
+          seats: Number(car.seats) || 0,
+          features: Array.isArray(car.features) ? car.features : [],
           description: car.description || '',
           expiresAt: car.expiresAt,
           createdAt: car.createdAt,
@@ -917,6 +960,10 @@ export default function BuyCars({
     setSelectedBrands([]);
     setSelectedFuel('');
     setSelectedTransmission('');
+    setRange(emptyRange);
+    setSelectedBodyTypes([]);
+    setSelectedOwners([]);
+    setPicks(emptyPicks);
     setSortBy('default');
     setSortOpen(false);
 
@@ -1026,9 +1073,40 @@ export default function BuyCars({
     );
   };
 
+  const toggleBodyType = (item) => {
+    setSelectedBodyTypes((previous) =>
+      previous.includes(item)
+        ? previous.filter((value) => value !== item)
+        : [...previous, item]
+    );
+  };
+
+  const toggleOwner = (item) => {
+    setSelectedOwners((previous) =>
+      previous.includes(item)
+        ? previous.filter((value) => value !== item)
+        : [...previous, item]
+    );
+  };
+
+  // Colour / seats / features / city (web sidebar).
+  const togglePick = (group, item) => {
+    setPicks((previous) => ({
+      ...previous,
+      [group]: previous[group].includes(item)
+        ? previous[group].filter((value) => value !== item)
+        : [...previous[group], item],
+    }));
+  };
+
   const currentPriceOptions = vehicleType
     ? priceOptions[vehicleType] || []
     : [];
+
+  // Two-wheelers use Petrol or Electric only.
+  const currentFuelOptions = vehicleType === 'Two Wheeler'
+    ? ['Petrol', 'Electric']
+    : fuelOptions;
 
   const currentBrandOptions = vehicleType
     ? categoryBrandOptions[vehicleType] || []
@@ -1197,6 +1275,101 @@ export default function BuyCars({
         }
       }
 
+      // ---- Web sidebar filters ----
+
+      // Budget (min / max boxes)
+      if (range.priceMin !== '' && vehicle.price < Number(range.priceMin)) {
+        return false;
+      }
+
+      if (range.priceMax !== '' && vehicle.price > Number(range.priceMax)) {
+        return false;
+      }
+
+      // Model year
+      const vehicleYear = Number(vehicle.year) || 0;
+
+      if (range.yearMin !== '' && vehicleYear < Number(range.yearMin)) {
+        return false;
+      }
+
+      if (range.yearMax !== '' && vehicleYear > Number(range.yearMax)) {
+        return false;
+      }
+
+      // Kms driven
+      if (range.kmsMin !== '' && vehicle.kmsDriven < Number(range.kmsMin)) {
+        return false;
+      }
+
+      if (range.kmsMax !== '' && vehicle.kmsDriven > Number(range.kmsMax)) {
+        return false;
+      }
+
+      // Body type (Luxury also matches the luxury brands)
+      if (selectedBodyTypes.length > 0) {
+        const vehicleBodyType = normalizeText(vehicle.bodyType);
+
+        const bodyTypeMatches = selectedBodyTypes.some((selected) => {
+          const wanted = normalizeText(selected);
+
+          if (wanted === 'luxury') {
+            return (
+              vehicleBodyType === 'luxury' ||
+              LUXURY_BRANDS_NORMALIZED.includes(
+                normalizeText(vehicle.brand)
+              )
+            );
+          }
+
+          return vehicleBodyType === wanted;
+        });
+
+        if (!bodyTypeMatches) {
+          return false;
+        }
+      }
+
+      // Owner
+      if (
+        selectedOwners.length > 0 &&
+        !selectedOwners.includes(vehicle.ownerType)
+      ) {
+        return false;
+      }
+
+      // Colour
+      if (
+        picks.colors.length > 0 &&
+        !picks.colors.some(
+          (color) => normalizeText(color) === normalizeText(vehicle.color)
+        )
+      ) {
+        return false;
+      }
+
+      // Seats
+      if (picks.seats.length > 0 && !picks.seats.includes(vehicle.seats)) {
+        return false;
+      }
+
+      // Features: the car must have ALL the ticked features
+      if (
+        picks.features.length > 0 &&
+        !picks.features.every((feature) =>
+          vehicle.features.some(
+            (item) => normalizeText(item) === normalizeText(feature)
+          )
+        )
+      ) {
+        return false;
+      }
+
+      // City
+      if (picks.cities.length > 0 && !picks.cities.includes(vehicle.locationText)) {
+        return false;
+      }
+
       return true;
     })
     .sort((a, b) => {
@@ -1265,8 +1438,8 @@ export default function BuyCars({
     sortOptions.find((option) => option.value === sortBy)?.label ||
     'Default';
 
-  // Number shown on the "All Filters" header, so the person can see that
-  // some filters are on even when the panel is closed.
+  // Number shown on the "All Filters" header (phone), so the person can see
+  // that some filters are on even when the panel is closed.
   const activeFilterCount =
     selectedBrands.length +
     (selectedPrice ? 1 : 0) +
@@ -1294,6 +1467,10 @@ export default function BuyCars({
           setSelectedBrands([]);
           setSelectedFuel('');
           setSelectedTransmission('');
+          setRange(emptyRange);
+          setSelectedBodyTypes([]);
+          setSelectedOwners([]);
+    setPicks(emptyPicks);
         }}
       >
         <Text>{item.icon}</Text>
@@ -1325,7 +1502,7 @@ export default function BuyCars({
         </Text>
       </TouchableOpacity>
 
-      {fuelOptions.map((fuel) => {
+      {currentFuelOptions.map((fuel) => {
         const active = selectedFuel === fuel;
 
         return (
@@ -1503,142 +1680,161 @@ export default function BuyCars({
           },
         ]}
       >
-        <View
-          style={[
-            styles.filterPanel,
-            isMobile && { width: '100%' },
-          ]}
-        >
-          <View style={styles.filterHeaderDark}>
-            <TouchableOpacity
-              style={{ flex: 1 }}
-              activeOpacity={isMobile ? 0.85 : 1}
-              onPress={() =>
-                isMobile &&
-                setFiltersOpen((previous) => !previous)
-              }
-            >
-              <View style={styles.filterTitleRow}>
-                <Text style={styles.filterTitleDark}>
-                  ⚙️ All Filters
-                  {isMobile ? (filtersOpen ? '  ︿' : '  ﹀') : ''}
-                </Text>
+        {isMobile ? (
+          // Phone: the existing collapsible filter panel (unchanged).
+          <View style={[styles.filterPanel, { width: '100%' }]}>
+            <View style={styles.filterHeaderDark}>
+              <TouchableOpacity
+                style={{ flex: 1 }}
+                activeOpacity={0.85}
+                onPress={() => setFiltersOpen((previous) => !previous)}
+              >
+                <View style={styles.filterTitleRow}>
+                  <Text style={styles.filterTitleDark}>
+                    ⚙️ All Filters{filtersOpen ? '  ︿' : '  ﹀'}
+                  </Text>
 
-                {activeFilterCount > 0 ? (
-                  <View style={styles.filterBadge}>
-                    <Text style={styles.filterBadgeText}>
-                      {activeFilterCount}
+                  {activeFilterCount > 0 ? (
+                    <View style={styles.filterBadge}>
+                      <Text style={styles.filterBadgeText}>
+                        {activeFilterCount}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={clearFilters}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              >
+                <Text style={styles.clearAllDark}>Clear All</Text>
+              </TouchableOpacity>
+            </View>
+
+            {filtersOpen ? (
+              <View>
+                {vehicleType ? (
+                  <Accordion
+                    title="Price Range"
+                    open={openSections.price}
+                    onToggle={() => toggleSection('price')}
+                  >
+                    {currentPriceOptions.map((option) => (
+                      <CheckRow
+                        key={option.label}
+                        label={option.label}
+                        active={selectedPrice === option.label}
+                        onPress={() =>
+                          setSelectedPrice(
+                            selectedPrice === option.label
+                              ? ''
+                              : option.label
+                          )
+                        }
+                      />
+                    ))}
+                  </Accordion>
+                ) : (
+                  <View style={styles.filterHint}>
+                    <Text style={styles.filterHintIcon}>💡</Text>
+
+                    <Text style={styles.filterHintText}>
+                      Select a vehicle type to see price ranges.
                     </Text>
                   </View>
-                ) : null}
-              </View>
-            </TouchableOpacity>
+                )}
 
-            <TouchableOpacity
-              onPress={clearFilters}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            >
-              <Text style={styles.clearAllDark}>Clear All</Text>
-            </TouchableOpacity>
-          </View>
-
-          {!isMobile || filtersOpen ? (
-            <View>
-              {vehicleType ? (
                 <Accordion
-                  title="Price Range"
-                  open={openSections.price}
-                  onToggle={() => toggleSection('price')}
+                  title="Brand"
+                  open={openSections.brand}
+                  onToggle={() => toggleSection('brand')}
                 >
-                  {currentPriceOptions.map((option) => (
+                  {currentBrandOptions.map((brand) => (
                     <CheckRow
-                      key={option.label}
-                      label={option.label}
-                      active={selectedPrice === option.label}
+                      key={brand}
+                      label={brand}
+                      active={selectedBrands.includes(brand)}
+                      onPress={() => toggleBrand(brand)}
+                    />
+                  ))}
+
+                  <TouchableOpacity
+                    style={styles.clearSmallButton}
+                    onPress={() => setSelectedBrands([])}
+                  >
+                    <Text style={styles.clearSmallText}>Clear</Text>
+                  </TouchableOpacity>
+                </Accordion>
+
+                <Accordion
+                  title="Fuel Type"
+                  open={openSections.fuel}
+                  onToggle={() => toggleSection('fuel')}
+                >
+                  {currentFuelOptions.map((fuel) => (
+                    <CheckRow
+                      key={fuel}
+                      label={fuel}
+                      active={selectedFuel === fuel}
                       onPress={() =>
-                        setSelectedPrice(
-                          selectedPrice === option.label
-                            ? ''
-                            : option.label
+                        setSelectedFuel(
+                          selectedFuel === fuel ? '' : fuel
                         )
                       }
                     />
                   ))}
                 </Accordion>
-              ) : (
-                <View style={styles.filterHint}>
-                  <Text style={styles.filterHintIcon}>💡</Text>
 
-                  <Text style={styles.filterHintText}>
-                    Select a vehicle type to see price ranges.
-                  </Text>
-                </View>
-              )}
-
-              <Accordion
-                title="Brand"
-                open={openSections.brand}
-                onToggle={() => toggleSection('brand')}
-              >
-                {currentBrandOptions.map((brand) => (
-                  <CheckRow
-                    key={brand}
-                    label={brand}
-                    active={selectedBrands.includes(brand)}
-                    onPress={() => toggleBrand(brand)}
-                  />
-                ))}
-
-                <TouchableOpacity
-                  style={styles.clearSmallButton}
-                  onPress={() => setSelectedBrands([])}
-                >
-                  <Text style={styles.clearSmallText}>Clear</Text>
-                </TouchableOpacity>
-              </Accordion>
-
-              <Accordion
-                title="Fuel Type"
-                open={openSections.fuel}
-                onToggle={() => toggleSection('fuel')}
-              >
-                {fuelOptions.map((fuel) => (
-                  <CheckRow
-                    key={fuel}
-                    label={fuel}
-                    active={selectedFuel === fuel}
-                    onPress={() =>
-                      setSelectedFuel(
-                        selectedFuel === fuel ? '' : fuel
-                      )
-                    }
-                  />
-                ))}
-              </Accordion>
-
-              <Accordion
-                title="Transmission"
-                open={openSections.transmission}
-                onToggle={() => toggleSection('transmission')}
-              >
-                {transmissionOptions.map((transmission) => (
-                  <CheckRow
-                    key={transmission}
-                    label={transmission}
-                    active={selectedTransmission === transmission}
-                    onPress={() =>
-                      setSelectedTransmission(
-                        selectedTransmission === transmission
-                          ? ''
-                          : transmission
-                      )
-                    }
-                  />
-                ))}
-              </Accordion>
-            </View>
-          ) : null}
-        </View>
+                {vehicleType !== 'Two Wheeler' ? (
+                  <Accordion
+                    title="Transmission"
+                    open={openSections.transmission}
+                    onToggle={() => toggleSection('transmission')}
+                  >
+                    {transmissionOptions.map((transmission) => (
+                      <CheckRow
+                        key={transmission}
+                        label={transmission}
+                        active={selectedTransmission === transmission}
+                        onPress={() =>
+                          setSelectedTransmission(
+                            selectedTransmission === transmission
+                              ? ''
+                              : transmission
+                          )
+                        }
+                      />
+                    ))}
+                  </Accordion>
+                ) : null}
+              </View>
+            ) : null}
+          </View>
+        ) : (
+          // Web / tablet / laptop: the new Cars24-style sidebar.
+          <FilterSidebar
+            vehicleType={vehicleType}
+            vehicles={vehicles}
+            brandOptions={currentBrandOptions}
+            fuelOptions={currentFuelOptions}
+            range={range}
+            setRange={setRange}
+            selectedBrands={selectedBrands}
+            toggleBrand={toggleBrand}
+            selectedFuel={selectedFuel}
+            setSelectedFuel={setSelectedFuel}
+            selectedTransmission={selectedTransmission}
+            setSelectedTransmission={setSelectedTransmission}
+            selectedBodyTypes={selectedBodyTypes}
+            toggleBodyType={toggleBodyType}
+            selectedOwners={selectedOwners}
+            toggleOwner={toggleOwner}
+            picks={picks}
+            togglePick={togglePick}
+            onClear={clearFilters}
+          />
+        )}
 
         <View
           style={[

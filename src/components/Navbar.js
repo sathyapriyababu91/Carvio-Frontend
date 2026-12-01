@@ -28,11 +28,11 @@ const NAV_ITEMS = [
   { label: 'HELP & SUPPORT', icon: '❔' },
 ];
 
-// Phone bottom tab bar (OLX style): Home, Chat, Sell, My Ads, Account.
+// Phone bottom tab bar (OLX style): Home, AI, Sell, My Ads, Account.
 // "label" is the activeTab value used by the parent screen.
 const BOTTOM_TABS = [
   { label: 'HOME', title: 'Home', icon: '⌂' },
-  
+  { label: 'AI CHAT', title: 'AI', icon: '✨' },
   { label: 'SELL CARS', title: 'Sell', icon: '＋', center: true },
   { label: 'MY LISTINGS', title: 'My Ads', icon: '▤' },
   { label: 'MY ACCOUNT', title: 'Account', icon: '👤' },
@@ -728,7 +728,7 @@ export default function Navbar({
                 />
               </View>
 
-              <View>
+              <View style={isMobile && styles.mobileBrandTextHidden}>
                 <Text
                   style={[
                     styles.logo,
@@ -764,6 +764,19 @@ export default function Navbar({
               </View>
             )}
           </View>
+
+          {isMobile && (
+            <View style={styles.mobileBrandCenter} pointerEvents="box-none">
+              <TouchableOpacity
+                onPress={handleBrandPress}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel="CARVIO home"
+              >
+                <Text style={styles.mobileCenterName}>CARVIO</Text>
+              </TouchableOpacity>
+            </View>
+          )}
 
           {isWide && !isAuthPage && (
             <View style={styles.navCenter}>
@@ -982,7 +995,7 @@ export default function Navbar({
         )}
       </Animated.View>
 
-      {/* OLX-style bottom tabs: Home, Chat, Sell, My Ads, Account. */}
+      {/* OLX-style bottom tabs: Home, AI, Sell, My Ads, Account. */}
       {isMobile && !isAuthPage && (
         <View style={styles.bottomBar}>
           {BOTTOM_TABS.map(renderBottomTab)}

@@ -16,8 +16,6 @@ import { styles } from '../styles/HomeListings.styles';
 import { getToken } from '../utils/authStorage';
 import { API_URL } from '../utils/config';
 
-const HOME_LIMIT = 8;
-
 const notify = (title, message) => {
   if (Platform.OS === 'web') {
     window.alert(`${title}\n${message}`);
@@ -208,14 +206,27 @@ export default function HomeListings({
   const { width } = useWindowDimensions();
 
   const isMobile = width < 768;
-  const isWideScreen = width >= 1500;
 
-  // Phone: two cards per row (OLX style).
+  // Phone: 2 cards per row (OLX style). Laptop: 2, 3 or 4 cards per row,
+  // so the cards do not become very wide on a big screen.
+  const columns = isMobile
+    ? 2
+    : width >= 1500
+      ? 4
+      : width >= 1000
+        ? 3
+        : 2;
+
   const cardWidth = isMobile
     ? '48%'
-    : isWideScreen
-      ? '31%'
-      : '48%';
+    : columns === 4
+      ? '23.5%'
+      : columns === 3
+        ? '31.5%'
+        : '48.5%';
+
+  // Always fill complete rows on the home page.
+  const homeLimit = columns === 2 ? 8 : columns * 2;
 
   const [vehicles, setVehicles] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -359,7 +370,7 @@ export default function HomeListings({
       );
     });
 
-  const shownVehicles = visibleVehicles.slice(0, HOME_LIMIT);
+  const shownVehicles = visibleVehicles.slice(0, homeLimit);
 
   const openVehicle = (vehicle) => {
     if (typeof onOpenVehicle === 'function') {
@@ -544,8 +555,14 @@ export default function HomeListings({
                 key={vehicle.id}
                 style={[styles.card, isMobile && styles.cardMobile, { width: cardWidth }]}
               >
-                {/* Image section - no nested Pressable */}
+                {/* Image section: the picture opens the vehicle, heart and badges sit on top of it */}
                 <View style={[styles.imageWrap, isMobile && styles.imageWrapMobile]}>
+                  <Pressable
+                    onPress={() => openVehicle(vehicle)}
+                    style={styles.imagePress}
+                    accessibilityRole="button"
+                    accessibilityLabel={`View details of ${vehicle.title}`}
+                  >
                   {image ? (
                     <Image
                       source={{ uri: image }}
@@ -568,6 +585,7 @@ export default function HomeListings({
                       </Text>
                     </View>
                   )}
+                  </Pressable>
 
                   {featured ? (
                     <View style={[styles.featuredBadge, isMobile && styles.featuredBadgeMobile]}>
@@ -697,6 +715,7 @@ export default function HomeListings({
                     ]}
                     onPress={() => handleChat(vehicle)}
                     accessibilityRole="button"
+                    accessibilityLabel={`Chat with seller about ${vehicle.title}`}
                   >
                     <Text
                       style={[
@@ -708,6 +727,7 @@ export default function HomeListings({
                     </Text>
                   </Pressable>
 
+                  {vehicle.phone ? (
                   <Pressable
                     style={({ pressed }) => [
                       styles.callButton,
@@ -716,6 +736,7 @@ export default function HomeListings({
                     ]}
                     onPress={() => handleCall(vehicle)}
                     accessibilityRole="button"
+                    accessibilityLabel={`Call seller about ${vehicle.title}`}
                   >
                     <Text
                       style={[
@@ -726,6 +747,7 @@ export default function HomeListings({
                       Call
                     </Text>
                   </Pressable>
+                  ) : null}
                 </View>
               </View>
             );
@@ -735,7 +757,7 @@ export default function HomeListings({
 
       {!loading &&
       !error &&
-      visibleVehicles.length > HOME_LIMIT ? (
+      visibleVehicles.length > homeLimit ? (
         <Pressable
           style={({ pressed }) => [
             styles.moreButton,
