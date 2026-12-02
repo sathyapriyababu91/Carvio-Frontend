@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   ScrollView,
   Platform,
+  useWindowDimensions,
 } from 'react-native';
 
 import { getToken } from '../utils/authStorage';
@@ -68,6 +69,12 @@ export default function PaymentPage({
   // Optional navigation destination
   backTab = 'SELL CARS',
 }) {
+  const { width } = useWindowDimensions();
+
+  // On a phone the page is made compact, so the payment button is
+  // visible without scrolling.
+  const isMobile = width < 768;
+
   const [loading, setLoading] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [amount, setAmount] = useState(null);
@@ -343,107 +350,130 @@ export default function PaymentPage({
   return (
     <ScrollView
       style={styles.screen}
-      contentContainerStyle={styles.container}
+      contentContainerStyle={[
+        styles.container,
+        isMobile && styles.containerMobile,
+      ]}
       showsVerticalScrollIndicator={false}
     >
       {/* Banner */}
-      <View style={styles.banner}>
+      <View style={[styles.banner, isMobile && styles.bannerMobile]}>
         <View
           pointerEvents="none"
           style={styles.bannerGlow}
         />
 
-        <Text style={styles.bannerLabel}>
-          SECURE CHECKOUT
-        </Text>
+        {!isMobile ? (
+          <Text style={styles.bannerLabel}>
+            SECURE CHECKOUT
+          </Text>
+        ) : null}
 
-        <Text style={styles.title}>
+        <Text style={[styles.title, isMobile && styles.titleMobile]}>
           CARVIO Payment
         </Text>
 
-        <Text style={styles.subtitle}>
+        <Text
+          style={[styles.subtitle, isMobile && styles.subtitleMobile]}
+          numberOfLines={isMobile ? 1 : undefined}
+        >
           {isBoosterPayment
             ? 'Boost your vehicle listing and get more visibility'
             : 'Pay the listing fee to publish your vehicle'}
         </Text>
       </View>
 
-      <View style={styles.card}>
-        <Text style={styles.sectionTitle}>
-          Order Summary
-        </Text>
+      <View style={[styles.card, isMobile && styles.cardMobile]}>
+        {!isMobile ? (
+          <Text style={styles.sectionTitle}>
+            Order Summary
+          </Text>
+        ) : null}
 
-        <View style={styles.infoRow}>
-          <View style={styles.infoIconBox}>
-            <Text style={styles.infoIcon}>
-              {getVehicleIcon(vehicleType)}
-            </Text>
+        <View style={isMobile ? styles.infoGroupMobile : null}>
+          <View style={[styles.infoRow, isMobile && styles.infoRowMobile]}>
+            <View style={[styles.infoIconBox, isMobile && styles.infoIconBoxMobile]}>
+              <Text style={[styles.infoIcon, isMobile && styles.infoIconMobile]}>
+                {getVehicleIcon(vehicleType)}
+              </Text>
+            </View>
+
+            <View style={styles.infoTextBox}>
+              <Text style={[styles.label, isMobile && styles.labelMobile]}>
+                Vehicle Type
+              </Text>
+
+              <Text
+                style={[styles.value, isMobile && styles.valueMobile]}
+                numberOfLines={1}
+              >
+                {vehicleType || 'Vehicle'}
+              </Text>
+            </View>
           </View>
 
-          <View style={styles.infoTextBox}>
-            <Text style={styles.label}>
-              Vehicle Type
-            </Text>
+          {isBoosterPayment ? (
+            <View style={[styles.infoRow, isMobile && styles.infoRowMobile]}>
+              <View style={[styles.infoIconBox, isMobile && styles.infoIconBoxMobile]}>
+                <Text style={[styles.infoIcon, isMobile && styles.infoIconMobile]}>🚀</Text>
+              </View>
 
-            <Text style={styles.value}>
-              {vehicleType || 'Vehicle'}
-            </Text>
-          </View>
+              <View style={styles.infoTextBox}>
+                <Text style={[styles.label, isMobile && styles.labelMobile]}>
+                  Booster Pack
+                </Text>
+
+                <Text
+                  style={[styles.value, isMobile && styles.valueMobile]}
+                  numberOfLines={1}
+                >
+                  {selectedBooster?.title || 'Not selected'}
+                </Text>
+
+                <Text style={styles.duration}>
+                  {selectedBooster?.duration || ''}
+                </Text>
+              </View>
+            </View>
+          ) : (
+            <View style={[styles.infoRow, isMobile && styles.infoRowMobile]}>
+              <View style={[styles.infoIconBox, isMobile && styles.infoIconBoxMobile]}>
+                <Text style={[styles.infoIcon, isMobile && styles.infoIconMobile]}>💳</Text>
+              </View>
+
+              <View style={styles.infoTextBox}>
+                <Text style={[styles.label, isMobile && styles.labelMobile]}>
+                  Payment Method
+                </Text>
+
+                <Text
+                  style={[styles.value, isMobile && styles.valueMobile]}
+                  numberOfLines={1}
+                >
+                  {paymentMethod || 'Online Payment'}
+                </Text>
+              </View>
+            </View>
+          )}
         </View>
 
-        {isBoosterPayment ? (
-          <View style={styles.infoRow}>
-            <View style={styles.infoIconBox}>
-              <Text style={styles.infoIcon}>🚀</Text>
-            </View>
+        <View style={[styles.divider, isMobile && styles.dividerMobile]} />
 
-            <View style={styles.infoTextBox}>
-              <Text style={styles.label}>
-                Booster Pack
-              </Text>
-
-              <Text style={styles.value}>
-                {selectedBooster?.title || 'Not selected'}
-              </Text>
-
-              <Text style={styles.duration}>
-                {selectedBooster?.duration || ''}
-              </Text>
-            </View>
-          </View>
-        ) : (
-          <View style={styles.infoRow}>
-            <View style={styles.infoIconBox}>
-              <Text style={styles.infoIcon}>💳</Text>
-            </View>
-
-            <View style={styles.infoTextBox}>
-              <Text style={styles.label}>
-                Payment Method
-              </Text>
-
-              <Text style={styles.value}>
-                {paymentMethod || 'Online Payment'}
-              </Text>
-            </View>
-          </View>
-        )}
-
-        <View style={styles.divider} />
-
-        <View style={styles.amountBox}>
-          <Text style={styles.amountLabel}>
+        <View style={[styles.amountBox, isMobile && styles.amountBoxMobile]}>
+          <Text style={[styles.amountLabel, isMobile && styles.amountLabelMobile]}>
             {isBoosterPayment
               ? 'Booster Pack Fee'
               : 'Listing Fee'}
           </Text>
 
           {amount === null ? (
-            <Text style={styles.calculating}>
+            <Text
+              style={[styles.calculating, isMobile && styles.calculatingMobile]}
+            >
               Amount will be confirmed by CARVIO
             </Text>
           ) : (
-            <Text style={styles.amount}>
+            <Text style={[styles.amount, isMobile && styles.amountMobile]}>
               ₹{amount.toLocaleString('en-IN')}
             </Text>
           )}
@@ -452,6 +482,7 @@ export default function PaymentPage({
         <TouchableOpacity
           style={[
             styles.payButton,
+            isMobile && styles.payButtonMobile,
             (loading || verifying) &&
               styles.payButtonDisabled,
           ]}
@@ -474,13 +505,13 @@ export default function PaymentPage({
             while we confirm your payment.
           </Text>
         ) : (
-          <Text style={styles.secureNote}>
+          <Text style={[styles.secureNote, isMobile && styles.secureNoteMobile]}>
             🔒 Secure payment powered by Cashfree
           </Text>
         )}
 
         <TouchableOpacity
-          style={styles.backButton}
+          style={[styles.backButton, isMobile && styles.backButtonMobile]}
           activeOpacity={0.7}
           onPress={() => {
             if (!loading && !verifying) {
@@ -718,5 +749,115 @@ const styles = StyleSheet.create({
     color: BLUE,
     fontSize: 14.5,
     fontWeight: '700',
+  },
+
+  /* ---------- Phone: compact layout (no long scrolling) ---------- */
+
+  containerMobile: {
+    padding: 12,
+    paddingTop: 12,
+    paddingBottom: 100,
+  },
+
+  bannerMobile: {
+    padding: 14,
+    borderRadius: 16,
+    marginBottom: 10,
+  },
+
+  titleMobile: {
+    fontSize: 20,
+    letterSpacing: -0.3,
+  },
+
+  subtitleMobile: {
+    fontSize: 12,
+    marginTop: 2,
+  },
+
+  cardMobile: {
+    padding: 14,
+    borderRadius: 16,
+  },
+
+  // Vehicle type and payment method sit side by side.
+  infoGroupMobile: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+
+  infoRowMobile: {
+    flex: 1,
+    minWidth: 0,
+    marginBottom: 0,
+  },
+
+  infoIconBoxMobile: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    marginRight: 8,
+  },
+
+  infoIconMobile: {
+    fontSize: 16,
+  },
+
+  labelMobile: {
+    fontSize: 11,
+    marginBottom: 1,
+  },
+
+  valueMobile: {
+    fontSize: 14,
+  },
+
+  dividerMobile: {
+    marginVertical: 10,
+  },
+
+  // Fee label on the left, amount on the right, in one line.
+  amountBoxMobile: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 14,
+    marginTop: 0,
+    marginBottom: 12,
+  },
+
+  amountLabelMobile: {
+    textAlign: 'left',
+    fontSize: 13,
+  },
+
+  calculatingMobile: {
+    flex: 1,
+    marginTop: 0,
+    marginLeft: 10,
+    fontSize: 12,
+    textAlign: 'right',
+  },
+
+  amountMobile: {
+    marginTop: 0,
+    fontSize: 24,
+  },
+
+  payButtonMobile: {
+    paddingVertical: 12,
+    minHeight: 48,
+    borderRadius: 12,
+  },
+
+  secureNoteMobile: {
+    marginTop: 8,
+    fontSize: 12,
+  },
+
+  backButtonMobile: {
+    marginTop: 2,
+    paddingVertical: 8,
   },
 });

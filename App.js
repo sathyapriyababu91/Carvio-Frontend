@@ -8,6 +8,8 @@ import {
   AppState,
   Platform,
   View,
+  ScrollView,
+  Text,
   useWindowDimensions,
 } from 'react-native';
 
@@ -16,6 +18,7 @@ import Navbar from './src/components/Navbar';
 import Home from './src/pages/Home';
 
 import BuyCars from './src/pages/BuyCars';
+import RTOSearch from './src/pages/RTOSearch';
 
 import SellVehicleCategory from './src/pages/SellVehicleCategory';
 import SellCars from './src/pages/SellCars';
@@ -45,9 +48,12 @@ import CarDetails from './src/pages/CarDetails';
 import HelpSupport from './src/pages/HelpSupport';
 import SellCarFeedbackModal from './src/components/SellCarFeedbackModal';
 import { isLoggedIn, getToken, clearAuth } from './src/utils/authStorage';
+import { API_URL } from './src/utils/config';
 
+// FIX: localhost-ku badhila config.js la ulla API_URL use aagum
+// (Vercel / release build la Render backend, local la localhost).
 const API_BASE_URL =
-  process.env.EXPO_PUBLIC_API_URL || "http://localhost:8080/auth";
+  process.env.EXPO_PUBLIC_API_URL || `${API_URL}/auth`;
 
 const AUTH_TABS = ['LOGIN', 'REGISTER'];
 
@@ -400,6 +406,23 @@ const [sellCarFormMounted, setSellCarFormMounted] = useState(false);
           />
         );
 
+      case 'RTO':
+        return (
+          <ScrollView
+            style={styles.rtoScroll}
+            contentContainerStyle={styles.rtoContent}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            <Text style={styles.rtoTitle}>RTO Code Finder</Text>
+            <Text style={styles.rtoSub}>
+              Find any RTO by plate code, city or state.
+            </Text>
+
+            <RTOSearch setActiveTab={navigate} />
+          </ScrollView>
+        );
+
       case 'SELL CARS':
         return <SellVehicleCategory setActiveTab={navigate} />;
 
@@ -540,12 +563,10 @@ const [sellCarFormMounted, setSellCarFormMounted] = useState(false);
   <View
     style={{
       flex: 1,
-      display:
-        activeTab === 'SELL CAR' ||
-        (activeTab === 'PAYMENT' &&
-          paymentData.backTab === 'SELL CAR')
-          ? 'flex'
-          : 'none',
+      // FIX: the Sell form stays mounted (so nothing typed is lost) but is
+      // hidden on the payment page, so "Continue to payment" shows at the
+      // top and not far below the form.
+      display: activeTab === 'SELL CAR' ? 'flex' : 'none',
     }}
   >
     <SellCars
@@ -585,5 +606,31 @@ const styles = StyleSheet.create({
   // Same height as the Navbar bottom tab bar.
   screenWithBottomBar: {
     paddingBottom: 66,
+  },
+
+  // RTO page: scrollable, with room at the bottom so the results are not
+  // hidden behind the bottom tab bar and the floating Sell button.
+  rtoScroll: {
+    flex: 1,
+  },
+
+  rtoContent: {
+    padding: 16,
+    paddingBottom: 140,
+  },
+
+  rtoTitle: {
+    fontSize: 22,
+    fontWeight: '800',
+    color: '#12224F',
+    textAlign: 'center',
+    marginBottom: 4,
+  },
+
+  rtoSub: {
+    fontSize: 13,
+    color: '#6B7A99',
+    textAlign: 'center',
+    marginBottom: 16,
   },
 });

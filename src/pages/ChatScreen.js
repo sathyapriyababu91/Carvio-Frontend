@@ -13,9 +13,13 @@ import {
 } from 'react-native';
 
 import { getToken, getUserId } from '../utils/authStorage';
+import { API_URL } from '../utils/config';
 import { styles } from '../styles/ChatScreen.styles';
 
-const API = 'https://carvio-backend.onrender.com';
+// FIX: was hard-coded to the Render server, so local testing sent chat
+// requests to the wrong backend. Now it follows config.js like every
+// other screen (local backend while developing, Render in production).
+const API = API_URL;
 
 // Alert.alert does nothing on react-native-web, so use window.alert there.
 const notify = (title, msg) => {

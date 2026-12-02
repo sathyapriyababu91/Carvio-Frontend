@@ -39,15 +39,7 @@ const MyProfile = ({ setActiveTab }) => {
     }
   };
 
-  // ===============================
-  // REFRESH PROFILE
-  // ===============================
-  const handleEditProfile = async () => {
-    // Latest data load pannitu Edit Profile-ku pogum
-    await loadUser(true);
-
-    setActiveTab('EDIT PROFILE');
-  };
+  
 
   if (loading) {
     return (
@@ -225,28 +217,7 @@ const MyProfile = ({ setActiveTab }) => {
       </View>
 
 
-      {/* EDIT PROFILE BUTTON */}
-
-      <TouchableOpacity
-        style={styles.editButton}
-        activeOpacity={0.85}
-        onPress={handleEditProfile}
-      >
-
-        <Text style={styles.editIcon}>
-          ✏️
-        </Text>
-
-        <Text style={styles.editButtonText}>
-          Edit Profile
-        </Text>
-
-        <Text style={styles.editArrow}>
-          →
-        </Text>
-
-      </TouchableOpacity>
-
+      
 
       {/* BACK */}
 
@@ -430,38 +401,6 @@ const styles = StyleSheet.create({
   valueMuted: {
     fontWeight: '500',
     color: '#98A2B3',
-  },
-
-  editButton: {
-    height: 56,
-    borderRadius: 16,
-    backgroundColor: '#2F6FED',
-    marginTop: 20,
-    paddingHorizontal: 20,
-    flexDirection: 'row',
-    alignItems: 'center',
-    shadowColor: '#2F6FED',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.3,
-    shadowRadius: 12,
-    elevation: 4,
-  },
-
-  editIcon: {
-    fontSize: 19,
-    marginRight: 10,
-  },
-
-  editButtonText: {
-    flex: 1,
-    fontSize: 16,
-    fontWeight: '800',
-    color: '#FFFFFF',
-  },
-
-  editArrow: {
-    fontSize: 22,
-    color: '#FFFFFF',
   },
 
   backButton: {

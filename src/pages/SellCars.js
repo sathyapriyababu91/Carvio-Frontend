@@ -93,7 +93,9 @@ const showAlert = (title, message, buttons) => {
   Alert.alert(title, message, buttons);
 };
 
-const TOTAL_STEPS = 12;
+// Brand, Model, Variant, Year, Fuel, Transmission, KM, Owners, Condition,
+// Location, Price, Photos, Payment method.
+const TOTAL_STEPS = 13;
 
 // Kept outside the component, so this big list is not rebuilt every time
 // the person types a letter.
@@ -490,8 +492,9 @@ const errorBox = {
 // that has a problem).
 const ERROR_ORDER = [
   'brand',
-  'year',
+  'model',
   'variant',
+  'year',
   'fuelType',
   'transmission',
   'kmDriven',
@@ -506,8 +509,9 @@ const ERROR_ORDER = [
 // Which card each field sits in (used for scrolling).
 const FIELD_CARD = {
   brand: 'details',
-  year: 'details',
+  model: 'details',
   variant: 'details',
+  year: 'details',
   fuelType: 'specs',
   transmission: 'specs',
   kmDriven: 'specs',
@@ -584,16 +588,45 @@ export default function SellCars({
   onFeedbackRequired,
 }) {
   const [brand, setBrand] = useState('');
+  const [model, setModel] = useState('');
   const [year, setYear] = useState('');
   const [variant, setVariant] = useState('');
 
   const [brandDropdownVisible, setBrandDropdownVisible] =
     useState(false);
 
+  // Car model (Alto, Swift ...). Chosen from the list of the selected
+  // brand, or typed by hand (for "Other" and for Multi-Brand).
+  const [modelDropdownVisible, setModelDropdownVisible] =
+    useState(false);
+  const [modelManual, setModelManual] = useState(false);
+
+  const modelOptions = brand ? carBrands[brand] || [] : [];
+
   const selectBrand = (selectedBrand) => {
+    // A different brand has different models, so the model is cleared.
+    if (selectedBrand !== brand) {
+      setModel('');
+      setModelManual(false);
+    }
+
     setBrand(selectedBrand);
     clearError('brand');
+    clearError('model');
     setBrandDropdownVisible(false);
+  };
+
+  const selectModel = (selectedModel) => {
+    setModel(selectedModel);
+    clearError('model');
+    setModelDropdownVisible(false);
+  };
+
+  const chooseManualModel = () => {
+    setModel('');
+    setModelManual(true);
+    clearError('model');
+    setModelDropdownVisible(false);
   };
   const [fuelType, setFuelType] = useState('');
   const [transmission, setTransmission] = useState('');
@@ -1070,6 +1103,12 @@ const uploadVehicleVideo = async (video) => {
 
     if (!brand) newErrors.brand = 'Please select a car brand';
 
+    if (!model.trim()) {
+      newErrors.model = brand
+        ? 'Please select or enter the car model'
+        : 'Please select the car brand first';
+    }
+
     if (!year) {
       newErrors.year = 'Please enter the manufacturing year';
     } else if (year.length !== 4) {
@@ -1129,11 +1168,17 @@ const uploadVehicleVideo = async (video) => {
 
       const uploadedImageUrls = await uploadAllCarPhotos();
 
+      const cleanModel = model.trim();
+
       const carData = {
         vehicleType: 'Car',
-        title: `${brand} ${variant}`,
+        // Example: "Maruti Suzuki Alto VXI"
+        title: `${brand} ${cleanModel} ${variant}`
+          .replace(/\s+/g, ' ')
+          .trim(),
         brand: brand,
-        modelName: variant,
+        modelName: cleanModel,
+        variant: variant,
         year: Number(year),
         price: Number(price),
         paymentMethod: paymentMethod,
@@ -1194,6 +1239,8 @@ const uploadVehicleVideo = async (video) => {
       }
 
       setBrand('');
+      setModel('');
+      setModelManual(false);
       setYear('');
       setVariant('');
       setFuelType('');
@@ -1212,6 +1259,7 @@ const uploadVehicleVideo = async (video) => {
       setManualPincode('');
 
       setBrandDropdownVisible(false);
+      setModelDropdownVisible(false);
       setMapVisible(false);
 
 
@@ -1246,6 +1294,7 @@ const uploadVehicleVideo = async (video) => {
   const completedCount =
     [
       brand,
+      model.trim(),
       year,
       variant,
       fuelType,
@@ -1360,6 +1409,7 @@ const uploadVehicleVideo = async (video) => {
         <View style={styles.card} {...cardRef('details')}>
           <SectionHeader icon="🚗" title="Car Details" />
 
+          {/* 1. Brand */}
           <View {...fieldRef('brand')}>
             <Text style={styles.label}>Car Brand</Text>
 
@@ -1386,6 +1436,120 @@ const uploadVehicleVideo = async (video) => {
             <FieldError message={errors.brand} />
           </View>
 
+          {/* 2. Car model (Alto, Swift ...) */}
+          <View {...fieldRef('model')}>
+            <Text style={styles.label}>Name</Text>
+
+            {!brand ? (
+              <TouchableOpacity
+                style={[
+                  styles.dropdownInput,
+                  { opacity: 0.6 },
+                  errors.model && errorField,
+                ]}
+                onPress={() =>
+                  showAlert(
+                    'Select Brand',
+                    'Please select the car brand first.'
+                  )
+                }
+                activeOpacity={0.8}
+              >
+                <Text
+                  style={[styles.dropdownText, styles.dropdownPlaceholder]}
+                >
+                  Select brand first
+                </Text>
+
+                <Text style={styles.dropdownArrow}>▼</Text>
+              </TouchableOpacity>
+            ) : modelOptions.length > 0 && !modelManual ? (
+              <TouchableOpacity
+                style={[
+                  styles.dropdownInput,
+                  errors.model && errorField,
+                ]}
+                onPress={() => setModelDropdownVisible(true)}
+                activeOpacity={0.8}
+              >
+                <Text
+                  style={[
+                    styles.dropdownText,
+                    !model && styles.dropdownPlaceholder,
+                  ]}
+                >
+                  {model || 'Select Car Model'}
+                </Text>
+
+                <Text style={styles.dropdownArrow}>▼</Text>
+              </TouchableOpacity>
+            ) : (
+              <View>
+                <TextInput
+                  style={[
+                    styles.input,
+                    focusedField === 'model' && styles.inputFocused,
+                    errors.model && errorField,
+                  ]}
+                  placeholder="Eg: Alto / Swift / Creta"
+                  placeholderTextColor="#98A2B3"
+                  autoCapitalize="words"
+                  value={model}
+                  onChangeText={(text) => {
+                    setModel(text);
+                    clearError('model');
+                  }}
+                  {...focusProps('model')}
+                />
+
+                {modelOptions.length > 0 ? (
+                  <TouchableOpacity
+                    onPress={() => {
+                      setModelManual(false);
+                      setModel('');
+                    }}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  >
+                    <Text
+                      style={[
+                        styles.helperText,
+                        { color: '#2F6FED', fontWeight: '700' },
+                      ]}
+                    >
+                      ← Choose from the list
+                    </Text>
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+            )}
+
+            <FieldError message={errors.model} />
+          </View>
+
+          {/* 3. Variant */}
+          <View {...fieldRef('variant')}>
+            <Text style={styles.label}>Variant</Text>
+
+            <TextInput
+              style={[
+                styles.input,
+                focusedField === 'variant' && styles.inputFocused,
+                errors.variant && errorField,
+              ]}
+              placeholder="Eg: VXI / VDI / EV"
+              placeholderTextColor="#98A2B3"
+              value={variant}
+              onChangeText={(text) => {
+                setVariant(text);
+                clearError('variant');
+              }}
+              {...focusProps('variant')}
+            />
+
+            <FieldError message={errors.variant} />
+          </View>
+
+          {/* 4. Year */}
           <View {...fieldRef('year')}>
             <Text style={styles.label}>Manufacturing Year</Text>
 
@@ -1408,28 +1572,6 @@ const uploadVehicleVideo = async (video) => {
             />
 
             <FieldError message={errors.year} />
-          </View>
-
-          <View {...fieldRef('variant')}>
-            <Text style={styles.label}>Variant</Text>
-
-            <TextInput
-              style={[
-                styles.input,
-                focusedField === 'variant' && styles.inputFocused,
-                errors.variant && errorField,
-              ]}
-              placeholder="Eg: VXI / VDI / EV"
-              placeholderTextColor="#98A2B3"
-              value={variant}
-              onChangeText={(text) => {
-                setVariant(text);
-                clearError('variant');
-              }}
-              {...focusProps('variant')}
-            />
-
-            <FieldError message={errors.variant} />
           </View>
         </View>
 
@@ -2036,6 +2178,86 @@ const uploadVehicleVideo = async (video) => {
                   </TouchableOpacity>
                 );
               })}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+
+      {/* Car model picker (models of the selected brand) */}
+      <Modal
+        visible={modelDropdownVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setModelDropdownVisible(false)}
+      >
+        <View style={styles.dropdownOverlay}>
+          <TouchableOpacity
+            style={styles.backdrop}
+            activeOpacity={1}
+            onPress={() => setModelDropdownVisible(false)}
+          />
+
+          <View style={styles.dropdownModal}>
+            <View style={styles.sheetHandle} />
+
+            <View style={styles.dropdownHeader}>
+              <Text style={styles.dropdownTitle}>
+                Select {brand} Model
+              </Text>
+
+              <TouchableOpacity
+                onPress={() => setModelDropdownVisible(false)}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                accessibilityLabel="Close"
+              >
+                <Text style={styles.dropdownClose}>×</Text>
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView style={styles.dropdownOptions}>
+              {modelOptions.map((modelName) => {
+                const isSelected = model === modelName;
+
+                return (
+                  <TouchableOpacity
+                    key={modelName}
+                    style={[
+                      styles.dropdownOption,
+                      isSelected && styles.dropdownOptionSelected,
+                    ]}
+                    onPress={() => selectModel(modelName)}
+                  >
+                    <Text
+                      style={[
+                        styles.dropdownOptionText,
+                        isSelected &&
+                          styles.dropdownOptionTextSelected,
+                      ]}
+                    >
+                      {modelName}
+                    </Text>
+
+                    {isSelected && (
+                      <Text style={styles.checkMark}>✓</Text>
+                    )}
+                  </TouchableOpacity>
+                );
+              })}
+
+              <TouchableOpacity
+                style={styles.dropdownOption}
+                onPress={chooseManualModel}
+              >
+                <Text
+                  style={[
+                    styles.dropdownOptionText,
+                    { color: '#2F6FED', fontWeight: '800' },
+                  ]}
+                >
+                  ✍️ Other model (type it)
+                </Text>
+              </TouchableOpacity>
             </ScrollView>
           </View>
         </View>

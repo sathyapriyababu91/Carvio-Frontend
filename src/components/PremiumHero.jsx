@@ -11,7 +11,6 @@ import {
 import { styles } from '../styles/PremiumHero.styles';
 import { extra } from '../styles/PremiumHero.extra.styles';
 import HomeListings from './HomeListings';
-import { requestRTOTab } from '../utils/rtoIntent';
 
 // MAIN BANNER PICTURE (single image, text is already inside the picture)
 const BANNER_IMAGE = require('../assets/baner.jpeg');
@@ -41,40 +40,11 @@ const VEHICLE_CATEGORIES = [
   },
 ];
 
-const SELL_FEATURES = [
-  'Fast Listing',
-  'Trusted Buyers',
-  'Better Price',
-];
-
 const TRUST_POINTS = [
   { icon: '✅', text: 'Verified Listings' },
   { icon: '💬', text: 'Chat with Sellers' },
   { icon: '🤝', text: 'Trusted Marketplace' },
 ];
-
-
-
-// Small number-plate badge used on the RTO card.
-const PlateChip = ({ text, small, tiny }) => (
-  <View style={[rto.plate, small && rto.plateSmall]}>
-    <View style={rto.plateStrip}>
-      <Text style={[rto.plateStripText, tiny && rto.plateStripTextTiny]}>
-        IND
-      </Text>
-    </View>
-
-    <Text
-      style={[
-        rto.plateText,
-        small && rto.plateTextSmall,
-        tiny && rto.plateTextTiny,
-      ]}
-    >
-      {text}
-    </Text>
-  </View>
-);
 
 export default function PremiumHero({
   setActiveTab,
@@ -108,10 +78,9 @@ export default function PremiumHero({
   // very narrow screens (they must never break in the middle of a word).
   const phoneTitleSize = width < 340 ? 9 : width < 380 ? 10 : 10.5;
 
-  // RTO card: opens the Buy page on its RTO tab.
+  // RTO card: opens the RTO page directly.
   const openRTO = () => {
-    requestRTOTab();
-    setActiveTab('BUY CARS');
+    setActiveTab('RTO');
   };
 
   return (
@@ -226,24 +195,7 @@ export default function PremiumHero({
               ))}
             </View>
 
-            {/* BUTTONS */}
 
-            <View style={extra.ctaRow}>
-              <Pressable
-                onPress={() => setActiveTab('BUY CARS')}
-                style={({ pressed }) => [
-                  extra.ctaPrimary,
-                  isMobile && extra.ctaMobile,
-                  pressed && styles.cardPressed,
-                ]}
-                accessibilityRole="button"
-                accessibilityLabel="Explore listings"
-              >
-                <Text style={extra.ctaPrimaryText}>
-                  Explore Listings →
-                </Text>
-              </Pressable>
-            </View>
           </View>
         </View>
       </View>
@@ -423,7 +375,9 @@ export default function PremiumHero({
               );
             })}
 
-            {/* RTO CARD: fourth card in the row, same size as the others */}
+            {/* RTO CARD: fourth card in the row, same size as the others.
+                Charcoal + amber colours match the silver car, the dusk
+                bike and the sunset truck pictures. */}
 
             <Pressable
               onPress={openRTO}
@@ -437,39 +391,24 @@ export default function PremiumHero({
               accessibilityLabel="RTO code finder. Plate code to city, or city to code"
             >
               <View style={rto.glow} />
+              <View style={rto.glowSoft} />
 
-              <View style={[rto.plateWrap, isMobile && rto.plateWrapPhone]}>
-                <PlateChip text="TN 41" small={isMobile} tiny={width < 340} />
-              </View>
-
-              <View style={styles.categoryBadge}>
-                <Text style={styles.categoryBadgeText}>→</Text>
-              </View>
-
-              <View
-                style={[
-                  styles.categoryTextWrap,
-                  isMobile && styles.categoryTextWrapMobile,
-                  isMobile && rto.textWrapPhone,
-                ]}
-              >
+              <View style={rto.center}>
                 <Text
-                  numberOfLines={1}
                   style={[
-                    styles.categoryTitle,
-                    isMobile && styles.categoryTitleMobile,
-                    isMobile && rto.titlePhone,
-                            isMobile && { fontSize: phoneTitleSize },
+                    rto.bigText,
+                    isMobile && rto.bigTextPhone,
+                    isMobile && width < 340 && rto.bigTextTiny,
                   ]}
                 >
                   RTO
                 </Text>
 
-                {!isMobile ? (
-                  <Text numberOfLines={1} style={styles.categoryDesc}>
-                    Find any RTO code
-                  </Text>
-                ) : null}
+                <View style={[rto.bar, isMobile && rto.barPhone]} />
+              </View>
+
+              <View style={styles.categoryBadge}>
+                <Text style={styles.categoryBadgeText}>→</Text>
               </View>
             </Pressable>
           </View>
@@ -488,54 +427,49 @@ export default function PremiumHero({
 
        
 
-        {/* SELL VEHICLE BANNER */}
+        {/* WHY CARVIO SECTION */}
 
-        <Pressable
-          onPress={() => setActiveTab('SELL CARS')}
-          style={({ pressed }) => [
-            styles.sellBanner,
-            isMobile &&
-              styles.sellBannerMobile,
-            pressed && styles.cardPressed,
-          ]}
-          accessibilityRole="button"
-          accessibilityLabel="Sell your vehicle"
-        >
-          <View style={styles.sellBannerGlow} />
+        <View style={[rto.whySection, isMobile && rto.whySectionMobile]}>
+          <Text style={rto.whyEyebrow}>THE CARVIO ADVANTAGE</Text>
+          <Text style={rto.whyTitle}>Why CARVIO?</Text>
+          <Text style={rto.whySubtitle}>A smarter way to find your next vehicle.</Text>
 
-          <View style={styles.sellBannerTextWrap}>
-            <Text style={styles.sellBannerEyebrow}>
-              READY TO SELL?
-            </Text>
+          <View style={rto.whyCards}>
+            <View style={rto.whyItem}>
+              <View style={rto.whyIconWrap}>
+                <Text style={rto.whyIcon}>🔎</Text>
+              </View>
+              <View style={rto.whyItemText}>
+                <Text style={rto.whyCardTitle}>Easy Vehicle Discovery</Text>
+                <Text style={rto.whyCardText}>Find cars, bikes and commercial vehicles in one place.</Text>
+              </View>
+            </View>
 
-            <Text style={styles.sellBannerTitle}>
-              Your vehicle deserves the right buyer.
-            </Text>
+            <View style={rto.whyDivider} />
 
-            <Text style={styles.sellBannerSubtitle}>
-              List your vehicle on CARVIO.
-            </Text>
+            <View style={rto.whyItem}>
+              <View style={rto.whyIconWrap}>
+                <Text style={rto.whyIcon}>💬</Text>
+              </View>
+              <View style={rto.whyItemText}>
+                <Text style={rto.whyCardTitle}>Direct Seller Connection</Text>
+                <Text style={rto.whyCardText}>Chat directly with sellers and get the details you need.</Text>
+              </View>
+            </View>
 
-            <View style={styles.sellFeatureRow}>
-              {SELL_FEATURES.map((feature) => (
-                <View
-                  key={feature}
-                  style={styles.sellFeatureChip}
-                >
-                  <Text style={styles.sellFeatureText}>
-                    ✓ {feature}
-                  </Text>
-                </View>
-              ))}
+            <View style={rto.whyDivider} />
+
+            <View style={rto.whyItem}>
+              <View style={rto.whyIconWrap}>
+                <Text style={rto.whyIcon}>♥</Text>
+              </View>
+              <View style={rto.whyItemText}>
+                <Text style={rto.whyCardTitle}>Save Your Favourites</Text>
+                <Text style={rto.whyCardText}>Keep the vehicles you like together for easy access.</Text>
+              </View>
             </View>
           </View>
-
-          <View style={styles.sellBannerButton}>
-            <Text style={styles.sellBannerButtonText}>
-              Sell Vehicle →
-            </Text>
-          </View>
-        </Pressable>
+        </View>
       </View>
     </View>
   );
@@ -543,95 +477,83 @@ export default function PremiumHero({
 
 // RTO card styles. They are kept here so PremiumHero.styles.js stays as it is.
 const rto = StyleSheet.create({
+  // Charcoal slate: goes with the silver car, the dusk bike and the
+  // sunset truck pictures.
   tile: {
-    backgroundColor: '#12224F',
-    borderColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: '#1F2937',
+    borderColor: 'rgba(255,255,255,0.10)',
   },
 
+  // Amber glow (sunset colour from the bike and truck pictures).
   glow: {
     position: 'absolute',
     top: -60,
     right: -40,
-    width: 150,
-    height: 150,
-    borderRadius: 75,
-    backgroundColor: 'rgba(47,111,237,0.30)',
+    width: 160,
+    height: 160,
+    borderRadius: 80,
+    backgroundColor: 'rgba(245,158,11,0.32)',
   },
 
-  plateWrap: {
+  // Soft silver glow (colour of the car picture).
+  glowSoft: {
     position: 'absolute',
-    top: 18,
-    left: 15,
+    bottom: -70,
+    left: -50,
+    width: 170,
+    height: 170,
+    borderRadius: 85,
+    backgroundColor: 'rgba(148,163,184,0.22)',
   },
 
-  plate: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
+  // The word RTO sits in the middle of the card.
+  center: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
     alignItems: 'center',
-    overflow: 'hidden',
-    borderRadius: 8,
-    borderWidth: 2,
-    borderColor: '#FFFFFF',
-    backgroundColor: '#FFFFFF',
-  },
-
-  plateSmall: {
-    borderRadius: 6,
-    borderWidth: 1.5,
-  },
-
-  plateStrip: {
-    alignSelf: 'stretch',
     justifyContent: 'center',
-    paddingHorizontal: 4,
-    backgroundColor: '#1F4FBF',
   },
 
-  plateStripText: {
+  bigText: {
+    fontSize: 36,
+    fontWeight: '900',
+    letterSpacing: 5,
     color: '#FFFFFF',
-    fontSize: 7,
-    fontWeight: '800',
   },
 
-  plateText: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    fontSize: 15,
-    fontWeight: '800',
+  bigTextPhone: {
+    fontSize: 17,
+    letterSpacing: 1.5,
+  },
+
+  bigTextTiny: {
+    fontSize: 14,
     letterSpacing: 1,
-    color: '#111827',
   },
 
-  plateStripTextTiny: {
-    fontSize: 5.5,
+  bar: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    marginTop: 8,
+    backgroundColor: '#F59E0B',
   },
 
-  plateTextTiny: {
-    paddingHorizontal: 3,
-    fontSize: 9,
-    letterSpacing: 0.2,
+  barPhone: {
+    width: 22,
+    height: 3,
+    marginTop: 5,
   },
 
-  plateTextSmall: {
-    paddingHorizontal: 4,
-    paddingVertical: 3,
-    fontSize: 10.5,
-    letterSpacing: 0.4,
-  },
-
-  // Phone: four cards in one row, so the text and the plate are smaller.
+  // Phone: four cards in one row, so the text is smaller.
   rowFix: {
     flexGrow: 0,
     flexShrink: 0,
     flexBasis: 'auto',
     gap: 6,
-  },
-
-  plateWrapPhone: {
-    top: 46,
-    left: 0,
-    right: 0,
-    alignItems: 'center',
   },
 
   textWrapPhone: {
@@ -643,5 +565,101 @@ const rto = StyleSheet.create({
     fontSize: 10.5,
     lineHeight: 12,
     letterSpacing: 0,
+  },
+
+  // Compact CARVIO benefits section below the home listings.
+  whySection: {
+    width: '100%',
+    marginTop: 28,
+    marginBottom: 24,
+    padding: 22,
+    borderRadius: 20,
+    backgroundColor: '#F7F9FC',
+    borderWidth: 1,
+    borderColor: '#E7ECF5',
+  },
+
+  whySectionMobile: {
+    marginTop: 22,
+    padding: 14,
+    borderRadius: 16,
+  },
+
+  whyEyebrow: {
+    color: '#2F6FED',
+    fontSize: 10,
+    fontWeight: '900',
+    letterSpacing: 1.5,
+  },
+
+  whyTitle: {
+    color: '#12224F',
+    fontSize: 22,
+    fontWeight: '900',
+    marginTop: 5,
+  },
+
+  whySubtitle: {
+    color: '#71809A',
+    fontSize: 12,
+    fontWeight: '500',
+    marginTop: 5,
+    marginBottom: 16,
+  },
+
+  // One compact card containing all three benefits.
+  whyCards: {
+    width: '100%',
+    paddingHorizontal: 14,
+    paddingVertical: 4,
+    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E7ECF5',
+  },
+
+  whyItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 12,
+  },
+
+  whyItemText: {
+    flex: 1,
+    minWidth: 0,
+  },
+
+  whyDivider: {
+    height: 1,
+    backgroundColor: '#E7ECF5',
+    marginLeft: 50,
+  },
+
+  whyIconWrap: {
+    width: 38,
+    height: 38,
+    flexShrink: 0,
+    borderRadius: 12,
+    backgroundColor: '#EEF4FF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  whyIcon: {
+    fontSize: 19,
+  },
+
+  whyCardTitle: {
+    color: '#12224F',
+    fontSize: 13,
+    fontWeight: '900',
+  },
+
+  whyCardText: {
+    color: '#71809A',
+    fontSize: 11,
+    lineHeight: 16,
+    marginTop: 4,
   },
 });

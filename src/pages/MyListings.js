@@ -326,6 +326,23 @@ const MyListings = ({ setActiveTab, openEditCar, onBoostPress }) => {
     return "🚗";
   };
 
+const formatPostedDate = (date) => {
+  if (!date) return "Date not available";
+
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return "Date not available";
+  }
+
+  return parsedDate.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+};
+
+
   const isBoostActive = (listing) => {
     if (listing.boostStatus !== "ACTIVE") return false;
 
@@ -783,18 +800,7 @@ const MyListings = ({ setActiveTab, openEditCar, onBoostPress }) => {
                         </TouchableOpacity>
                       ) : null}
 
-                      {isSold ? (
-                        <TouchableOpacity
-                          style={styles.menuItem}
-                          onPress={() => handleMenuAction(listing, "ACTIVE")}
-                          activeOpacity={0.7}
-                        >
-                          <Text style={styles.menuItemText}>
-                            ↩  Mark Available
-                          </Text>
-                        </TouchableOpacity>
-                      ) : null}
-
+  
                       <TouchableOpacity
                         style={[styles.menuItem, styles.menuItemLast]}
                         onPress={() => handleMenuAction(listing, "DELETE")}
@@ -875,6 +881,14 @@ const MyListings = ({ setActiveTab, openEditCar, onBoostPress }) => {
                     </View>
                   </View>
 
+<View style={styles.postedDateContainer}>
+  <Text style={styles.postedDateIcon}>📅</Text>
+  <Text style={styles.postedDateText}>
+    Posted on: {formatPostedDate(listing.createdAt)}
+  </Text>
+</View>
+
+
                   {listing.status === "ACTIVE" && (
                     <View style={styles.boosterContainer}>
                       {isBoostActive(listing) ? (
@@ -919,33 +933,37 @@ const MyListings = ({ setActiveTab, openEditCar, onBoostPress }) => {
                     </View>
                   )}
 
-                  <View style={styles.actionRow}>
-                    <TouchableOpacity
-                      style={styles.editBtn}
-                      onPress={() => openEditCar?.(listing)}
-                      activeOpacity={0.8}
-                    >
-                      <Text style={styles.editBtnText}>✏️ Edit</Text>
-                    </TouchableOpacity>
+                  
+<View style={styles.actionRow}>
+  {!isSold && (
+    <TouchableOpacity
+      style={styles.editBtn}
+      onPress={() => openEditCar?.(listing)}
+      activeOpacity={0.8}
+    >
+      <Text style={styles.editBtnText}>✏️ Edit</Text>
+    </TouchableOpacity>
+  )}
 
-                    <TouchableOpacity
-                      style={styles.shareBtn}
-                      onPress={() => handleShare(listing)}
-                      activeOpacity={0.8}
-                    >
-                      <Text style={styles.shareBtnText}>↗ Share</Text>
-                    </TouchableOpacity>
+  <TouchableOpacity
+    style={styles.shareBtn}
+    onPress={() => handleShare(listing)}
+    activeOpacity={0.8}
+  >
+    <Text style={styles.shareBtnText}>↗ Share</Text>
+  </TouchableOpacity>
 
-                    <TouchableOpacity
-                      style={styles.deleteBtn}
-                      onPress={() => handleDelete(listing._id)}
-                      activeOpacity={0.8}
-                      accessibilityRole="button"
-                      accessibilityLabel="Delete listing"
-                    >
-                      <Text style={styles.deleteBtnText}>🗑️</Text>
-                    </TouchableOpacity>
-                  </View>
+  <TouchableOpacity
+    style={styles.deleteBtn}
+    onPress={() => handleDelete(listing._id)}
+    activeOpacity={0.8}
+    accessibilityRole="button"
+    accessibilityLabel="Delete listing"
+  >
+    <Text style={styles.deleteBtnText}>🗑️</Text>
+  </TouchableOpacity>
+</View>
+
                 </View>
               </View>
             );
@@ -968,6 +986,26 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#F4F7FC",
   },
+
+
+postedDateContainer: {
+  flexDirection: "row",
+  alignItems: "center",
+  marginTop: 10,
+  paddingHorizontal: 4,
+},
+
+postedDateIcon: {
+  fontSize: 13,
+  marginRight: 7,
+},
+
+postedDateText: {
+  fontSize: 12,
+  color: "#64748B",
+  fontWeight: "600",
+},
+
 
   // Bottom space keeps the last card and the "Back" link clear of the
   // bottom tab bar and the floating Sell button.

@@ -47,38 +47,39 @@ export const styles = StyleSheet.create({
     backgroundColor: BG,
   },
 
+  // Bottom space keeps the last card clear of the floating Sell button.
   contentContainer: {
     width: '100%',
     maxWidth: 900,
     alignSelf: 'center',
     paddingHorizontal: 14,
-    paddingTop: 16,
-    paddingBottom: 28,
+    paddingTop: 12,
+    paddingBottom: 40,
   },
 
   /* ---------- Header + progress ---------- */
   header: {
-    marginBottom: 14,
+    marginBottom: 12,
   },
 
   title: {
-    fontSize: 26,
-    lineHeight: 32,
+    fontSize: 23,
+    lineHeight: 28,
     fontWeight: '800',
     color: NAVY,
-    marginBottom: 4,
+    marginBottom: 3,
   },
 
   subtitle: {
-    fontSize: 13.5,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 18,
     color: MUTED,
   },
 
   progressCard: {
-    marginTop: 14,
-    padding: 14,
-    borderRadius: 16,
+    marginTop: 10,
+    padding: 12,
+    borderRadius: 14,
     backgroundColor: WHITE,
     borderWidth: 1,
     borderColor: BORDER,
@@ -89,7 +90,7 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 9,
+    marginBottom: 8,
   },
 
   progressLabel: {
@@ -105,7 +106,7 @@ export const styles = StyleSheet.create({
   },
 
   progressTrack: {
-    height: 8,
+    height: 7,
     borderRadius: 4,
     backgroundColor: '#E8EEFB',
     overflow: 'hidden',
@@ -122,8 +123,8 @@ export const styles = StyleSheet.create({
     width: '100%',
     backgroundColor: WHITE,
     borderRadius: 18,
-    padding: 18,
-    marginBottom: 14,
+    padding: 16,
+    marginBottom: 12,
     borderWidth: 1,
     borderColor: BORDER,
     ...cardShadow,
@@ -132,7 +133,7 @@ export const styles = StyleSheet.create({
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingBottom: 12,
+    paddingBottom: 10,
     marginBottom: 2,
     borderBottomWidth: 1,
     borderBottomColor: '#EEF2F8',
@@ -164,8 +165,8 @@ export const styles = StyleSheet.create({
     fontSize: 12.5,
     fontWeight: '700',
     color: LABEL,
-    marginBottom: 8,
-    marginTop: 16,
+    marginBottom: 7,
+    marginTop: 14,
   },
 
   input: {
@@ -216,10 +217,10 @@ export const styles = StyleSheet.create({
   },
 
   helperText: {
-    fontSize: 11.5,
+    fontSize: 12,
     lineHeight: 16,
     color: MUTED,
-    marginTop: 6,
+    marginTop: 8,
   },
 
   pricePreview: {
@@ -253,7 +254,7 @@ export const styles = StyleSheet.create({
     marginTop: 6,
   },
 
-  /* ---------- Select field (brand / location) ---------- */
+  /* ---------- Select field (brand / model / location) ---------- */
   dropdownInput: {
     width: '100%',
     minHeight: 48,
@@ -341,7 +342,7 @@ export const styles = StyleSheet.create({
     marginTop: 3,
   },
 
-  /* ---------- Bottom sheet (brand picker) ---------- */
+  /* ---------- Bottom sheet (brand / model picker) ---------- */
   dropdownOverlay: {
     flex: 1,
     backgroundColor: 'rgba(16,24,40,0.5)',
@@ -661,8 +662,8 @@ export const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: BORDER,
     paddingHorizontal: 14,
-    paddingTop: 10,
-    paddingBottom: Platform.OS === 'ios' ? 22 : 10,
+    paddingTop: 8,
+    paddingBottom: Platform.OS === 'ios' ? 20 : 8,
     ...Platform.select({
       web: { boxShadow: '0px -4px 16px rgba(16, 27, 54, 0.06)' },
       android: { elevation: 10 },
@@ -680,7 +681,7 @@ export const styles = StyleSheet.create({
     flexWrap: 'wrap',
     alignItems: 'center',
     columnGap: 12,
-    rowGap: 10,
+    rowGap: 8,
   },
 
   footerPriceBox: {
@@ -697,7 +698,7 @@ export const styles = StyleSheet.create({
   },
 
   footerPrice: {
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: '900',
     color: NAVY,
     marginTop: 1,
@@ -706,7 +707,7 @@ export const styles = StyleSheet.create({
   submitButton: {
     width: '100%',
     flexBasis: '100%',
-    minHeight: 52,
+    minHeight: 48,
     backgroundColor: BLUE,
     borderRadius: 14,
     flexDirection: 'row',
