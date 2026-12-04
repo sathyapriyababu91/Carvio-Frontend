@@ -70,9 +70,9 @@ export const extra = StyleSheet.create({
   },
 
   panelTitleMobile: {
-    fontSize: 26,
-    lineHeight: 32,
-    letterSpacing: -0.7,
+    fontSize: 22,
+    lineHeight: 28,
+    letterSpacing: -0.5,
   },
 
   panelTitleAccent: {
@@ -88,9 +88,9 @@ export const extra = StyleSheet.create({
   },
 
   panelSubMobile: {
-    fontSize: 13,
-    lineHeight: 19,
-    marginTop: 6,
+    fontSize: 12.5,
+    lineHeight: 18,
+    marginTop: 4,
   },
 
   /* ---------- SEARCH ---------- */
@@ -216,8 +216,9 @@ export const extra = StyleSheet.create({
 
   trustWrapMobile: {
     flexWrap: 'nowrap',
-    gap: 8,
-    marginTop: 14,
+    alignItems: 'stretch',
+    gap: 6,
+    marginTop: 10,
   },
 
   trustPillMobile: {
@@ -225,20 +226,23 @@ export const extra = StyleSheet.create({
     minWidth: 0,
     flexDirection: 'column',
     justifyContent: 'center',
-    paddingHorizontal: 6,
-    paddingVertical: 10,
-    borderRadius: 14,
+    paddingHorizontal: 4,
+    paddingVertical: 7,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#D6E4FF',
   },
 
   trustPillIconMobile: {
     marginRight: 0,
-    marginBottom: 4,
-    fontSize: 16,
+    marginBottom: 2,
+    fontSize: 14,
   },
 
   trustPillTextMobile: {
     textAlign: 'center',
-    fontSize: 11,
+    fontSize: 10,
+    lineHeight: 13,
   },
 
   /* ---------- BUTTONS ---------- */

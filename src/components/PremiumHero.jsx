@@ -11,11 +11,9 @@ import {
 import { styles } from '../styles/PremiumHero.styles';
 import { extra } from '../styles/PremiumHero.extra.styles';
 import HomeListings from './HomeListings';
+import SmartTools from './SmartTools';
 
-// MAIN BANNER PICTURE (single image, text is already inside the picture)
 const BANNER_IMAGE = require('../assets/baner.jpeg');
-
-// CATEGORY CARDS
 
 const VEHICLE_CATEGORIES = [
   {
@@ -56,14 +54,11 @@ export default function PremiumHero({
   const { width } = useWindowDimensions();
 
   const isMobile = width < 768;
-  // Below 900px the picture and the text panel sit one under the other.
   const isStacked = width < 900;
 
   const [selectedType, setSelectedType] = useState('');
   const [failedImages, setFailedImages] = useState({});
 
-  // Picture size is worked out from the picture's own shape (1200 x 896),
-  // so the whole picture is always visible and never cropped or zoomed.
   const contentWidth = Math.min(width - 64, 1180);
 
   const bannerWidth = isMobile
@@ -74,36 +69,15 @@ export default function PremiumHero({
 
   const bannerHeight = Math.round(bannerWidth * (896 / 1200));
 
-  // Four cards share one row on a phone, so the card names get smaller on
-  // very narrow screens (they must never break in the middle of a word).
-  const phoneTitleSize = width < 340 ? 9 : width < 380 ? 10 : 10.5;
-
-  // RTO card: opens the RTO page directly.
   const openRTO = () => {
     setActiveTab('RTO');
   };
 
   return (
-    <View
-      style={[
-        styles.heroContainer,
-        isMobile && styles.heroMobile,
-      ]}
-    >
+    <View style={[styles.heroContainer, isMobile && styles.heroMobile]}>
       {/* MAIN HERO: PICTURE + SEARCH PANEL */}
-
-      <View
-        style={[
-          styles.bannerWrap,
-          isMobile && styles.bannerWrapMobile,
-        ]}
-      >
-        <View
-          style={[
-            extra.heroRow,
-            isStacked && extra.heroRowStacked,
-          ]}
-        >
+      <View style={[styles.bannerWrap, isMobile && styles.bannerWrapMobile]}>
+        <View style={[extra.heroRow, isStacked && extra.heroRowStacked]}>
           <Pressable
             onPress={() => setActiveTab('BUY CARS')}
             style={({ pressed }) => [
@@ -137,34 +111,19 @@ export default function PremiumHero({
             </Text>
 
             <Text
-              style={[
-                extra.panelTitle,
-                isMobile && extra.panelTitleMobile,
-              ]}
+              style={[extra.panelTitle, isMobile && extra.panelTitleMobile]}
             >
               Find it. Chat.{' '}
-              <Text style={extra.panelTitleAccent}>
-                Drive it home.
-              </Text>
+              <Text style={extra.panelTitleAccent}>Drive it home.</Text>
             </Text>
 
-            <Text
-              style={[
-                extra.panelSub,
-                isMobile && extra.panelSubMobile,
-              ]}
-            >
-              Browse verified cars, bikes and commercial vehicles,
-              and chat directly with the seller.
+            <Text style={[extra.panelSub, isMobile && extra.panelSubMobile]}>
+              Browse verified cars, bikes and commercial vehicles, and chat
+              directly with the seller.
             </Text>
-
-            {/* TRUST */}
 
             <View
-              style={[
-                extra.trustWrap,
-                isMobile && extra.trustWrapMobile,
-              ]}
+              style={[extra.trustWrap, isMobile && extra.trustWrapMobile]}
             >
               {TRUST_POINTS.map((point) => (
                 <View
@@ -182,7 +141,6 @@ export default function PremiumHero({
                   >
                     {point.icon}
                   </Text>
-
                   <Text
                     style={[
                       extra.trustPillText,
@@ -194,14 +152,11 @@ export default function PremiumHero({
                 </View>
               ))}
             </View>
-
-
           </View>
         </View>
       </View>
 
       {/* VEHICLE CATEGORIES */}
-
       <View
         style={[
           styles.categorySection,
@@ -217,22 +172,13 @@ export default function PremiumHero({
           <View
             style={[
               styles.categoryHeading,
-              isMobile &&
-                styles.categoryHeadingMobile,
+              isMobile && styles.categoryHeadingMobile,
             ]}
           >
             <View>
-              <Text style={styles.sectionEyebrow}>
-                EXPLORE CARVIO
-              </Text>
-
-              <Text style={styles.sectionTitle}>
-                Find the right vehicle
-              </Text>
-
-              <Text style={styles.sectionSub}>
-                Browse from our categories
-              </Text>
+              <Text style={styles.sectionEyebrow}>EXPLORE CARVIO</Text>
+              <Text style={styles.sectionTitle}>Find the right vehicle</Text>
+              <Text style={styles.sectionSub}>Browse from our categories</Text>
             </View>
 
             <Pressable
@@ -246,8 +192,7 @@ export default function PremiumHero({
               <Text
                 style={[
                   styles.viewAllText,
-                  isMobile &&
-                    styles.viewAllTextMobile,
+                  isMobile && styles.viewAllTextMobile,
                 ]}
               >
                 View all →
@@ -255,44 +200,34 @@ export default function PremiumHero({
             </Pressable>
           </View>
 
-          {/* THREE CATEGORY IMAGES */}
-
+          {/* FOUR CATEGORY CARDS: Cars, Two Wheelers, Commercial, RTO */}
           <View
             style={[
               styles.categoryRow,
               isMobile && styles.categoryRowMobile,
-              // flex: 0 becomes "0 1 0%" on the web and squashes the row to
-              // zero height; an automatic size keeps the cards in the layout.
               isMobile && rto.rowFix,
+              isMobile && rto.gridPhone,
             ]}
           >
             {VEHICLE_CATEGORIES.map((category) => {
-              const isSelected =
-                selectedType === category.value;
-
-              const categoryImageOk =
-                !failedImages[category.image];
+              const isSelected = selectedType === category.value;
+              const categoryImageOk = !failedImages[category.image];
 
               return (
                 <Pressable
                   key={category.title}
                   onPress={() =>
-                    setSelectedType(
-                      isSelected ? '' : category.value
-                    )
+                    setSelectedType(isSelected ? '' : category.value)
                   }
                   style={({ pressed }) => [
                     styles.categoryCard,
-                    isMobile &&
-                      styles.categoryCardMobile,
-                    isSelected &&
-                      styles.categoryCardActive,
+                    isMobile && styles.categoryCardMobile,
+                    isMobile && rto.cardPhone,
+                    isSelected && styles.categoryCardActive,
                     pressed && styles.cardPressed,
                   ]}
                   accessibilityRole="button"
-                  accessibilityState={{
-                    selected: isSelected,
-                  }}
+                  accessibilityState={{ selected: isSelected }}
                   accessibilityLabel={`${category.title}. ${category.description}`}
                 >
                   {({ hovered }) => (
@@ -306,8 +241,7 @@ export default function PremiumHero({
                           }
                           style={[
                             styles.categoryImage,
-                            hovered &&
-                              styles.categoryImageHover,
+                            hovered && styles.categoryImageHover,
                           ]}
                           resizeMode="cover"
                           onError={() =>
@@ -318,32 +252,28 @@ export default function PremiumHero({
                           }
                         />
                       ) : (
-                        <View
-                          style={
-                            styles.categoryImageFallback
-                          }
-                        />
+                        <View style={styles.categoryImageFallback} />
                       )}
 
                       <View style={styles.categoryShade} />
 
-                      <View
-                        style={[
-                          styles.categoryBadge,
-                          isSelected &&
-                            styles.categoryBadgeActive,
-                        ]}
-                      >
-                        <Text style={styles.categoryBadgeText}>
-                          {isSelected ? '✓' : '→'}
-                        </Text>
-                      </View>
+                      {!isMobile || isSelected ? (
+                        <View
+                          style={[
+                            styles.categoryBadge,
+                            isSelected && styles.categoryBadgeActive,
+                          ]}
+                        >
+                          <Text style={styles.categoryBadgeText}>
+                            {isSelected ? '✓' : '→'}
+                          </Text>
+                        </View>
+                      ) : null}
 
                       <View
                         style={[
                           styles.categoryTextWrap,
-                          isMobile &&
-                            styles.categoryTextWrapMobile,
+                          isMobile && styles.categoryTextWrapMobile,
                           isMobile && rto.textWrapPhone,
                         ]}
                       >
@@ -351,20 +281,15 @@ export default function PremiumHero({
                           numberOfLines={isMobile ? 2 : 1}
                           style={[
                             styles.categoryTitle,
-                            isMobile &&
-                              styles.categoryTitleMobile,
+                            isMobile && styles.categoryTitleMobile,
                             isMobile && rto.titlePhone,
-                            isMobile && { fontSize: phoneTitleSize },
                           ]}
                         >
                           {category.title}
                         </Text>
 
                         {!isMobile ? (
-                          <Text
-                            numberOfLines={1}
-                            style={styles.categoryDesc}
-                          >
+                          <Text numberOfLines={1} style={styles.categoryDesc}>
                             {category.description}
                           </Text>
                         ) : null}
@@ -375,15 +300,13 @@ export default function PremiumHero({
               );
             })}
 
-            {/* RTO CARD: fourth card in the row, same size as the others.
-                Charcoal + amber colours match the silver car, the dusk
-                bike and the sunset truck pictures. */}
-
+            {/* RTO CARD */}
             <Pressable
               onPress={openRTO}
               style={({ pressed }) => [
                 styles.categoryCard,
                 isMobile && styles.categoryCardMobile,
+                isMobile && rto.cardPhone,
                 rto.tile,
                 pressed && styles.cardPressed,
               ]}
@@ -394,30 +317,28 @@ export default function PremiumHero({
               <View style={rto.glowSoft} />
 
               <View style={rto.center}>
-                <Text
-                  style={[
-                    rto.bigText,
-                    isMobile && rto.bigTextPhone,
-                    isMobile && width < 340 && rto.bigTextTiny,
-                  ]}
-                >
+                <Text style={[rto.bigText, isMobile && rto.bigTextPhone]}>
                   RTO
                 </Text>
-
                 <View style={[rto.bar, isMobile && rto.barPhone]} />
+                <Text style={rto.finderText}>Code Finder</Text>
               </View>
 
-              <View style={styles.categoryBadge}>
-                <Text style={styles.categoryBadgeText}>→</Text>
-              </View>
+              {!isMobile ? (
+                <View style={styles.categoryBadge}>
+                  <Text style={styles.categoryBadgeText}>→</Text>
+                </View>
+              ) : null}
             </Pressable>
           </View>
+
+          {/* SMART TOOLS: RC Check | Price Estimate | EMI (tiles + bottom sheets) */}
+          <SmartTools isMobile={isMobile} />
         </View>
 
         <View style={styles.listingsSpace} />
 
         {/* FILTERED HOME LISTINGS */}
-
         <HomeListings
           vehicleType={selectedType}
           setActiveTab={setActiveTab}
@@ -425,14 +346,13 @@ export default function PremiumHero({
           onOpenVehicle={onOpenVehicle}
         />
 
-       
-
         {/* WHY CARVIO SECTION */}
-
         <View style={[rto.whySection, isMobile && rto.whySectionMobile]}>
           <Text style={rto.whyEyebrow}>THE CARVIO ADVANTAGE</Text>
           <Text style={rto.whyTitle}>Why CARVIO?</Text>
-          <Text style={rto.whySubtitle}>A smarter way to find your next vehicle.</Text>
+          <Text style={rto.whySubtitle}>
+            A smarter way to find your next vehicle.
+          </Text>
 
           <View style={rto.whyCards}>
             <View style={rto.whyItem}>
@@ -441,7 +361,9 @@ export default function PremiumHero({
               </View>
               <View style={rto.whyItemText}>
                 <Text style={rto.whyCardTitle}>Easy Vehicle Discovery</Text>
-                <Text style={rto.whyCardText}>Find cars, bikes and commercial vehicles in one place.</Text>
+                <Text style={rto.whyCardText}>
+                  Find cars, bikes and commercial vehicles in one place.
+                </Text>
               </View>
             </View>
 
@@ -453,7 +375,9 @@ export default function PremiumHero({
               </View>
               <View style={rto.whyItemText}>
                 <Text style={rto.whyCardTitle}>Direct Seller Connection</Text>
-                <Text style={rto.whyCardText}>Chat directly with sellers and get the details you need.</Text>
+                <Text style={rto.whyCardText}>
+                  Chat directly with sellers and get the details you need.
+                </Text>
               </View>
             </View>
 
@@ -465,7 +389,9 @@ export default function PremiumHero({
               </View>
               <View style={rto.whyItemText}>
                 <Text style={rto.whyCardTitle}>Save Your Favourites</Text>
-                <Text style={rto.whyCardText}>Keep the vehicles you like together for easy access.</Text>
+                <Text style={rto.whyCardText}>
+                  Keep the vehicles you like together for easy access.
+                </Text>
               </View>
             </View>
           </View>
@@ -475,16 +401,12 @@ export default function PremiumHero({
   );
 }
 
-// RTO card styles. They are kept here so PremiumHero.styles.js stays as it is.
+// RTO card + Why CARVIO styles
 const rto = StyleSheet.create({
-  // Charcoal slate: goes with the silver car, the dusk bike and the
-  // sunset truck pictures.
   tile: {
     backgroundColor: '#1F2937',
     borderColor: 'rgba(255,255,255,0.10)',
   },
-
-  // Amber glow (sunset colour from the bike and truck pictures).
   glow: {
     position: 'absolute',
     top: -60,
@@ -494,8 +416,6 @@ const rto = StyleSheet.create({
     borderRadius: 80,
     backgroundColor: 'rgba(245,158,11,0.32)',
   },
-
-  // Soft silver glow (colour of the car picture).
   glowSoft: {
     position: 'absolute',
     bottom: -70,
@@ -505,8 +425,6 @@ const rto = StyleSheet.create({
     borderRadius: 85,
     backgroundColor: 'rgba(148,163,184,0.22)',
   },
-
-  // The word RTO sits in the middle of the card.
   center: {
     position: 'absolute',
     top: 0,
@@ -516,24 +434,22 @@ const rto = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-
   bigText: {
     fontSize: 36,
     fontWeight: '900',
     letterSpacing: 5,
     color: '#FFFFFF',
   },
-
   bigTextPhone: {
-    fontSize: 17,
-    letterSpacing: 1.5,
+    fontSize: 24,
+    letterSpacing: 3,
   },
-
-  bigTextTiny: {
-    fontSize: 14,
-    letterSpacing: 1,
+  finderText: {
+    marginTop: 6,
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#D1D5DB',
   },
-
   bar: {
     width: 40,
     height: 4,
@@ -541,64 +457,68 @@ const rto = StyleSheet.create({
     marginTop: 8,
     backgroundColor: '#F59E0B',
   },
-
   barPhone: {
     width: 22,
     height: 3,
     marginTop: 5,
   },
-
-  // Phone: four cards in one row, so the text is smaller.
   rowFix: {
     flexGrow: 0,
     flexShrink: 0,
     flexBasis: 'auto',
     gap: 6,
   },
-
+  gridPhone: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: 0,
+    rowGap: 10,
+  },
+  cardPhone: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: '48.5%',
+    width: '48.5%',
+    height: 112,
+    borderRadius: 16,
+  },
   textWrapPhone: {
-    paddingHorizontal: 6,
+    paddingHorizontal: 10,
     paddingBottom: 9,
   },
-
   titlePhone: {
-    fontSize: 10.5,
-    lineHeight: 12,
+    fontSize: 14,
+    lineHeight: 18,
     letterSpacing: 0,
   },
-
-  // Compact CARVIO benefits section below the home listings.
   whySection: {
     width: '100%',
     marginTop: 28,
-    marginBottom: 24,
+    marginBottom: 80,
     padding: 22,
     borderRadius: 20,
     backgroundColor: '#F7F9FC',
     borderWidth: 1,
     borderColor: '#E7ECF5',
   },
-
   whySectionMobile: {
     marginTop: 22,
     padding: 14,
     borderRadius: 16,
   },
-
   whyEyebrow: {
     color: '#2F6FED',
     fontSize: 10,
     fontWeight: '900',
     letterSpacing: 1.5,
   },
-
   whyTitle: {
     color: '#12224F',
     fontSize: 22,
     fontWeight: '900',
     marginTop: 5,
   },
-
   whySubtitle: {
     color: '#71809A',
     fontSize: 12,
@@ -606,8 +526,6 @@ const rto = StyleSheet.create({
     marginTop: 5,
     marginBottom: 16,
   },
-
-  // One compact card containing all three benefits.
   whyCards: {
     width: '100%',
     paddingHorizontal: 14,
@@ -617,25 +535,21 @@ const rto = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#E7ECF5',
   },
-
   whyItem: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     paddingVertical: 12,
   },
-
   whyItemText: {
     flex: 1,
     minWidth: 0,
   },
-
   whyDivider: {
     height: 1,
     backgroundColor: '#E7ECF5',
     marginLeft: 50,
   },
-
   whyIconWrap: {
     width: 38,
     height: 38,
@@ -645,17 +559,14 @@ const rto = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-
   whyIcon: {
     fontSize: 19,
   },
-
   whyCardTitle: {
     color: '#12224F',
     fontSize: 13,
     fontWeight: '900',
   },
-
   whyCardText: {
     color: '#71809A',
     fontSize: 11,

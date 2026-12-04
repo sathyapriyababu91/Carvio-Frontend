@@ -11,16 +11,36 @@ import {
   Platform,
   ActivityIndicator,
   Linking,
+  Dimensions,
 } from 'react-native';
 
-const API = 'https://carvio-backend.onrender.com/feedbacks';
+import { API_URL, SUPPORT_EMAIL } from '../utils/config';
 
-// CHANGE THIS to the real CARVIO support email address.
-const SUPPORT_EMAIL = 'support@carvio.in';
+// Same server address as the rest of the app (utils/config).
+// (Before, this screen always sent feedback to the live server, even
+// while you were testing on localhost.)
+const API = `${API_URL}/feedbacks`;
 
 // outlineStyle is a web-only style; keep it away from native platforms.
 const WEB_NO_OUTLINE =
   Platform.OS === 'web' ? { outlineStyle: 'none' } : {};
+
+// Web uses boxShadow (the old shadow* props are deprecated there).
+// rgb is a string like "15,28,69".
+const shadow = (rgb, y, blur, opacity, elevation) =>
+  Platform.OS === 'web'
+    ? { boxShadow: `0 ${y}px ${blur}px rgba(${rgb},${opacity})` }
+    : {
+        shadowColor: `rgb(${rgb})`,
+        shadowOffset: { width: 0, height: y },
+        shadowOpacity: opacity,
+        shadowRadius: blur / 2,
+        elevation,
+      };
+
+// Phones get smaller text and spacing; tablet / laptop stay as before.
+const IS_PHONE = Dimensions.get('window').width < 600;
+const size = (phone, wide) => (IS_PHONE ? phone : wide);
 
 // Questions people ask most. Each one answers from how the app works.
 const FAQS = [
@@ -44,6 +64,18 @@ const FAQS = [
     answer:
       'Use the form above and choose "Car Listing Issue". Add the vehicle name and what went wrong so we can look into it quickly.',
   },
+  {
+    question: 'How do I delete my account?',
+    answer:
+      'Go to Account and tap "Delete Account", or use the link at the bottom of this page. Your profile, listings, favourites and chats will be deleted permanently.',
+  },
+];
+
+// Links at the bottom of the page.
+const LEGAL_LINKS = [
+  { icon: '🛡️', title: 'Privacy Policy', tab: 'PRIVACY POLICY' },
+  { icon: '📄', title: 'Terms of Service', tab: 'TERMS' },
+  { icon: '🗑️', title: 'Delete Account', tab: 'DELETE ACCOUNT', danger: true },
 ];
 
 // TextInput with a blue focus highlight (UI only)
@@ -90,96 +122,122 @@ export default function HelpSupport({ setActiveTab }) {
     }
   };
 
-  const handleSubmit = async () => {
-    if (
-      !name.trim() ||
-      !phone.trim() ||
-      !message.trim()
-    ) {
-      showMessage(
-        'Missing Details',
-        'Please enter your name, phone number and feedback message.'
-      );
-      return;
+ 
+const handleSubmit = async () => {
+  if (loading) return;
+
+  if (!name.trim() || !phone.trim() || !message.trim()) {
+    showMessage(
+      'Missing Details',
+      'Please enter your name, phone number and feedback message.'
+    );
+    return;
+  }
+
+  if (!/^[6-9]\d{9}$/.test(phone.trim())) {
+    showMessage(
+      'Invalid Phone Number',
+      'Please enter a valid 10-digit Indian mobile number.'
+    );
+    return;
+  }
+
+  try {
+    setLoading(true);
+
+    const response = await fetch(API, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        name: name.trim(),
+        phone: phone.trim(),
+        category: category.trim(),
+        message: message.trim(),
+      }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || 'Unable to submit feedback.');
     }
 
-    if (!/^[6-9]\d{9}$/.test(phone.trim())) {
-      showMessage(
-        'Invalid Phone Number',
-        'Please enter a valid 10-digit Indian mobile number.'
-      );
-      return;
-    }
+    showMessage(
+      'Thank You!',
+      data.emailSent
+        ? 'Your feedback was submitted successfully. Our support team received an email notification.'
+        : 'Your feedback was saved successfully, but the email notification could not be sent.'
+    );
 
-    if (loading) return;
+    setName('');
+    setPhone('');
+    setCategory('General Support');
+    setMessage('');
+  } catch (error) {
+    console.error('FEEDBACK SUBMISSION ERROR:', error);
 
-    try {
-      setLoading(true);
+    showMessage(
+      'Submission Failed',
+      error.message || 'Please check your internet connection and try again.'
+    );
+  } finally {
+    setLoading(false);
+  }
+};
+ 
+const handleEmailSupport = async () => {
+  const email = String(SUPPORT_EMAIL || '').trim();
 
-      const response = await fetch(API, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          name: name.trim(),
-          phone: phone.trim(),
-          category,
-          message: message.trim(),
-        }),
-      });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    showMessage(
+      'Email Not Available',
+      'CARVIO support email address is not configured correctly.'
+    );
+    return;
+  }
 
-      const data = await response.json();
+  const subject = encodeURIComponent('CARVIO Support Request');
 
-      if (!response.ok) {
-        const serverError = new Error(
-          data.message || 'Unable to submit feedback.'
-        );
+  const body = encodeURIComponent(
+    `Hello CARVIO Support Team,
 
-        // Mark errors that came from the server so the real reason is shown
-        serverError.fromServer = true;
+I need help with CARVIO.
 
-        throw serverError;
+Name: ${name.trim() || 'Not provided'}
+Phone: ${phone.trim() || 'Not provided'}
+
+Please help me with my request.
+
+Thank you,
+CARVIO User`
+  );
+
+  const mailtoUrl = `mailto:${email}?subject=${subject}&body=${body}`;
+
+  try {
+    if (Platform.OS === 'web') {
+      window.location.href = mailtoUrl;
+    } else {
+      const supported = await Linking.canOpenURL(mailtoUrl);
+
+      if (!supported) {
+        throw new Error('No email application is available.');
       }
 
-      showMessage(
-        'Thank You!',
-        'Your feedback has been submitted successfully to CARVIO Support.'
-      );
-
-      setName('');
-      setPhone('');
-      setCategory('General Support');
-      setMessage('');
-    } catch (error) {
-      console.error('FEEDBACK SUBMISSION ERROR:', error);
-
-      showMessage(
-        'Submission Failed',
-        error.fromServer
-          ? error.message
-          : 'Unable to submit feedback. Please check your internet connection and try again.'
-      );
-    } finally {
-      setLoading(false);
+      await Linking.openURL(mailtoUrl);
     }
-  };
+  } catch (error) {
+    console.error('EMAIL OPEN ERROR:', error);
 
-  const handleEmailSupport = async () => {
-    try {
-      await Linking.openURL(
-        `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
-          'CARVIO Support Request'
-        )}`
-      );
-    } catch (error) {
-      showMessage(
-        'Unable to Open Email',
-        `Please write to us at ${SUPPORT_EMAIL}`
-      );
-    }
-  };
-
+    showMessage(
+      'Unable to Open Email',
+      `Please send your email manually to ${email}`
+    );
+  }
+};
   return (
     <ScrollView
       style={styles.container}
@@ -188,7 +246,7 @@ export default function HelpSupport({ setActiveTab }) {
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.hero}>
-        <View pointerEvents="none" style={styles.heroGlow} />
+        <View style={styles.heroGlow} />
 
         <Text style={styles.tag}>
           CARVIO SUPPORT CENTER
@@ -395,6 +453,8 @@ export default function HelpSupport({ setActiveTab }) {
         })}
       </View>
 
+      
+
       <TouchableOpacity
         style={styles.backButton}
         activeOpacity={0.7}
@@ -414,8 +474,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#F6F8FC',
   },
   content: {
-    paddingHorizontal: 20,
-    paddingTop: 28,
+    paddingHorizontal: size(12, 20),
+    paddingTop: size(14, 28),
     paddingBottom: 40,
     width: '100%',
     maxWidth: 900,
@@ -423,16 +483,13 @@ const styles = StyleSheet.create({
   },
   hero: {
     backgroundColor: '#0F1C45',
-    borderRadius: 24,
-    padding: 28,
-    marginBottom: 22,
+    borderRadius: size(18, 24),
+    padding: size(18, 28),
+    marginBottom: size(14, 22),
     overflow: 'hidden',
-    shadowColor: '#0F1C45',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.18,
-    shadowRadius: 18,
-    elevation: 4,
+    ...shadow('15,28,69', 10, 36, 0.18, 4),
   },
+  // pointerEvents is given in the style (the prop is deprecated).
   heroGlow: {
     position: 'absolute',
     top: -100,
@@ -441,31 +498,32 @@ const styles = StyleSheet.create({
     height: 280,
     borderRadius: 140,
     backgroundColor: 'rgba(47,111,237,0.28)',
+    pointerEvents: 'none',
   },
   tag: {
     color: '#76A8FF',
-    fontSize: 12,
+    fontSize: size(10, 12),
     fontWeight: '800',
     letterSpacing: 2,
     marginBottom: 10,
   },
   title: {
     color: '#FFFFFF',
-    fontSize: 30,
+    fontSize: size(22, 30),
     fontWeight: '800',
     letterSpacing: -0.5,
-    marginBottom: 10,
+    marginBottom: size(6, 10),
   },
   subtitle: {
     color: '#C9D4EE',
-    fontSize: 15,
-    lineHeight: 23,
+    fontSize: size(13, 15),
+    lineHeight: size(19, 23),
   },
   heroChips: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
-    marginTop: 18,
+    marginTop: size(12, 18),
   },
   heroChip: {
     paddingHorizontal: 12,
@@ -475,50 +533,46 @@ const styles = StyleSheet.create({
   },
   heroChipText: {
     color: '#E4EDFF',
-    fontSize: 12,
+    fontSize: size(11, 12),
     fontWeight: '700',
   },
   card: {
     backgroundColor: '#FFFFFF',
     borderRadius: 22,
-    padding: 24,
+    padding: size(16, 24),
     borderWidth: 1,
     borderColor: '#E4EAF4',
     marginBottom: 20,
-    shadowColor: '#0F1C45',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.05,
-    shadowRadius: 16,
-    elevation: 2,
+    ...shadow('15,28,69', 8, 32, 0.05, 2),
   },
   cardTitle: {
     color: '#12224F',
-    fontSize: 22,
+    fontSize: size(17, 22),
     fontWeight: '800',
     marginBottom: 8,
   },
   description: {
     color: '#667085',
-    fontSize: 14,
-    lineHeight: 21,
-    marginBottom: 22,
+    fontSize: size(12.5, 14),
+    lineHeight: size(18, 21),
+    marginBottom: size(8, 22),
   },
   label: {
     color: '#25345A',
-    fontSize: 14,
+    fontSize: size(12.5, 14),
     fontWeight: '700',
     marginBottom: 8,
-    marginTop: 14,
+    marginTop: size(12, 14),
   },
   input: {
     width: '100%',
-    minHeight: 52,
+    minHeight: size(44, 52),
     borderWidth: 1.5,
     borderColor: '#D6DCE8',
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    fontSize: 15,
+    fontSize: size(13.5, 15),
     color: '#12224F',
     backgroundColor: '#FAFBFE',
     ...WEB_NO_OUTLINE,
@@ -528,7 +582,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   messageInput: {
-    minHeight: 130,
+    minHeight: size(100, 130),
     paddingTop: 14,
   },
   categoryList: {
@@ -540,8 +594,8 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: '#D6DCE8',
     borderRadius: 24,
-    paddingVertical: 10,
-    paddingHorizontal: 16,
+    paddingVertical: size(7, 10),
+    paddingHorizontal: size(12, 16),
     backgroundColor: '#FFFFFF',
   },
   categorySelected: {
@@ -550,7 +604,7 @@ const styles = StyleSheet.create({
   },
   categoryText: {
     color: '#526079',
-    fontSize: 13.5,
+    fontSize: size(12, 13.5),
     fontWeight: '700',
   },
   categoryTextSelected: {
@@ -564,23 +618,19 @@ const styles = StyleSheet.create({
   },
   submitButton: {
     backgroundColor: '#2F6FED',
-    height: 54,
+    height: size(46, 54),
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 22,
-    shadowColor: '#2F6FED',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.28,
-    shadowRadius: 10,
-    elevation: 3,
+    ...shadow('47,111,237', 6, 20, 0.28, 3),
   },
   submitButtonDisabled: {
     opacity: 0.7,
   },
   submitButtonText: {
     color: '#FFFFFF',
-    fontSize: 15.5,
+    fontSize: size(14, 15.5),
     fontWeight: '800',
   },
   note: {
@@ -593,15 +643,11 @@ const styles = StyleSheet.create({
   contactCard: {
     backgroundColor: '#FFFFFF',
     borderRadius: 22,
-    padding: 22,
+    padding: size(16, 22),
     marginBottom: 20,
     borderWidth: 1,
     borderColor: '#E1E8F5',
-    shadowColor: '#12224F',
-    shadowOffset: { width: 0, height: 7 },
-    shadowOpacity: 0.07,
-    shadowRadius: 15,
-    elevation: 3,
+    ...shadow('18,34,79', 7, 30, 0.07, 3),
   },
   contactHeader: {
     flexDirection: 'row',
@@ -622,19 +668,19 @@ const styles = StyleSheet.create({
   },
   contactTitle: {
     color: '#12224F',
-    fontSize: 23,
+    fontSize: size(18, 23),
     fontWeight: '800',
     marginBottom: 7,
   },
   contactSubtitle: {
     color: '#68758D',
-    fontSize: 13,
+    fontSize: size(12, 13),
     lineHeight: 20,
     maxWidth: 480,
   },
   contactIconCircle: {
-    width: 54,
-    height: 54,
+    width: size(42, 54),
+    height: size(42, 54),
     borderRadius: 27,
     backgroundColor: '#EEF4FF',
     alignItems: 'center',
@@ -642,12 +688,12 @@ const styles = StyleSheet.create({
     marginLeft: 10,
   },
   contactIcon: {
-    fontSize: 25,
+    fontSize: size(19, 25),
   },
   contactEmailBox: {
     backgroundColor: '#F4F7FF',
     borderRadius: 15,
-    padding: 18,
+    padding: size(12, 18),
     borderWidth: 1,
     borderColor: '#E2EAFF',
     marginBottom: 16,
@@ -661,11 +707,11 @@ const styles = StyleSheet.create({
   },
   contactEmail: {
     color: '#12224F',
-    fontSize: 19,
+    fontSize: size(14, 19),
     fontWeight: '800',
   },
   emailButton: {
-    height: 49,
+    height: size(44, 49),
     borderRadius: 12,
     backgroundColor: '#2F6FED',
     alignItems: 'center',
@@ -681,14 +727,14 @@ const styles = StyleSheet.create({
   faqCard: {
     backgroundColor: '#FFFFFF',
     borderRadius: 22,
-    padding: 22,
+    padding: size(16, 22),
     marginBottom: 20,
     borderWidth: 1,
     borderColor: '#E4EAF4',
   },
   faqTitle: {
     color: '#12224F',
-    fontSize: 19,
+    fontSize: size(16, 19),
     fontWeight: '800',
   },
   faqSubtitle: {
@@ -716,7 +762,7 @@ const styles = StyleSheet.create({
   faqQuestion: {
     flex: 1,
     color: '#25345A',
-    fontSize: 14.5,
+    fontSize: size(13, 14.5),
     fontWeight: '700',
     lineHeight: 21,
   },
@@ -742,11 +788,12 @@ const styles = StyleSheet.create({
   },
   faqAnswer: {
     color: '#526079',
-    fontSize: 13.5,
+    fontSize: size(12.5, 13.5),
     lineHeight: 21,
     paddingBottom: 12,
     paddingRight: 38,
   },
+
 
   backButton: {
     alignSelf: 'flex-start',

@@ -1,4 +1,3 @@
-
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
@@ -8,6 +7,7 @@ import {
   Linking,
   Platform,
   Pressable,
+  StyleSheet,
   Text,
   View,
   useWindowDimensions,
@@ -50,6 +50,14 @@ const getLocationText = (location) => {
 
   return looksLikeCoordinates ? '' : text;
 };
+
+// Cards show only "Area, City"; the full address stays on the details page.
+const getShortLocation = (location) =>
+  getLocationText(location)
+    .split(',')
+    .slice(0, 2)
+    .join(',')
+    .trim();
 
 const getPhone = (car) => {
   const seller =
@@ -318,7 +326,7 @@ export default function HomeListings({
           price: Number(car.price) || 0,
 
           location: car.location || 'Location not available',
-          locationText: getLocationText(car.location),
+          locationText: getShortLocation(car.location),
 
           images: Array.isArray(car.images)
             ? car.images.filter(Boolean)
@@ -500,8 +508,13 @@ export default function HomeListings({
   return (
     <View style={styles.section}>
       <View style={styles.headingRow}>
-        <View style={styles.headingTextWrap}>
-          <Text style={styles.heading}>{heading}</Text>
+        <View style={[styles.headingTextWrap, local.headingWrap]}>
+          <Text
+            style={[styles.heading, isMobile && local.headingMobile]}
+            numberOfLines={2}
+          >
+            {heading}
+          </Text>
 
           {!loading && !error ? (
             <Text style={styles.headingCount}>
@@ -880,3 +893,9 @@ export default function HomeListings({
     </View>
   );
 }
+
+// Keeps the heading clear of "View all" on small phones.
+const local = StyleSheet.create({
+  headingWrap: { flex: 1, minWidth: 0, paddingRight: 12 },
+  headingMobile: { fontSize: 18, lineHeight: 23 },
+});

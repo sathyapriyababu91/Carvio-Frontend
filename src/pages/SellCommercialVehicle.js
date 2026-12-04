@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -11,9 +11,11 @@ import {
   Platform,
   KeyboardAvoidingView,
   ActivityIndicator,
+  Linking,
 } from 'react-native';
 
 import { getToken } from '../utils/authStorage';
+import { API_URL } from '../utils/config';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 
@@ -23,6 +25,53 @@ import Bank from '../assets/Bank.png';
 import Loan from '../assets/Loan.png';
 
 import { styles } from '../styles/SellCars.styles';
+
+const ExpoVideoModule =
+  Platform.OS !== 'web' ? require('expo-video') : null;
+
+  function NativeVehicleVideoPreview({ uri }) {
+  const player = ExpoVideoModule.useVideoPlayer(null, (player) => {
+    player.loop = true;
+  });
+
+  useEffect(() => {
+    player.replace(uri);
+  }, [uri, player]);
+
+  return (
+    <ExpoVideoModule.VideoView
+      player={player}
+      style={{
+        width: '100%',
+        height: 220,
+        backgroundColor: '#000',
+        borderRadius: 12,
+        marginBottom: 12,
+      }}
+      nativeControls
+      contentFit="contain"
+    />
+  );
+}
+
+function VehicleVideoPreview({ uri }) {
+  if (Platform.OS === 'web') {
+    return React.createElement('video', {
+      src: uri,
+      controls: true,
+      playsInline: true,
+      style: {
+        width: '100%',
+        height: 220,
+        backgroundColor: '#000',
+        borderRadius: 12,
+        marginBottom: 12,
+      },
+    });
+  }
+
+  return <NativeVehicleVideoPreview uri={uri} />;
+}
 
 const MapsModule =
   Platform.OS !== 'web' ? require('react-native-maps') : null;
@@ -233,6 +282,7 @@ export default function SellCommercialVehicle({
   const [showTypeDropdown, setShowTypeDropdown] = useState(false);
 
   const [photos, setPhotos] = useState([]);
+  const [vehicleVideo, setVehicleVideo] = useState(null);
 
   const [focusedField, setFocusedField] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -242,6 +292,7 @@ const [selectedLocation, setSelectedLocation] = useState(null);
 
 const [locationMode, setLocationMode] = useState('map');
 const [manualCity, setManualCity] = useState('');
+const [manualArea, setManualArea] = useState('');
 const [manualState, setManualState] = useState('');
 const [manualPincode, setManualPincode] = useState('');
 const [locationLoading, setLocationLoading] = useState(false);
@@ -316,6 +367,142 @@ const [locationLoading, setLocationLoading] = useState(false);
     );
   };
 
+  const pickVehicleVideo = async () => {
+  try {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['videos'],
+      allowsEditing: false,
+      quality: 1,
+    });
+
+    if (result.canceled) return;
+
+    const video = result.assets[0];
+
+    if (video.duration && video.duration > 40000) {
+      showAlert(
+        'Video Too Long',
+        'Please select a video under 40 seconds.'
+      );
+      return;
+    }
+
+    if (
+      video.mimeType &&
+      video.mimeType !== 'video/mp4'
+    ) {
+      showAlert(
+  'Invalid Video',
+  'Please select an MP4 video.'
+);
+      return;
+    }
+
+    setVehicleVideo(video);
+  } catch (error) {
+    showAlert('Error', 'Unable to select video.');
+  }
+};
+
+
+  const uploadVehicleVideo = async (video) => {
+  const formData = new FormData();
+
+  if (Platform.OS === 'web') {
+    const videoResponse = await fetch(video.uri);
+    const blob = await videoResponse.blob();
+
+    formData.append(
+      'video',
+      blob,
+      video.fileName || `commercial-${Date.now()}.mp4`
+    );
+  } else {
+    formData.append('video', {
+      uri: video.uri,
+      name: video.fileName || `commercial-${Date.now()}.mp4`,
+      type: video.mimeType || 'video/mp4',
+    });
+  }
+
+  const response = await fetch(`${API_URL}/upload/video`, {
+    method: 'POST',
+    body: formData,
+  });
+
+  const data = await response.json();
+
+  if (!response.ok || !data.success) {
+    throw new Error(
+      data.message || 'Vehicle video verification failed'
+    );
+  }
+
+  return {
+    url: data.videoUrl,
+    publicId: data.public_id,
+    duration: data.duration,
+  };
+};
+
+  const formatAreaAndCity = (area, city) => {
+  const cleanArea = (area || '').trim();
+  const cleanCity = (city || '').trim();
+
+  if (
+    cleanArea &&
+    cleanCity &&
+    cleanArea.toLowerCase() !== cleanCity.toLowerCase()
+  ) {
+    return `${cleanArea}, ${cleanCity}`;
+  }
+
+  return cleanCity || cleanArea || 'Location Selected';
+};
+
+const getStreetLevelAddress = async (latitude, longitude) => {
+  try {
+    const response = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}&zoom=18&addressdetails=1&accept-language=en`
+    );
+
+    if (!response.ok) return null;
+
+    const data = await response.json();
+    const place = data?.address;
+    if (!place) return null;
+
+    const area =
+      place.neighbourhood ||
+      place.residential ||
+      place.quarter ||
+      place.suburb ||
+      place.hamlet ||
+      place.road ||
+      '';
+
+    const city =
+      place.city ||
+      place.town ||
+      place.village ||
+      place.municipality ||
+      place.county ||
+      '';
+
+    if (!area && !city) return null;
+
+    return {
+      area,
+      city,
+      state: place.state || '',
+      pincode: place.postcode || '',
+    };
+  } catch (error) {
+    console.log('STREET ADDRESS ERROR:', error);
+    return null;
+  }
+};
+
   const getLocationDetails = async (latitude, longitude) => {
     try {
       const result = await Location.reverseGeocodeAsync({
@@ -326,19 +513,18 @@ const [locationLoading, setLocationLoading] = useState(false);
       const place = result?.[0];
 
       if (place) {
+        const city = place.city || place.subregion || '';
+        const area = place.district || place.street || place.name || '';
+
         return {
           latitude,
           longitude,
-          city:
-            place.city ||
-            place.district ||
-            place.subregion ||
-            place.name ||
-            '',
+          area,
+          city,
           state: place.region || '',
           country: place.country || '',
           pincode: place.postalCode || '',
-          address: place.formattedAddress || '',
+          address: formatAreaAndCity(area, city),
         };
       }
     } catch (error) {
@@ -348,35 +534,47 @@ const [locationLoading, setLocationLoading] = useState(false);
     return null;
   };
 
-  const getWebLocationDetails = async (latitude, longitude) => {
-    try {
+const getWebLocationDetails = async (latitude, longitude) => {
+  try {
+    let place = await getStreetLevelAddress(latitude, longitude);
+
+    // Backup service (town level) if the first one does not answer.
+    if (!place) {
       const response = await fetch(
         `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`
       );
 
+      if (!response.ok) {
+        throw new Error('Unable to fetch address');
+      }
+
       const data = await response.json();
 
-      console.log('WEB LOCATION RESPONSE:', data);
-
-      return {
-        latitude,
-        longitude,
-        city:
-          data.city ||
-          data.locality ||
-          data.principalSubdivision ||
-          '',
+      place = {
+        area: data.locality || '',
+        city: data.city || data.locality || '',
         state: data.principalSubdivision || '',
-        country: data.countryName || '',
         pincode: data.postcode || '',
-        address: data.localityInfo?.administrative?.[0]?.name || '',
       };
-    } catch (error) {
-      console.log('WEB LOCATION ERROR:', error);
-
-      return null;
     }
-  };
+
+    const area = place.area.trim();
+    const city = place.city.trim();
+
+    return {
+      latitude,
+      longitude,
+      area,
+      city,
+      state: place.state,
+      pincode: place.pincode,
+      address: formatAreaAndCity(area, city),
+    };
+  } catch (error) {
+    console.log('WEB LOCATION ERROR:', error);
+    return null;
+  }
+};
 
   const getLocationDetailsFromCoordinates = async (
     latitude,
@@ -449,11 +647,17 @@ const handleMapPress = async (event) => {
 
   const saveManualLocation = () => {
   const city = manualCity.trim();
+  const area = manualArea.trim();
   const state = manualState.trim();
   const pincode = onlyDigits(manualPincode);
 
   if (!city) {
     showAlert('City Required', 'Please enter your city.');
+    return;
+  }
+
+  if (!area) {
+    showAlert('Area Required', 'Please enter your area.');
     return;
   }
 
@@ -471,13 +675,14 @@ const handleMapPress = async (event) => {
   }
 
   setSelectedLocation({
+    area,
     city,
     state,
     pincode,
     country: 'India',
-    address: `${city}, ${state}, ${pincode}`,
-    latitude: mapRegion.latitude,
-    longitude: mapRegion.longitude,
+    address: formatAreaAndCity(area, city),
+    latitude: null,
+    longitude: null,
   });
 
   setMapVisible(false);
@@ -527,7 +732,10 @@ const openLocationPicker = () => {
         return;
       }
 
-      setSelectedLocation(locationData);
+      setSelectedLocation({
+        ...locationData,
+        accuracy: coordinates.coords.accuracy,
+      });
 
       setMapRegion((currentRegion) => ({
         ...currentRegion,
@@ -568,7 +776,10 @@ const openLocationPicker = () => {
       return;
     }
 
-    setSelectedLocation(locationData);
+    setSelectedLocation({
+      ...locationData,
+      accuracy: currentLocation.coords.accuracy,
+    });
 
     setMapRegion((currentRegion) => ({
       ...currentRegion,
@@ -588,6 +799,15 @@ const openLocationPicker = () => {
     setLocationLoading(false);
   }
 };
+  // The seller can correct the area name (layout / street).
+  const changeArea = (text) => {
+    setSelectedLocation((current) => ({
+      ...current,
+      area: text,
+      address: formatAreaAndCity(text, current.city),
+    }));
+  };
+
   const confirmLocation = () => {
     if (!selectedLocation) {
       showAlert(
@@ -623,13 +843,10 @@ const openLocationPicker = () => {
       });
     }
 
-    const response = await fetch(
-      'https://carvio-backend.onrender.com/upload/image',
-      {
-        method: 'POST',
-        body: formData,
-      }
-    );
+    const response = await fetch(`${API_URL}/upload/image`, {
+      method: 'POST',
+      body: formData,
+    });
 
     const data = await response.json();
 
@@ -787,6 +1004,10 @@ if (Number(price) < 10000) {
         return;
       }
 
+      const uploadedVideoData = vehicleVideo
+        ? await uploadVehicleVideo(vehicleVideo)
+        : null;
+
       const uploadedImageUrls = await uploadAllPhotos();
 
       console.log('CLOUDINARY IMAGE URLS:', uploadedImageUrls);
@@ -819,21 +1040,24 @@ if (Number(price) < 10000) {
         condition: 'Used',
 
         location: [
+          selectedLocation.area,
           selectedLocation.city,
           selectedLocation.state,
           selectedLocation.pincode,
         ]
           .filter(Boolean)
+          .filter((item, index, array) => array.indexOf(item) === index)
           .join(', '),
 
         description: description,
 
         images: uploadedImageUrls,
+        video: uploadedVideoData,
       };
 
       console.log('COMMERCIAL VEHICLE DATA:', vehicleData);
 
-      const response = await fetch('https://carvio-backend.onrender.com/car/add', {
+      const response = await fetch(`${API_URL}/car/add`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -846,7 +1070,7 @@ if (Number(price) < 10000) {
 
       console.log('COMMERCIAL VEHICLE RESPONSE:', data);
 
-      if (!response.ok) {
+      if (!response.ok || data.success === false) {
         showAlert(
           'Error',
           data.message || 'Unable to add commercial vehicle.'
@@ -877,6 +1101,8 @@ if (Number(price) < 10000) {
       setPaymentMethod('');
       setDescription('');
       setPhotos([]);
+      setVehicleVideo(null);
+      setManualArea('');
       setSelectedLocation(null);
       setManualCity('');
       setManualState('');
@@ -901,7 +1127,7 @@ if (Number(price) < 10000) {
     } catch (error) {
       console.log('COMMERCIAL VEHICLE SUBMIT ERROR:', error);
 
-      showAlert('Error', 'Unable to connect to server.');
+      showAlert('Error', error.message || 'Unable to connect to server.');
     } finally {
       setSubmitting(false);
     }
@@ -1208,7 +1434,7 @@ const formattedListingFee =
   {selectedLocation && (
     <View style={styles.locationSummary}>
       <Text style={styles.locationSummaryTitle}>
-        📍 {selectedLocation.city || selectedLocation.address}
+        📍 {selectedLocation.address || selectedLocation.city}
       </Text>
 
       {!!selectedLocation.state && (
@@ -1222,6 +1448,39 @@ const formattedListingFee =
           PIN: {selectedLocation.pincode}
         </Text>
       )}
+
+{selectedLocation.latitude != null ? (
+  <View>
+    <Text style={styles.label}>Area / Layout (edit if wrong)</Text>
+    <TextInput
+      style={styles.input}
+      value={selectedLocation.area}
+      onChangeText={changeArea}
+      placeholder="Eg: Muthu Gounder Layout"
+      placeholderTextColor="#98A2B3"
+    />
+
+    {selectedLocation.accuracy > 100 ? (
+      <Text style={styles.helperText}>
+        GPS is approximate (about {Math.round(selectedLocation.accuracy)} m).
+        Please check the area name.
+      </Text>
+    ) : null}
+
+    <TouchableOpacity
+      onPress={() =>
+        Linking.openURL(
+          `https://www.google.com/maps?q=${selectedLocation.latitude},${selectedLocation.longitude}`
+        )
+      }
+      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+    >
+      <Text style={[styles.helperText, { color: '#2F6FED', fontWeight: '800' }]}>
+        🗺️ View on Google Maps
+      </Text>
+    </TouchableOpacity>
+  </View>
+) : null}
 
       <TouchableOpacity
         onPress={() => setSelectedLocation(null)}
@@ -1300,6 +1559,59 @@ const formattedListingFee =
             {photos.length}/8 photos selected
           </Text>
         </View>
+
+        <View style={styles.card}>
+  <Text style={styles.sectionTitle}>
+    Vehicle Video (Optional)
+  </Text>
+
+  <Text style={{ color: '#666', marginBottom: 12 }}>
+    Add a vehicle video (MP4, maximum 40 seconds).
+  </Text>
+
+  {vehicleVideo ? (
+    <View>
+      <Text style={{ color: '#12224F', marginBottom: 10 }}>
+        Selected: {vehicleVideo.fileName || 'Vehicle video'}
+      </Text>
+
+  <VehicleVideoPreview
+  key={vehicleVideo.uri}
+  uri={vehicleVideo.uri}
+/>
+
+      <TouchableOpacity
+        onPress={() => setVehicleVideo(null)}
+        style={{
+          backgroundColor: '#FDECEC',
+          padding: 12,
+          borderRadius: 8,
+          marginBottom: 10,
+        }}
+      >
+        <Text style={{ color: 'red', textAlign: 'center' }}>
+          Remove Video
+        </Text>
+      </TouchableOpacity>
+    </View>
+  ) : (
+    <TouchableOpacity
+      onPress={pickVehicleVideo}
+      style={{
+        borderWidth: 1,
+        borderColor: '#2F6FED',
+        borderStyle: 'dashed',
+        padding: 16,
+        borderRadius: 8,
+        alignItems: 'center',
+      }}
+    >
+      <Text style={{ color: '#2F6FED', fontWeight: 'bold' }}>
+        + Select Vehicle Video
+      </Text>
+    </TouchableOpacity>
+  )}
+</View>
 
         <View style={styles.card}>
           <SectionHeader icon="📝" title="Additional Information" />
@@ -1494,7 +1806,7 @@ const formattedListingFee =
 
         <Text style={styles.mapHeaderSub}>
           {locationMode === 'manual'
-            ? 'Enter your city, state and PIN code'
+            ? 'Enter your city, area, state and PIN code'
             : 'Tap the map to select your location'}
         </Text>
       </View>
@@ -1517,6 +1829,17 @@ const formattedListingFee =
           placeholderTextColor="#98A2B3"
           value={manualCity}
           onChangeText={setManualCity}
+          autoCapitalize="words"
+        />
+
+        <Text style={styles.label}>Area / Layout *</Text>
+
+        <TextInput
+          style={styles.input}
+          placeholder="Eg: Muthu Gounder Layout"
+          placeholderTextColor="#98A2B3"
+          value={manualArea}
+          onChangeText={setManualArea}
           autoCapitalize="words"
         />
 
@@ -1597,7 +1920,7 @@ const formattedListingFee =
           onPress={handleMapPress}
           onRegionChangeComplete={setMapRegion}
         >
-          {selectedLocation && (
+          {selectedLocation && selectedLocation.latitude != null && (
             <Marker
               coordinate={{
                 latitude: selectedLocation.latitude,

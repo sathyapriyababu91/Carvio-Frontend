@@ -8,6 +8,7 @@ import {
   Image,
   ScrollView,
   ActivityIndicator,
+  StyleSheet,
   useWindowDimensions,
 } from "react-native";
 
@@ -218,8 +219,9 @@ export default function Login({ setActiveTab }) {
         {/* Brand panel (wide screens only) */}
         {isWide && (
           <View style={styles.brandPanel}>
-            <View pointerEvents="none" style={styles.brandGlowOne} />
-            <View pointerEvents="none" style={styles.brandGlowTwo} />
+            {/* pointerEvents is given in the style (the prop is deprecated) */}
+            <View style={[styles.brandGlowOne, extra.noPointer]} />
+            <View style={[styles.brandGlowTwo, extra.noPointer]} />
 
             <View style={styles.brandLogoCircle}>
               <Image
@@ -433,3 +435,11 @@ export default function Login({ setActiveTab }) {
     </ScrollView>
   );
 }
+
+// Small extra styles for this screen (kept here so Login.styles.js
+// does not need to change).
+const extra = StyleSheet.create({
+  noPointer: {
+    pointerEvents: "none",
+  },
+});

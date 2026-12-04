@@ -8,14 +8,19 @@ import {
   Image,
   Share,
   Alert,
+  Linking,
+  Platform,
+  StyleSheet,
   useWindowDimensions,
 } from "react-native";
 
-import {styles, getResponsiveStyles,} from "../styles/CarDetails.styles";
-
-import { getToken, getUserId,} from "../utils/authStorage";
+import { styles, getResponsiveStyles } from "../styles/CarDetails.styles";
+import { getToken, getUserId } from "../utils/authStorage";
+import { WEB_URL } from "../utils/config";
 
 const ICON_COLOR = "#0F1C45";
+const NAVY = "#0F1C45";
+const BLUE = "#2F6FED";
 
 const formatPrice = (value) => {
   const number = Number(value);
@@ -41,8 +46,29 @@ const formatKm = (value) => {
   return `${number.toLocaleString("en-IN")} km`;
 };
 
-// Real "share" icon (three connected dots), drawn with plain Views so it
-// looks the same on the web, Android and iOS (no icon library needed).
+const notify = (title, message) => {
+  if (Platform.OS === "web") {
+    window.alert(`${title}\n\n${message}`);
+    return;
+  }
+
+  Alert.alert(title, message);
+};
+
+const toIntlPhone = (raw) => {
+  const digits = String(raw || "").replace(/\D/g, "");
+
+  if (digits.length === 10) return `91${digits}`;
+
+  if (digits.length === 11 && digits.startsWith("0")) {
+    return `91${digits.slice(1)}`;
+  }
+
+  return digits;
+};
+
+/* SHARE ICON */
+
 const ShareIcon = ({ size = 20, color = ICON_COLOR }) => {
   const dot = Math.round(size * 0.3);
   const line = 2;
@@ -81,7 +107,8 @@ const ShareIcon = ({ size = 20, color = ICON_COLOR }) => {
   );
 };
 
-// Bold "back" arrow (line + arrow head), also drawn with plain Views.
+/* BACK ICON */
+
 const BackIcon = ({ size = 20, color = ICON_COLOR }) => {
   const stroke = 2.6;
   const head = size * 0.5;
@@ -117,16 +144,56 @@ const BackIcon = ({ size = 20, color = ICON_COLOR }) => {
   );
 };
 
-export default function CarDetails({
-  car,
-  onBack,
-  openChat,
-}) {
+/* BUYER PROTECTION & RTO CARD */
+
+const PostSaleAssuranceCard = ({ cardStyle }) => {
+  return (
+    <View style={cardStyle}>
+      <Text style={styles.sectionTitle}>
+        CARVIO Buyer Protection & RTO
+      </Text>
+
+      <View style={extra_.protectionItem}>
+        <Text style={extra_.protectionIcon}>📄</Text>
+
+        <View style={{ flex: 1 }}>
+          <Text style={extra_.protectionTitle}>
+            Hassle-Free RC Transfer
+          </Text>
+
+          <Text style={extra_.protectionSub}>
+            Digital Form 29 & 30 paperwork with live RTO tracking in your account.
+          </Text>
+        </View>
+      </View>
+
+      <View style={extra_.protectionItem}>
+        <Text style={extra_.protectionIcon}>🛡️</Text>
+
+        <View style={{ flex: 1 }}>
+          <Text style={extra_.protectionTitle}>
+            1-Year Engine & Gearbox Warranty
+          </Text>
+
+          <Text style={extra_.protectionSub}>
+            Optional coverage + 24x7 Roadside Assistance (RSA) available at checkout.
+          </Text>
+        </View>
+      </View>
+    </View>
+  );
+};
+
+/* MAIN CAR DETAILS */
+
+export default function CarDetails({ car, onBack, openChat }) {
   const [selectedImage, setSelectedImage] = useState(0);
   const [isFavourite, setIsFavourite] = useState(false);
 
   const { width } = useWindowDimensions();
+
   const r = getResponsiveStyles(width);
+
   const isDesktop = width >= 1024;
   const isMobile = width < 768;
 
@@ -152,19 +219,24 @@ export default function CarDetails({
     );
   }
 
-  // Get seller ID safely
   const sellerId =
     typeof car.seller === "object"
       ? car.seller?._id
       : car.seller;
 
+  const sellerPhone =
+    (typeof car.seller === "object" &&
+      (car.seller?.phone || car.seller?.mobile)) ||
+    car.sellerPhone ||
+    car.phone ||
+    car.contactNumber ||
+    "";
 
-  const carImages =
-    car.images?.length
-      ? car.images
-      : car.image
-      ? [car.image]
-      : [];
+  const carImages = car.images?.length
+    ? car.images
+    : car.image
+    ? [car.image]
+    : [];
 
   const carName = car.name || car.title || "Vehicle";
   const carVariant = car.variant || car.modelName || "";
@@ -176,86 +248,201 @@ export default function CarDetails({
   const carPrice = car.price || "";
   const carLocation = car.location || "";
 
-  const showPrevImage = () =>
+  /* IMAGE NAVIGATION */
+
+  const showPrevImage = () => {
     setSelectedImage(
       (selectedImage - 1 + carImages.length) % carImages.length
     );
+  };
 
-  const showNextImage = () =>
-    setSelectedImage((selectedImage + 1) % carImages.length);
+  const showNextImage = () => {
+    setSelectedImage(
+      (selectedImage + 1) % carImages.length
+    );
+  };
+
+  /* SHARE VEHICLE */
 
   const shareCar = async () => {
+    const message =
+      `🚗 ${carName} ${carVariant}`.trim() +
+      `\n\n` +
+      `💰 Price: ${formatPrice(carPrice)}\n` +
+      `📅 Year: ${carYear}\n` +
+      `⛽ Fuel: ${carFuel}\n` +
+      `⚙️ Transmission: ${carTransmission}\n` +
+      `🛣️ KM: ${carKm}\n` +
+      `👤 ${carOwner}\n` +
+      `📍 Location: ${carLocation}\n\n` +
+      `View this vehicle on CARVIO - PREMIUM AUTO MARKET` +
+      (WEB_URL ? `\n${WEB_URL}` : "");
+
     try {
-      await Share.share({
-        message:
-          `🚗 ${carName} ${carVariant}\n\n` +
-          `💰 Price: ₹${Number(carPrice).toLocaleString("en-IN")}\n` +
-          `📅 Year: ${carYear}\n` +
-          `⛽ Fuel: ${carFuel}\n` +
-          `⚙️ Transmission: ${carTransmission}\n` +
-          `🛣️ KM: ${carKm}\n` +
-          `👤 ${carOwner}\n` +
-          `📍 Location: ${carLocation}\n\n` +
-          `View this vehicle on CARVIO - PREMIUM AUTO MARKET`,
-      });
+      if (Platform.OS === "web") {
+        if (
+          typeof navigator !== "undefined" &&
+          navigator.share
+        ) {
+          await navigator.share({ text: message });
+        } else {
+          await Linking.openURL(
+            `https://wa.me/?text=${encodeURIComponent(message)}`
+          );
+        }
+
+        return;
+      }
+
+      await Share.share({ message });
     } catch (error) {
       console.log("SHARE ERROR:", error);
     }
   };
 
-  const handleChatWithSeller = async () => {
-  try {
+  /* SELLER VALIDATION */
+
+  const canContactSeller = async () => {
     const token = await getToken();
     const userId = await getUserId();
 
     if (!token || !userId) {
-      Alert.alert(
+      notify(
         "Login Required",
-        "Please login to chat with the seller."
+        "Please login to contact the seller."
       );
-      return;
+
+      return false;
     }
 
-    if (!sellerId) {
-      Alert.alert(
-        "Seller unavailable",
-        "Seller information is not available for this vehicle."
-      );
-      return;
-    }
-
-    if (String(userId) === String(sellerId)) {
-      Alert.alert(
+    if (
+      sellerId &&
+      String(userId) === String(sellerId)
+    ) {
+      notify(
         "Your Listing",
-        "You cannot chat with yourself about your own listing."
+        "This is your own listing."
       );
-      return;
+
+      return false;
     }
 
-    if (typeof openChat === "function") {
-      openChat({
-        car,
-        sellerId,
-      });
-    } else {
-      Alert.alert(
-        "Chat unavailable",
-        "Unable to open chat. Please try again."
+    return true;
+  };
+
+  /* CALL SELLER */
+
+  const handleCallSeller = async () => {
+    try {
+      if (!(await canContactSeller())) return;
+
+      const phone = toIntlPhone(sellerPhone);
+
+      if (phone.length < 12) {
+        notify(
+          "Invalid Phone Number",
+          "Seller phone number is not valid."
+        );
+
+        return;
+      }
+
+      await Linking.openURL(`tel:+${phone}`);
+    } catch (error) {
+      console.log("CALL ERROR:", error);
+
+      notify(
+        "Unable to call",
+        "Please try again."
       );
     }
-  } catch (error) {
-    console.log("CHAT BUTTON ERROR:", error);
-  }
-};
+  };
 
-  const overviewItems = [
-    { icon: "📅", label: "Year", value: carYear || "—" },
-    { icon: "🛣️", label: "KM Driven", value: formatKm(carKm) },
-    { icon: "⛽", label: "Fuel Type", value: carFuel || "—" },
-    { icon: "⚙️", label: "Transmission", value: carTransmission || "—" },
-    { icon: "👤", label: "Owner", value: carOwner || "—" },
-    { icon: "📍", label: "Location", value: carLocation || "—" },
-  ];
+  /* WHATSAPP SELLER */
+
+  const handleWhatsAppSeller = async () => {
+    try {
+      if (!(await canContactSeller())) return;
+
+      const phone = toIntlPhone(sellerPhone);
+
+      if (phone.length !== 12 || !phone.startsWith("91")) {
+        notify(
+          "Invalid Phone Number",
+          "Seller phone number is not valid."
+        );
+
+        return;
+      }
+
+      const message =
+        `Hi, I'm interested in your ${carName} ${carVariant}`.trim() +
+        ` (${formatPrice(carPrice)}) listed on CARVIO.`;
+
+      await Linking.openURL(
+        `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
+      );
+    } catch (error) {
+      console.log("WHATSAPP ERROR:", error);
+
+      notify(
+        "Unable to open WhatsApp",
+        "Please try again."
+      );
+    }
+  };
+
+  /* CHAT WITH SELLER */
+
+  const handleChatWithSeller = async () => {
+    try {
+      const token = await getToken();
+      const userId = await getUserId();
+
+      if (!token || !userId) {
+        notify(
+          "Login Required",
+          "Please login to chat with the seller."
+        );
+
+        return;
+      }
+
+      if (!sellerId) {
+        notify(
+          "Seller unavailable",
+          "Seller information is not available for this vehicle."
+        );
+
+        return;
+      }
+
+      if (String(userId) === String(sellerId)) {
+        notify(
+          "Your Listing",
+          "You cannot chat with yourself about your own listing."
+        );
+
+        return;
+      }
+
+      if (typeof openChat === "function") {
+        openChat({
+          car,
+          sellerId,
+        });
+      } else {
+        notify(
+          "Chat unavailable",
+          "Unable to open chat. Please try again."
+        );
+      }
+    } catch (error) {
+      console.log("CHAT BUTTON ERROR:", error);
+    }
+  };
+
+  /* QUICK SPECIFICATIONS */
 
   const quickChips = [
     carYear,
@@ -264,7 +451,7 @@ export default function CarDetails({
     carKm ? formatKm(carKm) : "",
   ].filter(Boolean);
 
-  /* ---------------- Sections ---------------- */
+  /* GALLERY */
 
   const gallery = (
     <View>
@@ -278,13 +465,34 @@ export default function CarDetails({
             />
 
             <View style={styles.usedBadge}>
-              <Text style={styles.usedBadgeText}>USED VEHICLE</Text>
+              <Text style={styles.usedBadgeText}>
+                USED VEHICLE
+              </Text>
             </View>
+
+            <TouchableOpacity
+              style={extra_.view360Btn}
+              activeOpacity={0.85}
+              onPress={() =>
+                notify(
+                  "360° Walkaround",
+                  car.walkaroundVideoUrl
+                    ? "Opening 360° walkaround video..."
+                    : "360° walkaround view is not available for this listing."
+                )
+              }
+            >
+              
+            </TouchableOpacity>
 
             {carImages.length > 1 && (
               <>
                 <TouchableOpacity
-                  style={[styles.arrowButton, styles.arrowLeft, r.arrowButton]}
+                  style={[
+                    styles.arrowButton,
+                    styles.arrowLeft,
+                    r.arrowButton,
+                  ]}
                   onPress={showPrevImage}
                   activeOpacity={0.85}
                 >
@@ -292,7 +500,11 @@ export default function CarDetails({
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  style={[styles.arrowButton, styles.arrowRight, r.arrowButton]}
+                  style={[
+                    styles.arrowButton,
+                    styles.arrowRight,
+                    r.arrowButton,
+                  ]}
                   onPress={showNextImage}
                   activeOpacity={0.85}
                 >
@@ -310,7 +522,10 @@ export default function CarDetails({
         ) : (
           <View style={styles.placeholder}>
             <Text style={styles.placeholderIcon}>🚗</Text>
-            <Text style={styles.placeholderText}>No Image Available</Text>
+
+            <Text style={styles.placeholderText}>
+              No Image Available
+            </Text>
           </View>
         )}
       </View>
@@ -328,7 +543,8 @@ export default function CarDetails({
               style={[
                 styles.thumbnailButton,
                 r.thumbnailButton,
-                selectedImage === index && styles.thumbnailButtonActive,
+                selectedImage === index &&
+                  styles.thumbnailButtonActive,
               ]}
               onPress={() => setSelectedImage(index)}
               activeOpacity={0.8}
@@ -345,22 +561,34 @@ export default function CarDetails({
     </View>
   );
 
+  /* VEHICLE SUMMARY */
+
   const summary = (
     <View style={[styles.card, r.card]}>
-      <Text style={[styles.carTitle, r.carTitle]}>{carName}</Text>
+      <Text style={[styles.carTitle, r.carTitle]}>
+        {carName}
+      </Text>
 
       {carVariant ? (
-        <Text style={styles.variant}>{carVariant}</Text>
+        <Text style={styles.variant}>
+          {carVariant}
+        </Text>
       ) : null}
 
-      <Text style={[styles.price, r.price]}>{formatPrice(carPrice)}</Text>
-      
+      <Text style={[styles.price, r.price]}>
+        {formatPrice(carPrice)}
+      </Text>
 
       {quickChips.length > 0 && (
         <View style={styles.chipRow}>
-          {quickChips.map((chip) => (
-            <View key={chip} style={styles.specChip}>
-              <Text style={styles.specChipText}>{chip}</Text>
+          {quickChips.map((chip, index) => (
+            <View
+              key={`${chip}-${index}`}
+              style={styles.specChip}
+            >
+              <Text style={styles.specChipText}>
+                {chip}
+              </Text>
             </View>
           ))}
         </View>
@@ -369,7 +597,10 @@ export default function CarDetails({
       {carLocation ? (
         <View style={styles.locationRow}>
           <Text style={styles.locationIcon}>📍</Text>
-          <Text style={styles.locationText}>{carLocation}</Text>
+
+          <Text style={styles.locationText}>
+            {carLocation}
+          </Text>
         </View>
       ) : null}
 
@@ -380,7 +611,9 @@ export default function CarDetails({
             activeOpacity={0.85}
             onPress={handleChatWithSeller}
           >
-            <Text style={styles.chatButtonText}>💬 Chat with Seller</Text>
+            <Text style={styles.chatButtonText}>
+              💬 Chat with Seller
+            </Text>
           </TouchableOpacity>
 
           <Text style={styles.chatHint}>
@@ -389,52 +622,90 @@ export default function CarDetails({
           </Text>
         </>
       )}
-    </View>
-  );
 
-  const overview = (
-    <View style={[styles.card, r.card]}>
-      <Text style={styles.sectionTitle}>Vehicle Overview</Text>
-
-      <View style={styles.overviewGrid}>
-        {overviewItems.map((item) => (
-          <View key={item.label} style={[styles.overviewItem, r.overviewItem]}>
-            <Text style={styles.overviewIcon}>{item.icon}</Text>
-            <Text style={styles.overviewLabel}>{item.label}</Text>
-            <Text style={styles.overviewValue} numberOfLines={2}>
-              {item.value}
+      {sellerPhone ? (
+        <View style={contact_.row}>
+          <TouchableOpacity
+            style={[
+              contact_.button,
+              contact_.callButton,
+            ]}
+            activeOpacity={0.85}
+            onPress={handleCallSeller}
+            accessibilityLabel="Call seller"
+          >
+            <Text style={contact_.callText}>
+              📞 Call
             </Text>
-          </View>
-        ))}
-      </View>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              contact_.button,
+              contact_.whatsappButton,
+            ]}
+            activeOpacity={0.85}
+            onPress={handleWhatsAppSeller}
+            accessibilityLabel="WhatsApp seller"
+          >
+            <Text style={contact_.whatsappText}>
+              WhatsApp
+            </Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
     </View>
   );
+
+  /* BUYER PROTECTION */
+
+  const postSaleCard = (
+    <PostSaleAssuranceCard
+      cardStyle={[styles.card, r.card]}
+    />
+  );
+
+  /* SELLER INFORMATION */
 
   const seller = (
     <View style={[styles.card, r.card]}>
-      <Text style={styles.sectionTitle}>Seller Information</Text>
+      <Text style={styles.sectionTitle}>
+        Seller Information
+      </Text>
 
       <View style={styles.sellerRow}>
         <View style={styles.sellerAvatar}>
-          <Text style={styles.sellerAvatarText}>👤</Text>
+          <Text style={styles.sellerAvatarText}>
+            👤
+          </Text>
         </View>
 
         <View style={styles.sellerInfo}>
-          <Text style={styles.sellerName}>CARVIO Seller</Text>
+          <Text style={styles.sellerName}>
+            CARVIO Seller
+          </Text>
 
           {carLocation ? (
-            <Text style={styles.sellerLocation}>📍 {carLocation}</Text>
+            <Text style={styles.sellerLocation}>
+              📍 {carLocation}
+            </Text>
           ) : null}
 
-          <Text style={styles.verifiedText}>✓ Verified Seller</Text>
+          <Text style={styles.verifiedText}>
+            ✓ Verified Seller
+          </Text>
         </View>
       </View>
     </View>
   );
 
+  /* ABOUT VEHICLE */
+
   const about = (
     <View style={[styles.card, r.card]}>
-      <Text style={styles.sectionTitle}>About This Vehicle</Text>
+      <Text style={styles.sectionTitle}>
+        About This Vehicle
+      </Text>
 
       <Text style={styles.description}>
         {car.description ||
@@ -443,14 +714,20 @@ export default function CarDetails({
     </View>
   );
 
+  /* MAIN RETURN */
+
   return (
     <View style={styles.container}>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.contentContainer, r.contentContainer]}
+        contentContainerStyle={[
+          styles.contentContainer,
+          r.contentContainer,
+        ]}
       >
         <View style={[styles.inner, r.inner]}>
-          {/* Top bar */}
+          {/* TOP BAR */}
+
           <View style={styles.topBar}>
             <TouchableOpacity
               style={styles.backIconButton}
@@ -458,23 +735,35 @@ export default function CarDetails({
               activeOpacity={0.8}
               accessibilityLabel="Go back"
             >
-              <BackIcon size={20} color={ICON_COLOR} />
+              <BackIcon
+                size={20}
+                color={ICON_COLOR}
+              />
             </TouchableOpacity>
 
-            <Text style={styles.topBarTitle}>Vehicle Details</Text>
+            <Text style={styles.topBarTitle}>
+              Vehicle Details
+            </Text>
 
             <View style={styles.topActions}>
               <TouchableOpacity
                 style={styles.topActionButton}
-                onPress={() => setIsFavourite(!isFavourite)}
+                onPress={() =>
+                  setIsFavourite(!isFavourite)
+                }
                 activeOpacity={0.8}
                 accessibilityLabel="Add to favourites"
               >
                 <Text
                   style={[
                     styles.topActionIcon,
-                    { fontSize: 24, lineHeight: 28, color: ICON_COLOR },
-                    isFavourite && styles.topActionIconActive,
+                    {
+                      fontSize: 24,
+                      lineHeight: 28,
+                      color: ICON_COLOR,
+                    },
+                    isFavourite &&
+                      styles.topActionIconActive,
                   ]}
                 >
                   {isFavourite ? "♥" : "♡"}
@@ -487,51 +776,69 @@ export default function CarDetails({
                 activeOpacity={0.8}
                 accessibilityLabel="Share vehicle"
               >
-                <ShareIcon size={20} color={ICON_COLOR} />
+                <ShareIcon
+                  size={20}
+                  color={ICON_COLOR}
+                />
               </TouchableOpacity>
             </View>
           </View>
 
-          {/* Body */}
+          {/* DESKTOP LAYOUT */}
+
           {isDesktop ? (
             <View style={[styles.mainRow, r.mainRow]}>
               <View style={[styles.leftCol, r.leftCol]}>
                 {gallery}
-                {overview}
                 {about}
                 {seller}
               </View>
 
-              <View style={[styles.rightCol, r.rightCol]}>{summary}</View>
+              <View style={[styles.rightCol, r.rightCol]}>
+                {summary}
+                {postSaleCard}
+              </View>
             </View>
           ) : (
+            /* MOBILE AND TABLET LAYOUT */
+
             <View style={[styles.mainRow, r.mainRow]}>
               <View style={[styles.leftCol, r.leftCol]}>
                 {gallery}
                 {summary}
-                {overview}
+                {postSaleCard}
                 {seller}
                 {about}
               </View>
             </View>
           )}
 
+          {/* BACK BUTTON */}
+
           <TouchableOpacity
             style={styles.bottomBackButton}
             onPress={onBack}
             activeOpacity={0.85}
           >
-            <Text style={styles.bottomBackButtonText}>← Back to Cars</Text>
+            <Text style={styles.bottomBackButtonText}>
+              ← Back to Cars
+            </Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
 
-      {/* Sticky price + chat bar on mobile */}
+      {/* MOBILE STICKY PRICE AND CHAT BAR */}
+
       {isMobile && (
         <View style={styles.bottomBar}>
           <View>
-            <Text style={styles.bottomBarPriceLabel}>Price</Text>
-            <Text style={styles.bottomBarPrice}>{formatPrice(carPrice)}</Text>
+            <Text style={styles.bottomBarPriceLabel}>
+              Price
+            </Text>
+
+            <Text style={styles.bottomBarPrice}>
+              {formatPrice(carPrice)}
+            </Text>
           </View>
 
           <TouchableOpacity
@@ -539,10 +846,86 @@ export default function CarDetails({
             activeOpacity={0.85}
             onPress={handleChatWithSeller}
           >
-            <Text style={styles.bottomBarButtonText}>💬 Chat with Seller</Text>
+            <Text style={styles.bottomBarButtonText}>
+              💬 Chat with Seller
+            </Text>
           </TouchableOpacity>
         </View>
       )}
     </View>
   );
 }
+
+/* EXTRA STYLES */
+
+const extra_ = StyleSheet.create({
+  
+
+  protectionItem: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 12,
+    marginTop: 10,
+    paddingBottom: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: "#EEF2F8",
+  },
+
+  protectionIcon: {
+    fontSize: 20,
+    marginTop: 2,
+  },
+
+  protectionTitle: {
+    fontSize: 14,
+    fontWeight: "800",
+    color: NAVY,
+  },
+
+  protectionSub: {
+    fontSize: 12.5,
+    color: "#6B7A99",
+    marginTop: 2,
+    lineHeight: 18,
+  },
+});
+
+/* CONTACT STYLES */
+
+const contact_ = StyleSheet.create({
+  row: {
+    flexDirection: "row",
+    gap: 10,
+    marginTop: 16,
+  },
+
+  button: {
+    flex: 1,
+    height: 48,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  callButton: {
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1.5,
+    borderColor: BLUE,
+  },
+
+  callText: {
+    color: BLUE,
+    fontSize: 15,
+    fontWeight: "800",
+  },
+
+  whatsappButton: {
+    backgroundColor: "#25D366",
+  },
+
+  whatsappText: {
+    color: "#FFFFFF",
+    fontSize: 15,
+    fontWeight: "800",
+  },
+});

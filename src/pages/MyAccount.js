@@ -12,11 +12,10 @@ import {
 } from "react-native";
 
 import { getUser, getToken, clearAuth } from "../utils/authStorage";
+import { API_URL } from "../utils/config";
 
-
-const API_BASE_URL =
-  (process.env.EXPO_PUBLIC_API_URL ||
-    "https://carvio-backend.onrender.com").replace(/\/$/, "") + "/auth";
+// Same server address as the rest of the app (utils/config).
+const API_BASE_URL = `${API_URL}/auth`;
 
 // Shown at the bottom of the page. Change it when you publish a new build.
 const APP_VERSION = "1.0.0";
@@ -35,13 +34,6 @@ const profileItems = [
     subtitle: "Update your name, phone and address",
     tab: "EDIT PROFILE",
     tint: "#FFF1E6",
-  },
-  {
-    icon: "🔐",
-    title: "Change Password",
-    subtitle: "Update your account password",
-    tab: "CHANGE PASSWORD",
-    tint: "#EAFBF1",
   },
 ];
 

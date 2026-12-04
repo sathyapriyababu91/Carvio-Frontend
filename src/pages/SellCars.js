@@ -12,6 +12,7 @@ import {
   Platform,
   KeyboardAvoidingView,
   ActivityIndicator,
+  Linking,
 } from 'react-native';
 
 import { getToken } from '../utils/authStorage';
@@ -97,379 +98,37 @@ const showAlert = (title, message, buttons) => {
 // Location, Price, Photos, Payment method.
 const TOTAL_STEPS = 13;
 
-// Kept outside the component, so this big list is not rebuilt every time
-// the person types a letter.
-const carBrands = {
-  'Maruti Suzuki': [
-    'Swift',
-    'Baleno',
-    'Wagon R',
-    'Dzire',
-    'Brezza',
-    'Ertiga',
-    'Fronx',
-    'Grand Vitara',
-    'Alto K10',
-    'Celerio',
-    'New-gen Swift',
-    'S-Presso',
-    'Victoris',
-    'Ignis',
-    'Invicto',
-    'XL6',
-    'Jimny',
-    'e Vitara',
-    '800',
-    'A-star',
-    'Alto',
-    'Alto-800',
-    'Alto-k10',
-    'Celerio X',
-    'Ciaz',
-    'Ciaz S',
-    'Eeco',
-    'Esteem',
-    'Estilo',
-    'Gypsy',
-    'Omni',
-    'Ritz',
-    'S Cross',
-    'Swift Dzire Tour',
-    'SX4',
-    'Versa',
-    'Vitara Brezza',
-    'Zen Estilo',
-  ],
-
-  Hyundai: [
-    'Alcazar',
-    'Accent',
-    'Avante',
-    'Bayon',
-    'Carlino',
-    'Creta Electric',
-    'Creta N Line',
-    'Creta EV',
-    'Exter',
-    'Elantra',
-    'Getz',
-    'Genesis',
-    'Grand i10 Nios',
-    'Grand i10 Prime',
-    'Kona EV',
-    'Ioniq 5',
-    'Ioniq 5 facelift',
-    'Ioniq 6',
-    'Ioniq 9',
-    'Neo Fluidic Elantra',
-    'New Elantra',
-    'New Santa Fe',
-    'Palisade',
-    'Santro',
-    'Santro Xing',
-    'Sonata',
-    'Sonata Embera',
-    'Stargazer',
-    'Terracan',
-    'Tucson',
-    'Tucson facelift',
-    'Venue N Line',
-    'Venue',
-    'i20',
-    'Verna',
-    'i20 N Line',
-  ],
-
-  Tata: [
-    'Altroz EV',
-    'Altroz',
-    'Avinya',
-    'Curvv EV',
-    'Harrier EV',
-    'Indigo V2',
-    'Indica',
-    'Nexon EV Max',
-    'Nexon',
-    'Punch',
-    'Punch EV',
-    'Punch Facelift',
-    'Safari',
-    'Sierra',
-    'Tiago EV',
-    'Aria',
-    'Bolt',
-    'Estate',
-    'H5X',
-    'Harrier',
-    'Hexa',
-    'Indigo CS',
-    'Indigo Marina',
-    'Manza',
-    'Nano',
-    'Spacio',
-    'Sumo',
-    'Sumo Gold',
-    'Sumo Grande',
-    'Sumo Victa',
-    'Tiago',
-    'Tigor',
-    'Tigor EV',
-    'Ventura',
-    'Winger',
-    'Curvv',
-    'Tiago NRG',
-    'Xenon XT',
-    'Zest',
-  ],
-
-  Mahindra: [
-    'Bolero',
-    'Bolero Neo',
-    'Bolero Neo Plus',
-    'Genio',
-    'Pick Up',
-    'Imperio',
-    'KUV100NXT',
-    'Maxx',
-    'Scorpio',
-    'Thar',
-    'Vision S sub-4metre SUV',
-    'Vision',
-    'Vision SXT',
-    'Vision T',
-    'Vision X',
-    'Scorpio N',
-    'XEV 7e',
-    'XEV 9s',
-    'XEV 9e',
-    'XUV 3XO',
-    'XUV 3XO EV',
-    'XUV 7XO',
-    'XUV700',
-    'XUV300',
-    'XUV400',
-    'XUV400 EV',
-    'Marazzo',
-    'Alturas G4',
-    'Armada',
-    'Bolero Power Plus',
-    'E Verito',
-    'e2o',
-    'e2o plus',
-    'Inferno',
-    'Ingenio',
-    'Logan',
-    'Jeep',
-    'Marshal',
-    'NuvoSport',
-    'Rexton',
-    'Quanto',
-    'Supro',
-    'TUV 300',
-    'TUV 300 Plus',
-    'Willys',
-    'XUV 300',
-    'XUV 500',
-    'Xylo',
-  ],
-
-  Toyota: [
-    'Innova Crysta',
-    'Innova Hycross',
-    'Fortuner',
-    'Glanza',
-    'Urban Cruiser Hyryder',
-    'Rumion',
-    'Camry',
-    'Vellfire',
-  ],
-
-  Honda: [
-    'City',
-    'Amaze',
-    'Elevate',
-    'WR-V',
-    'Jazz',
-    'Civic',
-    'CR-V',
-  ],
-
-  Kia: [
-    'Seltos',
-    'Sonet',
-    'Carens',
-    'EV6',
-    'Carnival',
-  ],
-
-  Renault: [
-    'Kwid',
-    'Triber',
-    'Kiger',
-    'Duster',
-  ],
-
-  Nissan: [
-    'Magnite',
-    'Kicks',
-    'Terrano',
-  ],
-
-  Volkswagen: [
-    'Polo',
-    'Virtus',
-    'Taigun',
-    'Vento',
-    'Tiguan',
-  ],
-
-  Skoda: [
-    'Slavia',
-    'Kushaq',
-    'Kodiaq',
-    'Superb',
-    'Rapid',
-  ],
-
-  MG: [
-    'Hector',
-    'Astor',
-    'ZS EV',
-    'Gloster',
-    'Comet EV',
-  ],
-
-  Jeep: [
-    'Compass',
-    'Meridian',
-    'Wrangler',
-    'Grand Cherokee',
-  ],
-
-  Ford: [
-    'EcoSport',
-    'Endeavour',
-    'Figo',
-    'Aspire',
-    'Freestyle',
-  ],
-
-  'Ashok Leyland': [
-    'Dost',
-    'Dost Plus',
-    'Bada Dost',
-    'Partner',
-  ],
-
-  BMW: [
-    '3 Series',
-    '5 Series',
-    '7 Series',
-    'X1',
-    'X3',
-    'X5',
-    'X7',
-  ],
-
-  'Mercedes-Benz': [
-    'A-Class',
-    'C-Class',
-    'E-Class',
-    'S-Class',
-    'GLA',
-    'GLC',
-    'GLE',
-  ],
-
-  Audi: [
-    'A3',
-    'A4',
-    'A6',
-    'Q3',
-    'Q5',
-    'Q7',
-  ],
-
-  Volvo: [
-    'XC40',
-    'XC60',
-    'XC90',
-    'S90',
-  ],
-
-  Bentley: [
-    'Continental GT',
-    'Flying Spur',
-    'Bentayga',
-  ],
-
-  Ferrari: [
-    'Roma',
-    '296 GTB',
-    'SF90 Stradale',
-    'Purosangue',
-  ],
-
-  Jaguar: [
-    'XE',
-    'XF',
-    'XJ',
-    'F-Pace',
-    'F-Type',
-    'I-Pace',
-  ],
-
-  Lamborghini: [
-    'Urus',
-    'Huracan',
-    'Aventador',
-    'Revuelto',
-  ],
-
-  'Land Rover': [
-    'Range Rover',
-    'Range Rover Sport',
-    'Range Rover Velar',
-    'Range Rover Evoque',
-    'Discovery',
-    'Defender',
-  ],
-
-  Lexus: [
-    'ES',
-    'NX',
-    'RX',
-    'LX',
-    'LC',
-  ],
-
-  Maserati: [
-    'Ghibli',
-    'Levante',
-    'Quattroporte',
-    'MC20',
-    'GranTurismo',
-  ],
-
-  MINI: [
-    'Cooper',
-    'Countryman',
-    'Clubman',
-    'Convertible',
-  ],
-
-  Porsche: [
-    '911',
-    'Cayenne',
-    'Macan',
-    'Panamera',
-    'Taycan',
-  ],
-
-  'Multi-Brand': [],
-};
-
-const brandList = Object.keys(carBrands);
+const brandList = [
+  'Maruti Suzuki',
+  'Hyundai',
+  'Tata',
+  'Mahindra',
+  'Toyota',
+  'Honda',
+  'Kia',
+  'Renault',
+  'Nissan',
+  'Volkswagen',
+  'Skoda',
+  'MG',
+  'Jeep',
+  'Ford',
+  'Ashok Leyland',
+  'BMW',
+  'Mercedes-Benz',
+  'Audi',
+  'Volvo',
+  'Bentley',
+  'Ferrari',
+  'Jaguar',
+  'Lamborghini',
+  'Land Rover',
+  'Lexus',
+  'Maserati',
+  'MINI',
+  'Porsche',
+  'Multi-Brand',
+];
 
 // Red "missing field" look (used when Post My Car is pressed with gaps).
 const ERROR_RED = '#D92D20';
@@ -595,19 +254,10 @@ export default function SellCars({
   const [brandDropdownVisible, setBrandDropdownVisible] =
     useState(false);
 
-  // Car model (Alto, Swift ...). Chosen from the list of the selected
-  // brand, or typed by hand (for "Other" and for Multi-Brand).
-  const [modelDropdownVisible, setModelDropdownVisible] =
-    useState(false);
-  const [modelManual, setModelManual] = useState(false);
-
-  const modelOptions = brand ? carBrands[brand] || [] : [];
-
   const selectBrand = (selectedBrand) => {
-    // A different brand has different models, so the model is cleared.
+    // A different brand has different models, so the name is cleared.
     if (selectedBrand !== brand) {
       setModel('');
-      setModelManual(false);
     }
 
     setBrand(selectedBrand);
@@ -616,20 +266,42 @@ export default function SellCars({
     setBrandDropdownVisible(false);
   };
 
-  const selectModel = (selectedModel) => {
-    setModel(selectedModel);
-    clearError('model');
-    setModelDropdownVisible(false);
-  };
-
-  const chooseManualModel = () => {
-    setModel('');
-    setModelManual(true);
-    clearError('model');
-    setModelDropdownVisible(false);
-  };
   const [fuelType, setFuelType] = useState('');
   const [transmission, setTransmission] = useState('');
+  const [bodyType, setBodyType] = useState('');
+const [seats, setSeats] = useState('');
+const [features, setFeatures] = useState([]);
+
+const bodyTypeOptions = [
+  'Hatchback',
+  'Sedan',
+  'SUV',
+  'MUV',
+  'Luxury',
+];
+
+const seatOptions = ['2', '4', '5', '6', '7', '8'];
+
+const featureOptions = [
+  'Sunroof',
+  'Rear AC',
+  'Touchscreen',
+  'Bluetooth',
+  'Reverse Camera',
+  'Parking Sensors',
+  'Cruise Control',
+  'Alloy Wheels',
+  'ABS',
+  'Airbags',
+];
+
+const toggleFeature = (feature) => {
+  setFeatures((current) =>
+    current.includes(feature)
+      ? current.filter((item) => item !== feature)
+      : [...current, feature]
+  );
+};
   const [kmDriven, setKmDriven] = useState('');
   const [owners, setOwners] = useState('');
   const [condition, setCondition] = useState('');
@@ -680,6 +352,7 @@ export default function SellCars({
   const [selectedLocation, setSelectedLocation] = useState(null);
   const [locationMode, setLocationMode] = useState('map');
   const [manualCity, setManualCity] = useState('');
+  const [manualArea, setManualArea] = useState('');
   const [manualState, setManualState] = useState('');
   const [manualPincode, setManualPincode] = useState('');
 
@@ -694,6 +367,8 @@ export default function SellCars({
     'Diesel',
     'CNG',
     'Electric',
+    'Hybrid',
+    'PHEV',
   ];
 
   const transmissionOptions = [
@@ -721,64 +396,143 @@ export default function SellCars({
 
   const onlyDigits = (text) => text.replace(/[^0-9]/g, '');
 
-  const getLocationDetails = async (latitude, longitude) => {
-    try {
-      const result = await Location.reverseGeocodeAsync({
-        latitude,
-        longitude,
-      });
+  const formatAreaAndCity = (area, city) => {
+  const cleanArea = (area || '').trim();
+  const cleanCity = (city || '').trim();
 
-      const place = result?.[0];
+  if (
+    cleanArea &&
+    cleanCity &&
+    cleanArea.toLowerCase() !== cleanCity.toLowerCase()
+  ) {
+    return `${cleanArea}, ${cleanCity}`;
+  }
 
-      if (place) {
-        return {
-          latitude,
-          longitude,
-          city:
-            place.city ||
-            place.district ||
-            place.subregion ||
-            place.name ||
-            '',
-          state: place.region || '',
-          country: place.country || '',
-          pincode: place.postalCode || '',
-          address: place.formattedAddress || '',
-        };
-      }
-    } catch (error) {
-      console.log('EXPO REVERSE GEOCODE ERROR:', error);
-    }
+  return cleanCity || cleanArea || 'Location Selected';
+};
 
+const getLocationDetails = async (latitude, longitude) => {
+  try {
+    const result = await Location.reverseGeocodeAsync({
+      latitude,
+      longitude,
+    });
+
+    const place = result?.[0];
+    if (!place) return null;
+
+    // "district" is the neighbourhood; "subregion" is the wider district.
+    const area =
+      place.district ||
+      place.street ||
+      place.name ||
+      '';
+
+    const city =
+      place.city ||
+      place.subregion ||
+      '';
+
+    const cleanAddress = formatAreaAndCity(area, city);
+
+    return {
+      latitude,
+      longitude,
+      area: area.trim(),
+      city: city.trim(),
+      address: cleanAddress,
+    };
+  } catch (error) {
+    console.log('EXPO REVERSE GEOCODE ERROR:', error);
     return null;
-  };
+  }
+};
 
-  const getWebLocationDetails = async (latitude, longitude) => {
-    try {
+// Web: OpenStreetMap gives the street / layout name for the GPS point.
+const getStreetLevelAddress = async (latitude, longitude) => {
+  try {
+    const response = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}&zoom=18&addressdetails=1&accept-language=en`
+    );
+
+    if (!response.ok) return null;
+
+    const data = await response.json();
+    const place = data?.address;
+    if (!place) return null;
+
+    const area =
+      place.neighbourhood ||
+      place.residential ||
+      place.quarter ||
+      place.suburb ||
+      place.hamlet ||
+      place.road ||
+      '';
+
+    const city =
+      place.city ||
+      place.town ||
+      place.village ||
+      place.municipality ||
+      place.county ||
+      '';
+
+    if (!area && !city) return null;
+
+    return {
+      area,
+      city,
+      state: place.state || '',
+      pincode: place.postcode || '',
+    };
+  } catch (error) {
+    console.log('STREET ADDRESS ERROR:', error);
+    return null;
+  }
+};
+
+const getWebLocationDetails = async (latitude, longitude) => {
+  try {
+    let place = await getStreetLevelAddress(latitude, longitude);
+
+    // Backup service (town level) if the first one does not answer.
+    if (!place) {
       const response = await fetch(
         `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`
       );
 
+      if (!response.ok) {
+        throw new Error('Unable to fetch address');
+      }
+
       const data = await response.json();
 
-      return {
-        latitude,
-        longitude,
-        city:
-          data.city ||
-          data.locality ||
-          data.principalSubdivision ||
-          '',
+      place = {
+        area: data.locality || '',
+        city: data.city || data.locality || '',
         state: data.principalSubdivision || '',
-        country: data.countryName || '',
         pincode: data.postcode || '',
-        address: data.localityInfo?.administrative?.[0]?.name || '',
       };
-    } catch (error) {
-      console.log('WEB LOCATION ERROR:', error);
-      return null;
     }
-  };
+
+    const area = place.area.trim();
+    const city = place.city.trim();
+
+    return {
+      latitude,
+      longitude,
+      area,
+      city,
+      state: place.state,
+      pincode: place.pincode,
+      address: formatAreaAndCity(area, city),
+    };
+  } catch (error) {
+    console.log('WEB LOCATION ERROR:', error);
+    return null;
+  }
+};
 
   const getLocationDetailsFromCoordinates = async (
     latitude,
@@ -848,7 +602,10 @@ export default function SellCars({
         return;
       }
 
-      setSelectedLocation(locationData);
+      setSelectedLocation({
+        ...locationData,
+        accuracy: currentLocation.coords.accuracy,
+      });
 
       setMapRegion((currentRegion) => ({
         ...currentRegion,
@@ -867,6 +624,15 @@ export default function SellCars({
     }
   };
 
+  // The seller can correct the area name (layout / street).
+  const changeArea = (text) => {
+    setSelectedLocation((current) => ({
+      ...current,
+      area: text,
+      address: formatAreaAndCity(text, current.city),
+    }));
+  };
+
   const confirmLocation = () => {
     if (!selectedLocation) {
       showAlert(
@@ -879,31 +645,32 @@ export default function SellCars({
     setMapVisible(false);
   };
   const saveManualLocation = () => {
-    const city = manualCity.trim();
-    const state = manualState.trim();
-    const pincode = manualPincode.trim();
+  const city = manualCity.trim();
+  const area = manualArea.trim();
+  const state = manualState.trim();
+  const pincode = manualPincode.trim();
 
-    if (!city || !state || !/^\d{6}$/.test(pincode)) {
-      showAlert(
-        'Invalid Location',
-        'Please enter City, State and a valid 6-digit PIN Code.'
-      );
-      return;
-    }
+  if (!city || !area || !state || !/^\d{6}$/.test(pincode)) {
+    showAlert(
+      'Invalid Location',
+      'Please enter City, Area, State and a valid 6-digit PIN Code.'
+    );
+    return;
+  }
 
-    setSelectedLocation({
-      city,
-      state,
-      pincode,
-      country: 'India',
-      address: `${city}, ${state}, ${pincode}`,
-      latitude: null,
-      longitude: null,
-    });
+  setSelectedLocation({
+    area,
+    city,
+    state,
+    pincode,
+    country: 'India',
+    address: formatAreaAndCity(area, city),
+    latitude: null,
+    longitude: null,
+  });
 
-    setMapVisible(false);
-  };
-
+  setMapVisible(false);
+};
   const [carPhotos, setCarPhotos] = useState([]);
   const [carVideo, setCarVideo] = useState(null);
 
@@ -951,7 +718,7 @@ export default function SellCars({
     if (!result.canceled) {
       const selectedPhotos = result.assets.map((asset, index) => ({
         uri: asset.uri,
-        // FIX: ஒரே நேரத்தில் பல photos தேர்ந்தால் file name duplicate ஆகாமல் இருக்க index சேர்த்துள்ளோம்
+        
         fileName: asset.fileName || `car-${Date.now()}-${index}.jpg`,
         mimeType: asset.mimeType || 'image/jpeg',
       }));
@@ -1103,11 +870,7 @@ const uploadVehicleVideo = async (video) => {
 
     if (!brand) newErrors.brand = 'Please select a car brand';
 
-    if (!model.trim()) {
-      newErrors.model = brand
-        ? 'Please select or enter the car model'
-        : 'Please select the car brand first';
-    }
+    if (!model.trim()) newErrors.model = 'Please enter the car name';
 
     if (!year) {
       newErrors.year = 'Please enter the manufacturing year';
@@ -1121,7 +884,7 @@ const uploadVehicleVideo = async (video) => {
       }
     }
 
-    if (!variant) newErrors.variant = 'Please enter the variant';
+    if (!variant.trim()) newErrors.variant = 'Please enter the variant';
     if (!fuelType) newErrors.fuelType = 'Please select the fuel type';
     if (!transmission) newErrors.transmission = 'Please select the transmission';
     if (!kmDriven) newErrors.kmDriven = 'Please enter the KM driven';
@@ -1170,36 +933,55 @@ const uploadVehicleVideo = async (video) => {
 
       const cleanModel = model.trim();
 
+      
       const carData = {
         vehicleType: 'Car',
-        // Example: "Maruti Suzuki Alto VXI"
+
         title: `${brand} ${cleanModel} ${variant}`
           .replace(/\s+/g, ' ')
           .trim(),
-        brand: brand,
+
+        brand,
         modelName: cleanModel,
-        variant: variant,
+        variant: variant.trim(),
+
         year: Number(year),
         price: Number(price),
-        paymentMethod: paymentMethod,
-        kmsDriven: Number(kmDriven),
-        fuelType: fuelType,
-        transmission: transmission,
+        paymentMethod,
 
-        location: [
-          selectedLocation.city,
-          selectedLocation.state,
-          selectedLocation.pincode,
-        ]
-          .filter(Boolean)
-          .join(', '),
+        kmsDriven: Number(kmDriven),
+        fuelType,
+        transmission,
+
+        bodyType: bodyType || null,
+        seats: seats ? Number(seats) : null,
+        features,
+
+        location:
+          selectedLocation.address ||
+          [
+            selectedLocation.area,
+            selectedLocation.city,
+            selectedLocation.district,
+            selectedLocation.state,
+            selectedLocation.pincode,
+            selectedLocation.country,
+          ]
+            .filter(Boolean)
+            .filter(
+              (item, index, array) =>
+                array.indexOf(item) === index
+            )
+            .join(', '),
 
         ownerType: owners,
-        condition: condition,
-        description: description,
+        condition,
+        description,
+
         images: uploadedImageUrls,
         video: uploadedVideoData,
       };
+
 
       // Same server address as the rest of the app (utils/config).
       const response = await fetch(`${API_URL}/car/add`, {
@@ -1240,11 +1022,13 @@ const uploadVehicleVideo = async (video) => {
 
       setBrand('');
       setModel('');
-      setModelManual(false);
       setYear('');
       setVariant('');
       setFuelType('');
       setTransmission('');
+      setBodyType('');
+setSeats('');
+setFeatures([]);
       setKmDriven('');
       setOwners('');
       setCondition('');
@@ -1255,11 +1039,11 @@ const uploadVehicleVideo = async (video) => {
       setCarPhotos([]);
       setCarVideo(null);
       setManualCity('');
+      setManualArea('');
       setManualState('');
       setManualPincode('');
 
       setBrandDropdownVisible(false);
-      setModelDropdownVisible(false);
       setMapVisible(false);
 
 
@@ -1331,10 +1115,9 @@ const uploadVehicleVideo = async (video) => {
   const formattedListingFee =
     `₹ ${listingFee.toLocaleString('en-IN')}`;
 
-  const locationTitle =
-    selectedLocation?.city ||
-    selectedLocation?.address ||
-    'Location Selected';
+  const locationTitle = selectedLocation
+  ? formatAreaAndCity(selectedLocation.area, selectedLocation.city)
+  : 'Location Selected';
 
   return (
     <KeyboardAvoidingView
@@ -1440,88 +1223,22 @@ const uploadVehicleVideo = async (video) => {
           <View {...fieldRef('model')}>
             <Text style={styles.label}>Name</Text>
 
-            {!brand ? (
-              <TouchableOpacity
-                style={[
-                  styles.dropdownInput,
-                  { opacity: 0.6 },
-                  errors.model && errorField,
-                ]}
-                onPress={() =>
-                  showAlert(
-                    'Select Brand',
-                    'Please select the car brand first.'
-                  )
-                }
-                activeOpacity={0.8}
-              >
-                <Text
-                  style={[styles.dropdownText, styles.dropdownPlaceholder]}
-                >
-                  Select brand first
-                </Text>
-
-                <Text style={styles.dropdownArrow}>▼</Text>
-              </TouchableOpacity>
-            ) : modelOptions.length > 0 && !modelManual ? (
-              <TouchableOpacity
-                style={[
-                  styles.dropdownInput,
-                  errors.model && errorField,
-                ]}
-                onPress={() => setModelDropdownVisible(true)}
-                activeOpacity={0.8}
-              >
-                <Text
-                  style={[
-                    styles.dropdownText,
-                    !model && styles.dropdownPlaceholder,
-                  ]}
-                >
-                  {model || 'Select Car Model'}
-                </Text>
-
-                <Text style={styles.dropdownArrow}>▼</Text>
-              </TouchableOpacity>
-            ) : (
-              <View>
-                <TextInput
-                  style={[
-                    styles.input,
-                    focusedField === 'model' && styles.inputFocused,
-                    errors.model && errorField,
-                  ]}
-                  placeholder="Eg: Alto / Swift / Creta"
-                  placeholderTextColor="#98A2B3"
-                  autoCapitalize="words"
-                  value={model}
-                  onChangeText={(text) => {
-                    setModel(text);
-                    clearError('model');
-                  }}
-                  {...focusProps('model')}
-                />
-
-                {modelOptions.length > 0 ? (
-                  <TouchableOpacity
-                    onPress={() => {
-                      setModelManual(false);
-                      setModel('');
-                    }}
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                  >
-                    <Text
-                      style={[
-                        styles.helperText,
-                        { color: '#2F6FED', fontWeight: '700' },
-                      ]}
-                    >
-                      ← Choose from the list
-                    </Text>
-                  </TouchableOpacity>
-                ) : null}
-              </View>
-            )}
+            <TextInput
+              style={[
+                styles.input,
+                focusedField === 'model' && styles.inputFocused,
+                errors.model && errorField,
+              ]}
+              placeholder="Eg: Alto / Swift / Creta"
+              placeholderTextColor="#98A2B3"
+              autoCapitalize="words"
+              value={model}
+              onChangeText={(text) => {
+                setModel(text);
+                clearError('model');
+              }}
+              {...focusProps('model')}
+            />
 
             <FieldError message={errors.model} />
           </View>
@@ -1674,8 +1391,58 @@ const uploadVehicleVideo = async (video) => {
 
             <FieldError message={errors.condition} />
           </View>
-        </View>
 
+          <View>
+            <Text style={styles.label}>Body Type</Text>
+            <ChipGroup
+              options={bodyTypeOptions}
+              value={bodyType}
+              onChange={setBodyType}
+            />
+          </View>
+
+          <View>
+            <Text style={styles.label}>Seating Capacity</Text>
+            <ChipGroup
+              options={seatOptions}
+              value={seats}
+              onChange={setSeats}
+            />
+          </View>
+
+
+<View>
+  <Text style={styles.label}>Additional Features</Text>
+
+  <View style={styles.chipRow}>
+    {featureOptions.map((feature) => {
+      const selected = features.includes(feature);
+
+      return (
+        <TouchableOpacity
+          key={feature}
+          style={[
+            styles.chip,
+            selected && styles.chipSelected,
+          ]}
+          onPress={() => toggleFeature(feature)}
+          activeOpacity={0.8}
+        >
+          <Text
+            style={[
+              styles.chipText,
+              selected && styles.chipTextSelected,
+            ]}
+          >
+            {selected ? '✓ ' : ''}
+            {feature}
+          </Text>
+        </TouchableOpacity>
+      );
+    })}
+  </View>
+</View>
+        </View>
 
         <View style={styles.card} {...cardRef('location')}>
           <SectionHeader icon="📍" title="Location" />
@@ -1733,17 +1500,56 @@ const uploadVehicleVideo = async (video) => {
                 📍 {locationTitle}
               </Text>
 
-              {selectedLocation.state ? (
-                <Text style={styles.locationSummarySub}>
-                  {selectedLocation.state}
-                </Text>
-              ) : null}
+              {selectedLocation.district ? (
+  <Text style={styles.locationSummarySub}>
+    District: {selectedLocation.district}
+  </Text>
+) : null}
 
-              {selectedLocation.pincode ? (
-                <Text style={styles.locationSummarySub}>
-                  PIN: {selectedLocation.pincode}
-                </Text>
-              ) : null}
+{selectedLocation.state ? (
+  <Text style={styles.locationSummarySub}>
+    State: {selectedLocation.state}
+  </Text>
+) : null}
+
+{selectedLocation.pincode ? (
+  <Text style={styles.locationSummarySub}>
+    PIN: {selectedLocation.pincode}
+  </Text>
+) : null}
+
+{selectedLocation.latitude != null ? (
+  <View>
+    <Text style={styles.label}>Area / Layout (edit if wrong)</Text>
+    <TextInput
+      style={styles.input}
+      value={selectedLocation.area}
+      onChangeText={changeArea}
+      placeholder="Eg: Enter Your Area"
+      placeholderTextColor="#98A2B3"
+    />
+
+    {selectedLocation.accuracy > 100 ? (
+      <Text style={styles.helperText}>
+        GPS is approximate (about {Math.round(selectedLocation.accuracy)} m).
+        Please check the area name.
+      </Text>
+    ) : null}
+
+    <TouchableOpacity
+      onPress={() =>
+        Linking.openURL(
+          `https://www.google.com/maps?q=${selectedLocation.latitude},${selectedLocation.longitude}`
+        )
+      }
+      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+    >
+      <Text style={[styles.helperText, { color: '#2F6FED', fontWeight: '800' }]}>
+        🗺️ View on Google Maps
+      </Text>
+    </TouchableOpacity>
+  </View>
+) : null}
             </View>
           )}
         </View>
@@ -2123,13 +1929,17 @@ const uploadVehicleVideo = async (video) => {
         visible={brandDropdownVisible}
         transparent
         animationType="slide"
-        onRequestClose={() => setBrandDropdownVisible(false)}
+        onRequestClose={() => {
+            setBrandDropdownVisible(false);
+        }}
       >
         <View style={styles.dropdownOverlay}>
           <TouchableOpacity
             style={styles.backdrop}
             activeOpacity={1}
-            onPress={() => setBrandDropdownVisible(false)}
+            onPress={() => {
+                setBrandDropdownVisible(false);
+              }}
           />
 
           <View style={styles.dropdownModal}>
@@ -2141,7 +1951,9 @@ const uploadVehicleVideo = async (video) => {
               </Text>
 
               <TouchableOpacity
-                onPress={() => setBrandDropdownVisible(false)}
+                onPress={() => {
+                setBrandDropdownVisible(false);
+              }}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 accessibilityLabel="Close"
               >
@@ -2178,86 +1990,6 @@ const uploadVehicleVideo = async (video) => {
                   </TouchableOpacity>
                 );
               })}
-            </ScrollView>
-          </View>
-        </View>
-      </Modal>
-
-
-      {/* Car model picker (models of the selected brand) */}
-      <Modal
-        visible={modelDropdownVisible}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setModelDropdownVisible(false)}
-      >
-        <View style={styles.dropdownOverlay}>
-          <TouchableOpacity
-            style={styles.backdrop}
-            activeOpacity={1}
-            onPress={() => setModelDropdownVisible(false)}
-          />
-
-          <View style={styles.dropdownModal}>
-            <View style={styles.sheetHandle} />
-
-            <View style={styles.dropdownHeader}>
-              <Text style={styles.dropdownTitle}>
-                Select {brand} Model
-              </Text>
-
-              <TouchableOpacity
-                onPress={() => setModelDropdownVisible(false)}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                accessibilityLabel="Close"
-              >
-                <Text style={styles.dropdownClose}>×</Text>
-              </TouchableOpacity>
-            </View>
-
-            <ScrollView style={styles.dropdownOptions}>
-              {modelOptions.map((modelName) => {
-                const isSelected = model === modelName;
-
-                return (
-                  <TouchableOpacity
-                    key={modelName}
-                    style={[
-                      styles.dropdownOption,
-                      isSelected && styles.dropdownOptionSelected,
-                    ]}
-                    onPress={() => selectModel(modelName)}
-                  >
-                    <Text
-                      style={[
-                        styles.dropdownOptionText,
-                        isSelected &&
-                          styles.dropdownOptionTextSelected,
-                      ]}
-                    >
-                      {modelName}
-                    </Text>
-
-                    {isSelected && (
-                      <Text style={styles.checkMark}>✓</Text>
-                    )}
-                  </TouchableOpacity>
-                );
-              })}
-
-              <TouchableOpacity
-                style={styles.dropdownOption}
-                onPress={chooseManualModel}
-              >
-                <Text
-                  style={[
-                    styles.dropdownOptionText,
-                    { color: '#2F6FED', fontWeight: '800' },
-                  ]}
-                >
-                  ✍️ Other model (type it)
-                </Text>
-              </TouchableOpacity>
             </ScrollView>
           </View>
         </View>
@@ -2302,6 +2034,16 @@ const uploadVehicleVideo = async (video) => {
                 autoCapitalize="words"
                 value={manualCity}
                 onChangeText={setManualCity}
+              />
+
+              <Text style={styles.label}>Area / Layout</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Eg: Enter Your Area"
+                placeholderTextColor="#98A2B3"
+                autoCapitalize="words"
+                value={manualArea}
+                onChangeText={setManualArea}
               />
 
               <Text style={styles.label}>State</Text>
@@ -2398,11 +2140,6 @@ const uploadVehicleVideo = async (video) => {
                     <Text style={styles.mapSelectedTitle}>
                       📍 {locationTitle}
                     </Text>
-                    {selectedLocation.state ? (
-                      <Text style={styles.mapSelectedSub}>
-                        {selectedLocation.state}
-                      </Text>
-                    ) : null}
                   </View>
                 )}
 
@@ -2423,8 +2160,7 @@ const uploadVehicleVideo = async (video) => {
                     Confirm Location
                   </Text>
                 </TouchableOpacity>
-              </View>
-            </>
+              </View>            </>
           )}
         </View>
       </Modal>

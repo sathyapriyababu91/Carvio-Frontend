@@ -47,7 +47,7 @@ export const styles = StyleSheet.create({
 
   bannerWrapMobile: {
     paddingHorizontal: 12,
-    paddingTop: 14,
+    paddingTop: 10,
   },
 
   banner: {
@@ -529,15 +529,15 @@ export const styles = StyleSheet.create({
 
   categorySectionMobile: {
     paddingHorizontal: 12,
-    paddingTop: 20,
+    paddingTop: 16,
     paddingBottom: 28,
   },
 
   categoryBlock: {
     width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 18,
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    gap: 16,
   },
 
   categoryBlockMobile: {
@@ -547,8 +547,10 @@ export const styles = StyleSheet.create({
   },
 
   categoryHeading: {
-    width: 190,
-    flexShrink: 0,
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
   },
 
   categoryHeadingMobile: {
@@ -592,7 +594,7 @@ export const styles = StyleSheet.create({
   },
 
   categoryRow: {
-    flex: 1,
+    width: '100%',
     minWidth: 0,
     flexDirection: 'row',
     gap: 14,
@@ -610,7 +612,7 @@ export const styles = StyleSheet.create({
   categoryCard: {
     flex: 1,
     minWidth: 0,
-    height: 126,
+    height: 132,
     justifyContent: 'flex-end',
     borderRadius: 14,
     overflow: 'hidden',
@@ -730,7 +732,7 @@ export const styles = StyleSheet.create({
   },
 
   listingsSpace: {
-    height: 18,
+    height: 22,
   },
 
   /* ---------- SELL BANNER ---------- */

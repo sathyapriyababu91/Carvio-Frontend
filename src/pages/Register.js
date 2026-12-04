@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 import {
   View,
@@ -21,17 +21,24 @@ export default function Register({ setActiveTab }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
 
   const [loading, setLoading] = useState(false);
   const [registered, setRegistered] = useState(false);
 
   // UI only states
   const [focused, setFocused] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
   const [message, setMessage] = useState(null);
+
+  // Stops "go to login" firing if the screen is closed during the delay.
+  const redirectTimer = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimer.current) {
+        clearTimeout(redirectTimer.current);
+      }
+    };
+  }, []);
 
   // Alert does not work on web, so messages are shown inside the screen
   const showError = (text) => setMessage({ type: "error", text });
@@ -48,7 +55,7 @@ export default function Register({ setActiveTab }) {
     const trimmedName = name.trim();
     const trimmedEmail = email.trim();
 
-    if (!trimmedName || !phone || !password || !confirmPassword) {
+    if (!trimmedName || !phone) {
       showError("Please fill all required fields");
       return;
     }
@@ -60,16 +67,6 @@ export default function Register({ setActiveTab }) {
 
     if (trimmedEmail && !EMAIL_REGEX.test(trimmedEmail)) {
       showError("Please enter a valid email address");
-      return;
-    }
-
-    if (password.length < 6) {
-      showError("Password must be at least 6 characters");
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      showError("Passwords do not match");
       return;
     }
 
@@ -92,7 +89,6 @@ export default function Register({ setActiveTab }) {
           // empty email is not sent at all
           email: trimmedEmail || undefined,
           phone: phone,
-          password: password,
         }),
       });
 
@@ -110,7 +106,7 @@ export default function Register({ setActiveTab }) {
       setRegistered(true);
       showSuccess("Account created! Taking you to login...");
 
-      setTimeout(() => {
+      redirectTimer.current = setTimeout(() => {
         setActiveTab("LOGIN");
       }, 1500);
     } catch (error) {
@@ -231,6 +227,8 @@ export default function Register({ setActiveTab }) {
                 maxLength={10}
                 autoComplete="tel"
                 textContentType="telephoneNumber"
+                returnKeyType="done"
+                onSubmitEditing={handleRegister}
                 onFocus={() => setFocused("phone")}
                 onBlur={() => setFocused("")}
                 style={rs.phoneInput}
@@ -240,77 +238,6 @@ export default function Register({ setActiveTab }) {
             <Text style={rs.hint}>
               📱 You will use this number to login with OTP
             </Text>
-          </View>
-
-          {/* ---------- Password ---------- */}
-          <View style={rs.field}>
-            <Text style={rs.label}>Password</Text>
-
-            <View
-              style={[rs.passwordRow, focused === "password" && rs.inputFocused]}
-            >
-              <TextInput
-                value={password}
-                onChangeText={(t) => {
-                  setPassword(t);
-                  clearMessage();
-                }}
-                placeholder="Min 6 characters"
-                placeholderTextColor="#98A2B3"
-                secureTextEntry={!showPassword}
-                autoCapitalize="none"
-                autoComplete="new-password"
-                textContentType="newPassword"
-                returnKeyType="next"
-                onFocus={() => setFocused("password")}
-                onBlur={() => setFocused("")}
-                style={rs.passwordInput}
-              />
-
-              <TouchableOpacity
-                onPress={() => setShowPassword(!showPassword)}
-                style={rs.eyeButton}
-                activeOpacity={0.7}
-              >
-                <Text style={rs.eyeText}>{showPassword ? "Hide" : "Show"}</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          {/* ---------- Confirm Password ---------- */}
-          <View style={rs.field}>
-            <Text style={rs.label}>Confirm Password</Text>
-
-            <View
-              style={[rs.passwordRow, focused === "confirm" && rs.inputFocused]}
-            >
-              <TextInput
-                value={confirmPassword}
-                onChangeText={(t) => {
-                  setConfirmPassword(t);
-                  clearMessage();
-                }}
-                placeholder="Re-enter password"
-                placeholderTextColor="#98A2B3"
-                secureTextEntry={!showConfirm}
-                autoCapitalize="none"
-                autoComplete="new-password"
-                textContentType="newPassword"
-                returnKeyType="done"
-                onSubmitEditing={handleRegister}
-                onFocus={() => setFocused("confirm")}
-                onBlur={() => setFocused("")}
-                style={rs.passwordInput}
-              />
-
-              <TouchableOpacity
-                onPress={() => setShowConfirm(!showConfirm)}
-                style={rs.eyeButton}
-                activeOpacity={0.7}
-              >
-                <Text style={rs.eyeText}>{showConfirm ? "Hide" : "Show"}</Text>
-              </TouchableOpacity>
-            </View>
           </View>
 
           {/* ---------- Message (error / success) ---------- */}
@@ -390,6 +317,19 @@ export default function Register({ setActiveTab }) {
 
 // ================= STYLES (Register page-ku mattum) =================
 
+// Web uses boxShadow (the old shadow* props are deprecated there).
+// rgb is a string like "16,24,40".
+const shadow = (rgb, y, blur, opacity, elevation) =>
+  Platform.OS === "web"
+    ? { boxShadow: `0 ${y}px ${blur}px rgba(${rgb},${opacity})` }
+    : {
+        shadowColor: `rgb(${rgb})`,
+        shadowOffset: { width: 0, height: y },
+        shadowOpacity: opacity,
+        shadowRadius: blur / 2,
+        elevation,
+      };
+
 const rs = StyleSheet.create({
   container: {
     flex: 1,
@@ -413,11 +353,7 @@ const rs = StyleSheet.create({
     paddingVertical: 26,
     borderWidth: 1,
     borderColor: "#E8ECF4",
-    shadowColor: "#101828",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.08,
-    shadowRadius: 24,
-    elevation: 6,
+    ...shadow("16,24,40", 8, 48, 0.08, 6),
   },
 
   // ----- header -----
@@ -552,6 +488,7 @@ const rs = StyleSheet.create({
 
   phoneInput: {
     flex: 1,
+    minWidth: 0,
     height: "100%",
     paddingHorizontal: 14,
     fontSize: 15,
@@ -561,42 +498,6 @@ const rs = StyleSheet.create({
       web: { outlineStyle: "none" },
       default: {},
     }),
-  },
-
-  // ----- password -----
-  passwordRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    height: 52,
-    borderWidth: 1.5,
-    borderColor: "#E4E7EC",
-    borderRadius: 14,
-    backgroundColor: "#F9FAFB",
-    paddingLeft: 16,
-  },
-
-  passwordInput: {
-    flex: 1,
-    height: "100%",
-    fontSize: 15,
-    color: "#101828",
-    borderWidth: 0,
-    ...Platform.select({
-      web: { outlineStyle: "none" },
-      default: {},
-    }),
-  },
-
-  eyeButton: {
-    height: "100%",
-    paddingHorizontal: 16,
-    justifyContent: "center",
-  },
-
-  eyeText: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: "#2F6FED",
   },
 
   // ----- message box -----
@@ -648,11 +549,7 @@ const rs = StyleSheet.create({
     backgroundColor: "#2F6FED",
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#2F6FED",
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.3,
-    shadowRadius: 12,
-    elevation: 5,
+    ...shadow("47,111,237", 6, 24, 0.3, 5),
   },
 
   buttonDisabled: {

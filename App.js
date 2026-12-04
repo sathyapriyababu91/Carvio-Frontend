@@ -36,7 +36,7 @@ import MyProfile from './src/pages/MyProfile';
 import EditProfile from './src/pages/EditProfile';
 import MyListings from './src/pages/MyListings';
 import EditCar from './src/pages/EditCar';
-import ChangePassword from './src/pages/ChangePassword';
+
 import Favourites from './src/pages/Favourites';
 
 import MessagesScreen from './src/pages/MessagesScreen';

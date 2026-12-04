@@ -13,6 +13,7 @@ import {
   Animated,
   RefreshControl,
   useWindowDimensions,
+  TextInput,
 } from 'react-native';
 
 import { styles } from '../styles/BuyCars.styles';
@@ -163,6 +164,7 @@ const emptyRange = {
 };
 
 const emptyPicks = {
+  // FilterSidebar still reads picks.colors, so this stays as an empty list.
   colors: [],
   seats: [],
   features: [],
@@ -229,6 +231,7 @@ const SEARCH_SKIP_KEYS = new Set([
   'images',
   'videos',
   'description',
+  'color',
   'status',
   'boostStatus',
   'boostEndDate',
@@ -238,7 +241,7 @@ const SEARCH_SKIP_KEYS = new Set([
 ]);
 
 // Collects every text field of the car (brand, model, variant, title, body
-// type, colour, ...). This way a search by ANY name works, whatever the
+// type, ...). This way a search by ANY name works, whatever the
 // field is called in the database.
 const buildSearchText = (car) => {
   const parts = [];
@@ -681,6 +684,49 @@ const VehicleCard = ({
   );
 };
 
+// Phone: the filter names shown in the left rail.
+const mobileFilterTabs = [
+  { key: 'price', label: 'Price', icon: '💰' },
+  { key: 'brand', label: 'Brand', icon: '🏷️' },
+  { key: 'fuel', label: 'Fuel', icon: '⛽' },
+  { key: 'transmission', label: 'Gear', icon: '⚙️' },
+  { key: 'year', label: 'Year', icon: '📅' },
+  { key: 'kms', label: 'Kms', icon: '⏱️' },
+  { key: 'owner', label: 'Owner', icon: '👤' },
+  { key: 'bodyType', label: 'Body', icon: '🚘' },
+  { key: 'seats', label: 'Seats', icon: '💺' },
+  { key: 'features', label: 'Features', icon: '✨' },
+  { key: 'cities', label: 'City', icon: '📍' },
+];
+
+// Min / Max number boxes (price, year, kms).
+const RangeInputs = ({ minKey, maxKey, range, setRange }) => (
+  <View>
+    {[
+      [minKey, 'Minimum'],
+      [maxKey, 'Maximum'],
+    ].map(([key, label]) => (
+      <View key={key}>
+        <Text style={styles.rangeLabel}>{label}</Text>
+        <TextInput
+          style={styles.rangeInput}
+          value={range[key]}
+          onChangeText={(text) =>
+            setRange((previous) => ({
+              ...previous,
+              [key]: text.replace(/[^0-9]/g, ''),
+            }))
+          }
+          keyboardType="number-pad"
+          placeholder={label}
+          placeholderTextColor="#98A2B3"
+          accessibilityLabel={`${label} ${minKey.replace('Min', '')}`}
+        />
+      </View>
+    ))}
+  </View>
+);
+
 export default function BuyCars({
   setActiveTab,
   searchQuery: externalSearchQuery = '',
@@ -721,31 +767,25 @@ export default function BuyCars({
   const [sortBy, setSortBy] = useState('default');
   const [sortOpen, setSortOpen] = useState(false);
 
-  const [openSections, setOpenSections] = useState({
-    price: true,
-    brand: true,
-    fuel: false,
-    transmission: false,
-  });
-
   const [likedVehicles, setLikedVehicles] = useState([]);
   const [vehicles, setVehicles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [selectedVehicle, setSelectedVehicle] = useState(null);
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  // Phone: which left-rail filter is open ('' = none).
+  const [activeFilterTab, setActiveFilterTab] = useState('');
 
   const { width: screenWidth } = useWindowDimensions();
 
   const isMobile = screenWidth < 768;
   const isTablet = screenWidth >= 768 && screenWidth < 1100;
 
-  // Phone: two cards per row (OLX style). Tablet / laptop: cards sit side
+  // Phone: one card per row beside the filter rail. Tablet / laptop: cards sit side
   // by side (2 per row, 3 per row on very wide screens). Percentages work
   // on the web and on Android / iOS alike.
   const cardStyle = isMobile
-    ? { width: '48%', minWidth: 0 }
+    ? { width: '100%', minWidth: 0 }
     : isTablet
       ? { width: '48%', minWidth: 0 }
       : screenWidth >= 1500
@@ -758,6 +798,13 @@ export default function BuyCars({
     ? null
     : { height: 'auto', aspectRatio: 1.6 };
 
+  // Two wheelers have no filters: only their photos, two per row on a phone.
+  const hideFilters = vehicleType === 'Two Wheeler';
+
+  if (isMobile && hideFilters) {
+    cardStyle.width = '48%';
+  }
+
   const gridStyle = isMobile
     ? { gap: 10 }
     : {
@@ -766,13 +813,6 @@ export default function BuyCars({
         columnGap: 16,
         rowGap: 16,
       };
-
-  const toggleSection = (key) => {
-    setOpenSections((previous) => ({
-      ...previous,
-      [key]: !previous[key],
-    }));
-  };
 
   // isRefresh === true means pull-to-refresh: the old list stays on the
   // screen (no skeleton flash) while the new data loads.
@@ -831,7 +871,6 @@ export default function BuyCars({
             : [],
           condition: car.condition || 'Used Vehicle',
           ownerType: car.ownerType || '1st Owner',
-          color: car.color || '',
           seats: Number(car.seats) || 0,
           features: Array.isArray(car.features) ? car.features : [],
           description: car.description || '',
@@ -918,12 +957,17 @@ export default function BuyCars({
           return true;
         }
 
+        if (activeFilterTab) {
+          setActiveFilterTab('');
+          return true;
+        }
+
         return false;
       }
     );
 
     return () => subscription.remove();
-  }, [selectedVehicle]);
+  }, [selectedVehicle, activeFilterTab]);
 
   const openVehicle = (vehicle) => {
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
@@ -1089,7 +1133,7 @@ export default function BuyCars({
     );
   };
 
-  // Colour / seats / features / city (web sidebar).
+  // Seats / features / city (web sidebar).
   const togglePick = (group, item) => {
     setPicks((previous) => ({
       ...previous,
@@ -1338,16 +1382,6 @@ export default function BuyCars({
         return false;
       }
 
-      // Colour
-      if (
-        picks.colors.length > 0 &&
-        !picks.colors.some(
-          (color) => normalizeText(color) === normalizeText(vehicle.color)
-        )
-      ) {
-        return false;
-      }
-
       // Seats
       if (picks.seats.length > 0 && !picks.seats.includes(vehicle.seats)) {
         return false;
@@ -1438,13 +1472,27 @@ export default function BuyCars({
     sortOptions.find((option) => option.value === sortBy)?.label ||
     'Default';
 
-  // Number shown on the "All Filters" header (phone), so the person can see
-  // that some filters are on even when the panel is closed.
-  const activeFilterCount =
-    selectedBrands.length +
-    (selectedPrice ? 1 : 0) +
-    (selectedFuel ? 1 : 0) +
-    (selectedTransmission ? 1 : 0);
+  // How many choices are on in each filter (dots / badge on the phone).
+  const filterCounts = {
+    price:
+      (selectedPrice ? 1 : 0) +
+      (range.priceMin !== '' || range.priceMax !== '' ? 1 : 0),
+    brand: selectedBrands.length,
+    fuel: selectedFuel ? 1 : 0,
+    transmission: selectedTransmission ? 1 : 0,
+    year: range.yearMin !== '' || range.yearMax !== '' ? 1 : 0,
+    kms: range.kmsMin !== '' || range.kmsMax !== '' ? 1 : 0,
+    owner: selectedOwners.length,
+    bodyType: selectedBodyTypes.length,
+    seats: picks.seats.length,
+    features: picks.features.length,
+    cities: picks.cities.length,
+  };
+
+  const activeFilterCount = Object.values(filterCounts).reduce(
+    (total, count) => total + count,
+    0
+  );
 
   const vehicleCountText = `${filteredVehicles.length} ${
     filteredVehicles.length === 1 ? 'vehicle' : 'vehicles'
@@ -1458,6 +1506,7 @@ export default function BuyCars({
         key={item.value}
         style={[
           styles.typeTab,
+          isMobile && styles.typeTabMobile,
           active && styles.typeTabActive,
         ]}
         activeOpacity={0.85}
@@ -1470,7 +1519,8 @@ export default function BuyCars({
           setRange(emptyRange);
           setSelectedBodyTypes([]);
           setSelectedOwners([]);
-    setPicks(emptyPicks);
+          setPicks(emptyPicks);
+          setActiveFilterTab('');
         }}
       >
         <Text>{item.icon}</Text>
@@ -1478,8 +1528,10 @@ export default function BuyCars({
         <Text
           style={[
             styles.typeTabText,
+            isMobile && styles.typeTabTextMobile,
             active && styles.typeTabTextActive,
           ]}
+          numberOfLines={2}
         >
           {item.label}
         </Text>
@@ -1528,323 +1580,11 @@ export default function BuyCars({
     </>
   );
 
-  return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={[
-        styles.contentContainer,
-        isMobile && {
-          paddingHorizontal: 12,
-          paddingTop: 14,
-          // Room for the bottom tab bar and the floating Sell button, so
-          // the last card is never hidden behind them.
-          paddingBottom: 120,
-        },
-      ]}
-      showsVerticalScrollIndicator={false}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={onRefresh}
-          colors={['#12224F']}
-          tintColor="#12224F"
-        />
-      }
-    >
-      {isMobile ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.typeScroll}
-          contentContainerStyle={styles.typeScrollContent}
-        >
-          {typeTabs}
-        </ScrollView>
-      ) : (
-        <View style={styles.typeRow}>{typeTabs}</View>
-      )}
-
-      <View
-        style={[
-          styles.topBar,
-          isMobile && {
-            flexDirection: 'column',
-            alignItems: 'stretch',
-            flexWrap: 'nowrap',
-            gap: 12,
-          },
-        ]}
-      >
-        <View
-          style={[
-            styles.fuelCenter,
-            isMobile && {
-              minWidth: 0,
-              width: '100%',
-              alignItems: 'stretch',
-              flexGrow: 0,
-              flexShrink: 0,
-              flexBasis: 'auto',
-            },
-          ]}
-        >
-          <Text
-            style={[
-              styles.discoverText,
-              isMobile && styles.discoverTextMobile,
-            ]}
-          >
-            Discover Preowned Car by
-          </Text>
-
-          {isMobile ? (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={styles.fuelScroll}
-              contentContainerStyle={styles.fuelScrollContent}
-            >
-              {fuelChips}
-            </ScrollView>
-          ) : (
-            <View style={styles.fuelRow}>{fuelChips}</View>
-          )}
-        </View>
-
-        <View
-          style={[
-            styles.sortWrap,
-            isMobile && {
-              width: '100%',
-              marginTop: 8,
-            },
-          ]}
-        >
-          <Text style={styles.sortLabelSmall}>Sort By</Text>
-
-          <TouchableOpacity
-            style={styles.sortBox}
-            onPress={() => setSortOpen((previous) => !previous)}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.sortValue} numberOfLines={1}>
-              {sortLabel}
-            </Text>
-
-            <Text style={styles.sortValue}>▾</Text>
-          </TouchableOpacity>
-
-          {sortOpen ? (
-            <View
-              style={[
-                styles.sortMenu,
-                isMobile && styles.sortMenuInline,
-              ]}
-            >
-              {sortOptions.map((option) => (
-                <TouchableOpacity
-                  key={option.value}
-                  style={[
-                    styles.sortItem,
-                    sortBy === option.value &&
-                      styles.sortItemActive,
-                  ]}
-                  onPress={() => {
-                    setSortBy(option.value);
-                    setSortOpen(false);
-                  }}
-                >
-                  <Text
-                    style={[
-                      styles.sortItemText,
-                      sortBy === option.value &&
-                        styles.sortItemTextActive,
-                    ]}
-                  >
-                    {option.label}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          ) : null}
-        </View>
-      </View>
-
-      <View
-        style={[
-          styles.marketplaceContainer,
-          isMobile && {
-            flexDirection: 'column',
-            alignItems: 'stretch',
-            gap: 12,
-          },
-        ]}
-      >
-        {isMobile ? (
-          // Phone: the existing collapsible filter panel (unchanged).
-          <View style={[styles.filterPanel, { width: '100%' }]}>
-            <View style={styles.filterHeaderDark}>
-              <TouchableOpacity
-                style={{ flex: 1 }}
-                activeOpacity={0.85}
-                onPress={() => setFiltersOpen((previous) => !previous)}
-              >
-                <View style={styles.filterTitleRow}>
-                  <Text style={styles.filterTitleDark}>
-                    ⚙️ All Filters{filtersOpen ? '  ︿' : '  ﹀'}
-                  </Text>
-
-                  {activeFilterCount > 0 ? (
-                    <View style={styles.filterBadge}>
-                      <Text style={styles.filterBadgeText}>
-                        {activeFilterCount}
-                      </Text>
-                    </View>
-                  ) : null}
-                </View>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                onPress={clearFilters}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              >
-                <Text style={styles.clearAllDark}>Clear All</Text>
-              </TouchableOpacity>
-            </View>
-
-            {filtersOpen ? (
-              <View>
-                {vehicleType ? (
-                  <Accordion
-                    title="Price Range"
-                    open={openSections.price}
-                    onToggle={() => toggleSection('price')}
-                  >
-                    {currentPriceOptions.map((option) => (
-                      <CheckRow
-                        key={option.label}
-                        label={option.label}
-                        active={selectedPrice === option.label}
-                        onPress={() =>
-                          setSelectedPrice(
-                            selectedPrice === option.label
-                              ? ''
-                              : option.label
-                          )
-                        }
-                      />
-                    ))}
-                  </Accordion>
-                ) : (
-                  <View style={styles.filterHint}>
-                    <Text style={styles.filterHintIcon}>💡</Text>
-
-                    <Text style={styles.filterHintText}>
-                      Select a vehicle type to see price ranges.
-                    </Text>
-                  </View>
-                )}
-
-                <Accordion
-                  title="Brand"
-                  open={openSections.brand}
-                  onToggle={() => toggleSection('brand')}
-                >
-                  {currentBrandOptions.map((brand) => (
-                    <CheckRow
-                      key={brand}
-                      label={brand}
-                      active={selectedBrands.includes(brand)}
-                      onPress={() => toggleBrand(brand)}
-                    />
-                  ))}
-
-                  <TouchableOpacity
-                    style={styles.clearSmallButton}
-                    onPress={() => setSelectedBrands([])}
-                  >
-                    <Text style={styles.clearSmallText}>Clear</Text>
-                  </TouchableOpacity>
-                </Accordion>
-
-                <Accordion
-                  title="Fuel Type"
-                  open={openSections.fuel}
-                  onToggle={() => toggleSection('fuel')}
-                >
-                  {currentFuelOptions.map((fuel) => (
-                    <CheckRow
-                      key={fuel}
-                      label={fuel}
-                      active={selectedFuel === fuel}
-                      onPress={() =>
-                        setSelectedFuel(
-                          selectedFuel === fuel ? '' : fuel
-                        )
-                      }
-                    />
-                  ))}
-                </Accordion>
-
-                {vehicleType !== 'Two Wheeler' ? (
-                  <Accordion
-                    title="Transmission"
-                    open={openSections.transmission}
-                    onToggle={() => toggleSection('transmission')}
-                  >
-                    {transmissionOptions.map((transmission) => (
-                      <CheckRow
-                        key={transmission}
-                        label={transmission}
-                        active={selectedTransmission === transmission}
-                        onPress={() =>
-                          setSelectedTransmission(
-                            selectedTransmission === transmission
-                              ? ''
-                              : transmission
-                          )
-                        }
-                      />
-                    ))}
-                  </Accordion>
-                ) : null}
-              </View>
-            ) : null}
-          </View>
-        ) : (
-          // Web / tablet / laptop: the new Cars24-style sidebar.
-          <FilterSidebar
-            vehicleType={vehicleType}
-            vehicles={vehicles}
-            brandOptions={currentBrandOptions}
-            fuelOptions={currentFuelOptions}
-            range={range}
-            setRange={setRange}
-            selectedBrands={selectedBrands}
-            toggleBrand={toggleBrand}
-            selectedFuel={selectedFuel}
-            setSelectedFuel={setSelectedFuel}
-            selectedTransmission={selectedTransmission}
-            setSelectedTransmission={setSelectedTransmission}
-            selectedBodyTypes={selectedBodyTypes}
-            toggleBodyType={toggleBodyType}
-            selectedOwners={selectedOwners}
-            toggleOwner={toggleOwner}
-            picks={picks}
-            togglePick={togglePick}
-            onClear={clearFilters}
-          />
-        )}
-
-        <View
-          style={[
-            styles.listingsContainer,
-            isMobile && {
-              width: '100%',
-              flex: 0,
-            },
-          ]}
-        >
+  // The listing area (heading + skeleton / error / cards / empty), shared by
+  // the phone and the wide layouts.
+  const listings = (
+    <>
+          {isMobile ? null : (
           <View style={styles.resultsHeader}>
             <Text style={styles.resultsTitle}>
               {vehicleType
@@ -1856,6 +1596,7 @@ export default function BuyCars({
               {loading ? 'Loading vehicles...' : vehicleCountText}
             </Text>
           </View>
+          )}
 
           {loading ? (
             <View style={[styles.cardsGrid, gridStyle]}>
@@ -1906,11 +1647,13 @@ export default function BuyCars({
               <Text style={styles.emptyIcon}>🚘</Text>
 
               <Text style={styles.emptyTitle}>
-                No vehicles found
+                {hideFilters ? 'No two wheelers yet' : 'No vehicles found'}
               </Text>
 
               <Text style={styles.emptyText}>
-                Try changing your filters or search.
+                {hideFilters
+                  ? 'Two wheeler ads will appear here.'
+                  : 'Try changing your filters or search.'}
               </Text>
 
               <TouchableOpacity
@@ -1919,11 +1662,344 @@ export default function BuyCars({
                 activeOpacity={0.85}
               >
                 <Text style={styles.emptyClearText}>
-                  Clear Filters
+                  {hideFilters ? 'View All Vehicles' : 'Clear Filters'}
                 </Text>
               </TouchableOpacity>
             </View>
           )}
+    </>
+  );
+
+  // ---------- Phone: options for the filter opened from the left rail ----------
+  // Choices that come from the vehicles themselves (only values that exist).
+  const typedVehicles = vehicles.filter(
+    (vehicle) => !vehicleType || vehicle.type === vehicleType
+  );
+
+  const uniqueValues = (values, selected) =>
+    [...new Set([...values, ...selected].filter(Boolean))].sort((a, b) =>
+      String(a).localeCompare(String(b), 'en', { numeric: true })
+    );
+
+  const renderChecks = (options, isActive, onToggle, suffix = '') =>
+    options.length > 0 ? (
+      options.map((option) => (
+        <CheckRow
+          key={option}
+          label={`${option}${suffix}`}
+          active={isActive(option)}
+          onPress={() => onToggle(option)}
+        />
+      ))
+    ) : (
+      <Text style={styles.noOptionText}>No options available yet.</Text>
+    );
+
+  const renderFilterOptions = () => {
+    switch (activeFilterTab) {
+      case 'price':
+        return (
+          <>
+            {currentPriceOptions.map((option) => (
+              <CheckRow
+                key={option.label}
+                label={option.label}
+                active={selectedPrice === option.label}
+                onPress={() =>
+                  setSelectedPrice(
+                    selectedPrice === option.label ? '' : option.label
+                  )
+                }
+              />
+            ))}
+            {!vehicleType ? (
+              <Text style={styles.noOptionText}>
+                Select a vehicle type to see price ranges, or type below.
+              </Text>
+            ) : null}
+            <RangeInputs minKey="priceMin" maxKey="priceMax" range={range} setRange={setRange} />
+          </>
+        );
+      case 'brand':
+        return renderChecks(currentBrandOptions, (item) => selectedBrands.includes(item), toggleBrand);
+      case 'fuel':
+        return renderChecks(
+          currentFuelOptions,
+          (item) => selectedFuel === item,
+          (item) => setSelectedFuel(selectedFuel === item ? '' : item)
+        );
+      case 'transmission':
+        return renderChecks(
+          transmissionOptions,
+          (item) => selectedTransmission === item,
+          (item) => setSelectedTransmission(selectedTransmission === item ? '' : item)
+        );
+      case 'year':
+        return <RangeInputs minKey="yearMin" maxKey="yearMax" range={range} setRange={setRange} />;
+      case 'kms':
+        return <RangeInputs minKey="kmsMin" maxKey="kmsMax" range={range} setRange={setRange} />;
+      case 'owner':
+        return renderChecks(
+          uniqueValues(typedVehicles.map((v) => v.ownerType), selectedOwners),
+          (item) => selectedOwners.includes(item),
+          toggleOwner
+        );
+      case 'bodyType':
+        return renderChecks(
+          uniqueValues(typedVehicles.map((v) => v.bodyType), selectedBodyTypes),
+          (item) => selectedBodyTypes.includes(item),
+          toggleBodyType
+        );
+      case 'seats':
+      case 'features':
+      case 'cities': {
+        const group = activeFilterTab;
+        const values = typedVehicles.flatMap((v) =>
+          group === 'seats'
+              ? [v.seats]
+              : group === 'features'
+                ? v.features
+                : [v.locationText]
+        );
+
+        return renderChecks(
+          uniqueValues(values, picks[group]),
+          (item) => picks[group].includes(item),
+          (item) => togglePick(group, item),
+          group === 'seats' ? ' Seats' : ''
+        );
+      }
+      default:
+        return null;
+    }
+  };
+
+  const sortControl = (
+    <View style={[styles.sortWrap, isMobile && styles.sortWrapMobile]}>
+      {isMobile ? null : <Text style={styles.sortLabelSmall}>Sort By</Text>}
+
+      <TouchableOpacity
+        style={[styles.sortBox, isMobile && styles.sortBoxMobile]}
+        onPress={() => setSortOpen((previous) => !previous)}
+        activeOpacity={0.8}
+        accessibilityLabel="Sort vehicles"
+      >
+        <Text style={[styles.sortValue, isMobile && styles.sortValueMobile]} numberOfLines={1}>
+          {isMobile && sortBy === 'default' ? 'Sort' : sortLabel}
+        </Text>
+
+        <Text style={styles.sortValue}>▾</Text>
+      </TouchableOpacity>
+
+      {sortOpen ? (
+        <View style={[styles.sortMenu, isMobile && styles.sortMenuMobile]}>
+          {sortOptions.map((option) => (
+            <TouchableOpacity
+              key={option.value}
+              style={[
+                styles.sortItem,
+                sortBy === option.value && styles.sortItemActive,
+              ]}
+              onPress={() => {
+                setSortBy(option.value);
+                setSortOpen(false);
+              }}
+            >
+              <Text
+                style={[
+                  styles.sortItemText,
+                  sortBy === option.value && styles.sortItemTextActive,
+                ]}
+              >
+                {option.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+
+  const refreshControl = (
+    <RefreshControl
+      refreshing={refreshing}
+      onRefresh={onRefresh}
+      colors={['#12224F']}
+      tintColor="#12224F"
+    />
+  );
+
+  // ---------- Phone: filter rail on the left, vehicles on the right ----------
+  if (isMobile) {
+    const openTab = mobileFilterTabs.find((tab) => tab.key === activeFilterTab);
+    const railTabs = mobileFilterTabs;
+
+    return (
+      <View style={styles.mobileScreen}>
+        <View style={styles.mobileTopArea}>
+          <View style={styles.typeRowMobile}>{typeTabs}</View>
+
+          <View style={styles.mobileToolbar}>
+            <View style={styles.mobileToolbarText}>
+              <Text style={styles.mobileToolbarTitle} numberOfLines={1}>
+                {vehicleType ? `${vehicleType} Listings` : 'Latest Listings'}
+              </Text>
+              <Text style={styles.resultsCount} numberOfLines={1}>
+                {loading ? 'Loading...' : vehicleCountText}
+              </Text>
+            </View>
+            {sortControl}
+          </View>
+        </View>
+
+        <View style={styles.mobileBody}>
+          {hideFilters ? null : (
+          <View style={styles.rail}>
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={styles.railContent}
+            >
+              {activeFilterCount > 0 ? (
+                <TouchableOpacity
+                  style={styles.railClear}
+                  onPress={() => {
+                    clearFilters();
+                    setActiveFilterTab('');
+                  }}
+                >
+                  <Text style={styles.railClearText}>Clear ({activeFilterCount})</Text>
+                </TouchableOpacity>
+              ) : null}
+
+              {railTabs.map((tab) => {
+                const open = activeFilterTab === tab.key;
+
+                return (
+                  <TouchableOpacity
+                    key={tab.key}
+                    style={[styles.railItem, open && styles.railItemActive]}
+                    onPress={() => {
+                      setSortOpen(false);
+                      setActiveFilterTab(open ? '' : tab.key);
+                    }}
+                    accessibilityLabel={`${tab.label} filter`}
+                  >
+                    <Text style={styles.railIcon}>{tab.icon}</Text>
+                    <Text style={[styles.railText, open && styles.railTextActive]}>
+                      {tab.label}
+                    </Text>
+                    {filterCounts[tab.key] > 0 ? (
+                      <View style={styles.railBadge}>
+                        <Text style={styles.railBadgeText}>{filterCounts[tab.key]}</Text>
+                      </View>
+                    ) : null}
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </View>
+          )}
+
+          <View style={styles.mobileContent}>
+            <ScrollView
+              key={vehicleType}
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={styles.mobileListContent}
+              refreshControl={refreshControl}
+            >
+              {listings}
+            </ScrollView>
+
+            {openTab ? (
+              <View style={styles.filterSheet}>
+                <View style={styles.filterSheetHeader}>
+                  <Text style={styles.filterSheetTitle}>{openTab.label}</Text>
+                  <TouchableOpacity
+                    style={styles.filterSheetClose}
+                    onPress={() => setActiveFilterTab('')}
+                    accessibilityLabel="Close filter"
+                  >
+                    <Text style={styles.filterSheetCloseText}>✕</Text>
+                  </TouchableOpacity>
+                </View>
+
+                <ScrollView
+                  key={openTab.key}
+                  style={styles.filterSheetScroll}
+                  contentContainerStyle={styles.filterSheetBody}
+                  keyboardShouldPersistTaps="handled"
+                >
+                  {renderFilterOptions()}
+                </ScrollView>
+
+                <View style={styles.filterSheetFooter}>
+                  <TouchableOpacity
+                    style={styles.filterShowButton}
+                    onPress={() => setActiveFilterTab('')}
+                  >
+                    <Text style={styles.filterShowText}>
+                      Show {filteredVehicles.length} results
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            ) : null}
+          </View>
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.contentContainer}
+      showsVerticalScrollIndicator={false}
+      refreshControl={refreshControl}
+    >
+      <View style={styles.typeRow}>{typeTabs}</View>
+
+      <View style={styles.topBar}>
+        <View style={styles.fuelCenter}>
+          {hideFilters ? null : (
+            <>
+              <Text style={styles.discoverText}>Discover Preowned Car by</Text>
+              <View style={styles.fuelRow}>{fuelChips}</View>
+            </>
+          )}
+        </View>
+
+        {sortControl}
+      </View>
+
+      <View style={styles.marketplaceContainer}>
+        {/* Web / tablet / laptop: the Cars24-style sidebar. */}
+        {hideFilters ? null : (
+        <FilterSidebar
+          vehicleType={vehicleType}
+          vehicles={vehicles}
+          brandOptions={currentBrandOptions}
+          fuelOptions={currentFuelOptions}
+          range={range}
+          setRange={setRange}
+          selectedBrands={selectedBrands}
+          toggleBrand={toggleBrand}
+          selectedFuel={selectedFuel}
+          setSelectedFuel={setSelectedFuel}
+          selectedTransmission={selectedTransmission}
+          setSelectedTransmission={setSelectedTransmission}
+          selectedBodyTypes={selectedBodyTypes}
+          toggleBodyType={toggleBodyType}
+          selectedOwners={selectedOwners}
+          toggleOwner={toggleOwner}
+          picks={picks}
+          togglePick={togglePick}
+          onClear={clearFilters}
+        />
+        )}
+
+        <View style={styles.listingsContainer}>
+          {listings}
         </View>
       </View>
     </ScrollView>

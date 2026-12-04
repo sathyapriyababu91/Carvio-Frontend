@@ -273,6 +273,10 @@ const ChangePassword = ({ setActiveTab }) => {
     if (error) setError("");
   };
 
+  // On phones the header is a slim row (icon on the left, text on the right)
+  // so the password fields are visible without scrolling.
+  const compact = !isWide;
+
   const infoPanel = (
     <View
       style={[
@@ -282,17 +286,29 @@ const ChangePassword = ({ setActiveTab }) => {
     >
       <View style={styles.infoGlow} />
 
-      <View style={styles.iconCircle}>
-        <Text style={styles.lockIcon}>🔒</Text>
+      <View style={compact ? styles.compactRow : null}>
+        <View style={[styles.iconCircle, compact && styles.iconCircleCompact]}>
+          <Text style={[styles.lockIcon, compact && styles.lockIconCompact]}>
+            🔒
+          </Text>
+        </View>
+
+        <View style={compact ? styles.compactText : null}>
+          <Text
+            style={[styles.infoLabel, compact && styles.infoLabelCompact]}
+          >
+            ACCOUNT SECURITY
+          </Text>
+
+          <Text style={[styles.title, isMobile && styles.titleMobile]}>
+            Change Password
+          </Text>
+
+          <Text style={[styles.subtitle, compact && styles.subtitleCompact]}>
+            Keep your account secure
+          </Text>
+        </View>
       </View>
-
-      <Text style={styles.infoLabel}>ACCOUNT SECURITY</Text>
-
-      <Text style={[styles.title, isMobile && styles.titleMobile]}>
-        Change Password
-      </Text>
-
-      <Text style={styles.subtitle}>Keep your account secure</Text>
 
       {isWide && (
         <View style={styles.infoChecklist}>
@@ -445,6 +461,22 @@ const NAVY_SOFT = "#12224F";
 const BLUE = "#2F6FED";
 const BORDER = "#E4EAF4";
 
+// Web uses boxShadow (the old shadow* props are deprecated there).
+// rgb is a string like "15,28,69".
+const shadow = (rgb, y, blur, opacity, elevation) =>
+  Platform.OS === "web"
+    ? { boxShadow: `0 ${y}px ${blur}px rgba(${rgb},${opacity})` }
+    : {
+        shadowColor: `rgb(${rgb})`,
+        shadowOffset: { width: 0, height: y },
+        shadowOpacity: opacity,
+        shadowRadius: blur / 2,
+        elevation,
+      };
+
+const NAVY_RGB = "15,28,69";
+const BLUE_RGB = "47,111,237";
+
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
@@ -485,18 +517,25 @@ const styles = StyleSheet.create({
     borderRadius: 26,
     overflow: "hidden",
     padding: 28,
-    shadowColor: NAVY,
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.22,
-    shadowRadius: 18,
-    elevation: 5,
+    ...shadow(NAVY_RGB, 10, 36, 0.22, 5),
   },
   infoPanelWide: {
     width: 340,
     padding: 32,
   },
+  // Slim header for phones / tablets.
   infoPanelNarrow: {
     width: "100%",
+    padding: 16,
+    borderRadius: 20,
+  },
+  compactRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  compactText: {
+    flex: 1,
+    minWidth: 0,
   },
   // pointerEvents is given in the style (the prop is deprecated).
   infoGlow: {
@@ -520,8 +559,18 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 18,
   },
+  iconCircleCompact: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    marginBottom: 0,
+    marginRight: 14,
+  },
   lockIcon: {
     fontSize: 28,
+  },
+  lockIconCompact: {
+    fontSize: 24,
   },
   infoLabel: {
     color: "#76A8FF",
@@ -530,6 +579,11 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
     marginBottom: 6,
   },
+  infoLabelCompact: {
+    fontSize: 10,
+    letterSpacing: 1.5,
+    marginBottom: 2,
+  },
   title: {
     fontSize: 32,
     fontWeight: "800",
@@ -537,12 +591,16 @@ const styles = StyleSheet.create({
     letterSpacing: -0.5,
   },
   titleMobile: {
-    fontSize: 26,
+    fontSize: 22,
   },
   subtitle: {
     fontSize: 14.5,
     color: "#C9D4EE",
     marginTop: 5,
+  },
+  subtitleCompact: {
+    fontSize: 13,
+    marginTop: 2,
   },
   infoChecklist: {
     marginTop: 30,
@@ -571,11 +629,7 @@ const styles = StyleSheet.create({
     padding: 28,
     borderWidth: 1,
     borderColor: BORDER,
-    shadowColor: NAVY,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.06,
-    shadowRadius: 18,
-    elevation: 3,
+    ...shadow(NAVY_RGB, 8, 32, 0.06, 3),
   },
   cardMobile: {
     padding: 18,
@@ -747,11 +801,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 22,
     flexDirection: "row",
     alignItems: "center",
-    shadowColor: BLUE,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
-    elevation: 4,
+    ...shadow(BLUE_RGB, 6, 20, 0.3, 4),
   },
   disabledButton: {
     opacity: 0.7,
