@@ -1,13 +1,19 @@
-import { StyleSheet } from 'react-native';
+import { StyleSheet, Platform } from 'react-native';
 
-const NAVY = '#0F1C45';
-const NAVY_SOFT = '#12224F';
-const BLUE = '#2F6FED';
-const MUTED = '#6B7A99';
-const BORDER = '#E4EAF4';
+// Gradient shows on the web; Android / iOS show the solid colour.
+const brandGradient =
+  Platform.OS === 'web'
+    ? { backgroundImage: 'linear-gradient(120deg,#6D36A0,#A566D3)' }
+    : {};
+
+const NAVY = '#3D1A5F';
+const NAVY_SOFT = '#5B2A86';
+const BLUE = '#8E4FC0';
+const MUTED = '#7A6A8F';
+const BORDER = '#E3D3F3';
 
 export const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F6F8FC' },
+  container: { flex: 1, backgroundColor: '#FDF9FF' },
   contentContainer: { paddingBottom: 40 },
 
   inner: {
@@ -60,7 +66,7 @@ export const styles = StyleSheet.create({
   gallery: {
     borderRadius: 24,
     overflow: 'hidden',
-    backgroundColor: '#E8EEF8',
+    backgroundColor: '#EEF7FF',
     height: 480,
     position: 'relative',
   },
@@ -69,7 +75,7 @@ export const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#EEF4FF',
+    backgroundColor: '#F1E8FC',
   },
   placeholderIcon: { fontSize: 64 },
   placeholderText: { marginTop: 8, fontSize: 13, color: '#7A8496' },
@@ -82,6 +88,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 16,
+    ...brandGradient,
   },
   usedBadgeText: {
     color: '#FFFFFF',
@@ -93,7 +100,7 @@ export const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 16,
     right: 16,
-    backgroundColor: 'rgba(15,28,69,0.78)',
+    backgroundColor: 'rgba(61,26,95,0.8)',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 14,
@@ -169,7 +176,7 @@ export const styles = StyleSheet.create({
     marginTop: 14,
     paddingTop: 14,
     borderTopWidth: 1,
-    borderTopColor: '#EEF2F8',
+    borderTopColor: '#EFE5F9',
   },
   locationIcon: { fontSize: 15, marginRight: 8 },
   locationText: { flex: 1, fontSize: 14, color: '#4B5563', fontWeight: '600' },
@@ -179,7 +186,7 @@ export const styles = StyleSheet.create({
     paddingVertical: 7,
     paddingHorizontal: 12,
     borderRadius: 20,
-    backgroundColor: '#F1F5FF',
+    backgroundColor: '#F1E8FC',
   },
   specChipText: { fontSize: 12.5, fontWeight: '700', color: NAVY_SOFT },
 
@@ -190,6 +197,7 @@ export const styles = StyleSheet.create({
     backgroundColor: BLUE,
     alignItems: 'center',
     justifyContent: 'center',
+    ...brandGradient,
   },
   chatButtonText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
   chatHint: { marginTop: 10, fontSize: 12.5, color: MUTED, textAlign: 'center' },
@@ -198,7 +206,7 @@ export const styles = StyleSheet.create({
   overviewGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   overviewItem: {
     width: '31.5%',
-    backgroundColor: '#F7F9FD',
+    backgroundColor: '#FBF7FF',
     borderRadius: 16,
     padding: 16,
   },
@@ -212,7 +220,7 @@ export const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: '#EAF1FF',
+    backgroundColor: '#FFD6E8',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 16,
@@ -232,7 +240,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 22,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#CBD5E6',
+    borderColor: '#CDB2EA',
     backgroundColor: '#FFFFFF',
   },
   bottomBackButtonText: { color: NAVY_SOFT, fontSize: 14, fontWeight: '700' },
@@ -263,6 +271,7 @@ export const styles = StyleSheet.create({
     backgroundColor: BLUE,
     alignItems: 'center',
     justifyContent: 'center',
+    ...brandGradient,
   },
   bottomBarButtonText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
 
@@ -272,7 +281,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
-    backgroundColor: '#F6F8FC',
+    backgroundColor: '#FDF9FF',
   },
   emptyIcon: { fontSize: 52, marginBottom: 12 },
   emptyTitle: { fontSize: 18, fontWeight: '800', color: NAVY_SOFT },
@@ -282,6 +291,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 20,
     borderRadius: 10,
     backgroundColor: NAVY_SOFT,
+    ...brandGradient,
   },
   backButtonText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
 });

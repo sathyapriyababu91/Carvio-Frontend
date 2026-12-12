@@ -5,8 +5,47 @@ const isWeb = Platform.OS === 'web';
 // "outlineStyle" only exists on the web; it is invalid on Android / iOS.
 const noOutline = isWeb ? { outlineStyle: 'none' } : {};
 
+// Gradients show on the web; Android / iOS show the solid colour.
+const brandGradient = isWeb
+  ? { backgroundImage: 'linear-gradient(120deg,#6D36A0,#A566D3)' }
+  : {};
+const softGradient = isWeb
+  ? {
+      backgroundImage:
+        'linear-gradient(135deg,#FFD6E8 0%,#E6D3F8 50%,#CDE7FF 100%)',
+    }
+  : {};
+
+// "#RRGGBB" -> "rgba(r,g,b,a)" (used for the web boxShadow).
+const withAlpha = (hex, alpha) => {
+  let value = String(hex).replace('#', '');
+
+  if (value.length === 3) {
+    value = value.split('').map((char) => char + char).join('');
+  }
+
+  const r = parseInt(value.slice(0, 2), 16);
+  const g = parseInt(value.slice(2, 4), 16);
+  const b = parseInt(value.slice(4, 6), 16);
+
+  return `rgba(${r},${g},${b},${alpha})`;
+};
+
+// The web uses boxShadow (shadow* props are deprecated there); Android / iOS
+// keep the normal shadow / elevation props.
+const makeShadow = (color, offsetY, opacity, radius, elevation) =>
+  isWeb
+    ? { boxShadow: `0 ${offsetY}px ${radius}px ${withAlpha(color, opacity)}` }
+    : {
+        shadowColor: color,
+        shadowOffset: { width: 0, height: offsetY },
+        shadowOpacity: opacity,
+        shadowRadius: radius,
+        elevation,
+      };
+
 export const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F4F6FB' },
+  container: { flex: 1, backgroundColor: '#FDF9FF' },
 
   contentContainer: {
     paddingHorizontal: 16,
@@ -18,7 +57,7 @@ export const styles = StyleSheet.create({
   },
 
   /* ---------- Vehicle details: back bar (phone) ---------- */
-  detailsWrapper: { flex: 1, backgroundColor: '#F4F6FB' },
+  detailsWrapper: { flex: 1, backgroundColor: '#FDF9FF' },
   detailsTopBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -26,7 +65,7 @@ export const styles = StyleSheet.create({
     paddingVertical: 8,
     backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
-    borderBottomColor: '#E8ECF3',
+    borderBottomColor: '#E3D3F3',
   },
   backButton: {
     flexDirection: 'row',
@@ -36,15 +75,15 @@ export const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 16,
     borderRadius: 22,
-    backgroundColor: '#F1F4FA',
+    backgroundColor: '#F1E8FC',
   },
   backButtonIcon: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#12224F',
+    color: '#5B2A86',
     lineHeight: 22,
   },
-  backButtonText: { fontSize: 14, fontWeight: '700', color: '#12224F' },
+  backButtonText: { fontSize: 14, fontWeight: '700', color: '#5B2A86' },
 
   /* ---------- Vehicle type tabs ---------- */
   typeRow: {
@@ -70,20 +109,21 @@ export const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 18,
     borderRadius: 24,
-    borderWidth: 1,
-    borderColor: '#D9E0EE',
+    borderWidth: 1.5,
+    borderColor: '#CDB2EA',
     backgroundColor: '#FFFFFF',
   },
+  // One soft colour for each vehicle type: pink, sky blue, violet.
+  typeTabPink: { backgroundColor: '#FFE3EF', borderColor: '#F7B6D2' },
+  typeTabSky: { backgroundColor: '#DFF0FF', borderColor: '#A9D2F7' },
+  typeTabViolet: { backgroundColor: '#EDE0FB', borderColor: '#CDB2EA' },
   typeTabActive: {
-    backgroundColor: '#12224F',
-    borderColor: '#12224F',
-    shadowColor: '#12224F',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 4,
+    backgroundColor: '#5B2A86',
+    borderColor: '#5B2A86',
+    ...makeShadow('#5B2A86', 4, 0.25, 8, 4),
+    ...brandGradient,
   },
-  typeTabText: { fontSize: 13, fontWeight: '700', color: '#12224F' },
+  typeTabText: { fontSize: 13, fontWeight: '700', color: '#5B2A86' },
   typeTabTextActive: { color: '#FFFFFF' },
 
   /* ---------- Top bar: fuel badges | sort ---------- */
@@ -104,16 +144,12 @@ export const styles = StyleSheet.create({
     height: 50,
     borderRadius: 25,
     borderWidth: 1,
-    borderColor: '#E3E6EC',
+    borderColor: '#E3D3F3',
     backgroundColor: '#FFFFFF',
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
+    ...makeShadow('#000', 2, 0.05, 8, 2),
   },
   searchIcon: { fontSize: 18, marginRight: 10, color: '#6B7280' },
   searchInput: {
@@ -128,7 +164,7 @@ export const styles = StyleSheet.create({
   discoverTextMobile: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#12224F',
+    color: '#5B2A86',
     textAlign: 'left',
     alignSelf: 'flex-start',
   },
@@ -151,7 +187,7 @@ export const styles = StyleSheet.create({
   fuelAll: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#12224F',
+    color: '#5B2A86',
     marginRight: 6,
     paddingHorizontal: 4,
   },
@@ -160,21 +196,21 @@ export const styles = StyleSheet.create({
     minHeight: 40,
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#12224F',
+    borderColor: '#5B2A86',
     borderRadius: 20,
     paddingVertical: 6,
     paddingHorizontal: 18,
     backgroundColor: '#FFFFFF',
   },
-  fuelBadgeActive: { backgroundColor: '#12224F' },
-  fuelBadgeText: { fontSize: 14, color: '#12224F', fontWeight: '600' },
+  fuelBadgeActive: { backgroundColor: '#5B2A86' },
+  fuelBadgeText: { fontSize: 14, color: '#5B2A86', fontWeight: '600' },
   fuelBadgeTextActive: { color: '#FFFFFF' },
 
   sortWrap: { width: 185, zIndex: 30 },
   sortBox: {
     height: 46,
     borderWidth: 1,
-    borderColor: '#B4BCCB',
+    borderColor: '#CDB2EA',
     borderRadius: 12,
     paddingHorizontal: 14,
     flexDirection: 'row',
@@ -188,11 +224,11 @@ export const styles = StyleSheet.create({
     left: 10,
     fontSize: 11,
     color: '#6B7280',
-    backgroundColor: '#F4F6FB',
+    backgroundColor: '#FDF9FF',
     paddingHorizontal: 4,
     zIndex: 2,
   },
-  sortValue: { fontSize: 15, color: '#12224F', fontWeight: '600' },
+  sortValue: { fontSize: 15, color: '#5B2A86', fontWeight: '600' },
 
   // On a wide web screen the menu floats over the content below it. On a
   // phone (and on Android / iOS) it is part of the normal layout, so it
@@ -202,14 +238,10 @@ export const styles = StyleSheet.create({
     ...(isWeb ? { top: 50, left: 0, right: 0 } : { marginTop: 6 }),
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#E3E6EC',
+    borderColor: '#E3D3F3',
     borderRadius: 12,
     paddingVertical: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.12,
-    shadowRadius: 10,
-    elevation: 6,
+    ...makeShadow('#000', 4, 0.12, 10, 6),
     zIndex: 50,
   },
   sortMenuInline: {
@@ -220,9 +252,9 @@ export const styles = StyleSheet.create({
     marginTop: 6,
   },
   sortItem: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14 },
-  sortItemActive: { backgroundColor: '#EAF0FF' },
-  sortItemText: { fontSize: 13, color: '#12224F' },
-  sortItemTextActive: { fontWeight: '800', color: '#2F6FED' },
+  sortItemActive: { backgroundColor: '#F1E8FC' },
+  sortItemText: { fontSize: 13, color: '#5B2A86' },
+  sortItemTextActive: { fontWeight: '800', color: '#8E4FC0' },
 
   /* ---------- Layout ---------- */
   marketplaceContainer: {
@@ -236,7 +268,7 @@ export const styles = StyleSheet.create({
   filterPanel: { width: 270 },
 
   filterHeaderDark: {
-    backgroundColor: '#12224F',
+    backgroundColor: '#5B2A86',
     borderRadius: 18,
     flexDirection: 'row',
     alignItems: 'center',
@@ -245,11 +277,8 @@ export const styles = StyleSheet.create({
     paddingVertical: 16,
     minHeight: 56,
     marginBottom: 14,
-    shadowColor: '#12224F',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.18,
-    shadowRadius: 10,
-    elevation: 3,
+    ...makeShadow('#5B2A86', 4, 0.18, 10, 3),
+    ...brandGradient,
   },
   filterTitleRow: { flexDirection: 'row', alignItems: 'center' },
   filterTitleDark: { fontSize: 16, fontWeight: '800', color: '#FFFFFF' },
@@ -263,25 +292,26 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  filterBadgeText: { fontSize: 11, fontWeight: '800', color: '#12224F' },
+  filterBadgeText: { fontSize: 11, fontWeight: '800', color: '#5B2A86' },
   clearAllDark: { fontSize: 13, fontWeight: '800', color: '#FFFFFF' },
 
   accordion: {
     borderRadius: 18,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#E8ECF3',
+    borderColor: '#E3D3F3',
     overflow: 'hidden',
     marginBottom: 14,
   },
   accordionHeader: {
-    backgroundColor: '#12224F',
+    backgroundColor: '#5B2A86',
     paddingHorizontal: 18,
     paddingVertical: 16,
     minHeight: 52,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    ...brandGradient,
   },
   accordionTitle: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
   accordionChevron: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
@@ -294,10 +324,10 @@ export const styles = StyleSheet.create({
     minHeight: 44,
     paddingVertical: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#EDF0F5',
+    borderBottomColor: '#EFE5F9',
   },
   checkLabel: { flex: 1, paddingRight: 8, fontSize: 13, color: '#333B4D' },
-  checkLabelActive: { color: '#12224F', fontWeight: '700' },
+  checkLabelActive: { color: '#5B2A86', fontWeight: '700' },
   checkbox: {
     width: 22,
     height: 22,
@@ -308,7 +338,7 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: '#FFFFFF',
   },
-  checkboxActive: { backgroundColor: '#12224F', borderColor: '#12224F' },
+  checkboxActive: { backgroundColor: '#5B2A86', borderColor: '#5B2A86' },
   checkMark: { color: '#FFFFFF', fontSize: 12, fontWeight: '800', lineHeight: 14 },
 
   clearSmallButton: {
@@ -317,16 +347,16 @@ export const styles = StyleSheet.create({
     minHeight: 44,
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#12224F',
+    borderColor: '#5B2A86',
     borderRadius: 12,
     paddingVertical: 8,
     paddingHorizontal: 40,
     backgroundColor: '#FFFFFF',
   },
-  clearSmallText: { fontSize: 13, color: '#12224F', fontWeight: '700' },
+  clearSmallText: { fontSize: 13, color: '#5B2A86', fontWeight: '700' },
 
   filterHint: {
-    backgroundColor: '#EEF4FF',
+    backgroundColor: '#F1E8FC',
     padding: 12,
     borderRadius: 12,
     flexDirection: 'row',
@@ -340,7 +370,7 @@ export const styles = StyleSheet.create({
   listingsContainer: { flex: 1, minWidth: 0, width: '100%' },
 
   resultsHeader: { marginBottom: 14 },
-  resultsTitle: { fontSize: 20, fontWeight: '800', color: '#12224F' },
+  resultsTitle: { fontSize: 20, fontWeight: '800', color: '#5B2A86' },
   resultsCount: { marginTop: 3, fontSize: 12.5, color: '#6B7A99' },
 
   // Space between cards comes from "gap" only (no extra card margin).
@@ -355,12 +385,8 @@ export const styles = StyleSheet.create({
     borderRadius: 20,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: '#EDF0F5',
-    shadowColor: '#12224F',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.07,
-    shadowRadius: 12,
-    elevation: 3,
+    borderColor: '#EFE5F9',
+    ...makeShadow('#5B2A86', 4, 0.07, 12, 3),
   },
 
   // A fixed picture shape keeps the whole vehicle visible on every screen
@@ -368,7 +394,7 @@ export const styles = StyleSheet.create({
   vehicleImageContainer: {
     width: '100%',
     aspectRatio: 1.6,
-    backgroundColor: '#EEF3FA',
+    backgroundColor: '#EEF7FF',
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
@@ -382,7 +408,7 @@ export const styles = StyleSheet.create({
     height: '100%',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#EEF4FF',
+    backgroundColor: '#F1E8FC',
   },
   vehicleIcon: { fontSize: 50 },
   vehicleImageText: { marginTop: 7, fontSize: 12, color: '#7A8496' },
@@ -391,10 +417,11 @@ export const styles = StyleSheet.create({
     position: 'absolute',
     top: 14,
     right: 14,
-    backgroundColor: '#12224F',
+    backgroundColor: '#5B2A86',
     paddingHorizontal: 14,
     paddingVertical: 6,
     borderRadius: 16,
+    ...brandGradient,
   },
   preOwnedBadgeText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
 
@@ -405,7 +432,7 @@ export const styles = StyleSheet.create({
     alignItems: 'flex-start',
     justifyContent: 'space-between',
   },
-  vehicleTitle: { fontSize: 18, fontWeight: '800', color: '#12224F', flex: 1 },
+  vehicleTitle: { fontSize: 18, fontWeight: '800', color: '#5B2A86', flex: 1 },
   iconRow: { flexDirection: 'row', alignItems: 'center', marginLeft: 8 },
   iconButton: {
     width: 44,
@@ -413,7 +440,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  iconText: { fontSize: 20, color: '#12224F' },
+  iconText: { fontSize: 20, color: '#5B2A86' },
 
   vehicleSubTitle: {
     marginTop: 3,
@@ -423,14 +450,14 @@ export const styles = StyleSheet.create({
   },
 
   priceContainer: { marginTop: 10, minHeight: 44 },
-  vehiclePrice: { fontSize: 22, fontWeight: '800', color: '#12224F' },
+  vehiclePrice: { fontSize: 22, fontWeight: '800', color: '#5B2A86' },
   otherChargesRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
   otherChargesText: { fontSize: 11.5, color: '#6B7280' },
   infoDot: {
     width: 14,
     height: 14,
     borderRadius: 7,
-    backgroundColor: '#12224F',
+    backgroundColor: '#5B2A86',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -445,25 +472,22 @@ export const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 4,
     borderRadius: 14,
-    backgroundColor: '#F8FAFD',
+    backgroundColor: '#FBF7FF',
   },
   specItem: { alignItems: 'center', flex: 1 },
   specIcon: { fontSize: 20, marginBottom: 6 },
-  specText: { fontSize: 11.5, fontWeight: '700', color: '#12224F', textAlign: 'center' },
+  specText: { fontSize: 11.5, fontWeight: '700', color: '#5B2A86', textAlign: 'center' },
 
   buyNowButton: {
     marginTop: 8,
     minHeight: 50,
-    backgroundColor: '#12224F',
+    backgroundColor: '#5B2A86',
     paddingVertical: 14,
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#12224F',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 3,
+    ...makeShadow('#5B2A86', 4, 0.25, 8, 3),
+    ...brandGradient,
   },
   buyNowButtonText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
 
@@ -473,33 +497,32 @@ export const styles = StyleSheet.create({
     alignItems: 'stretch',
     padding: 0,
     borderRadius: 14,
-    borderColor: '#E3E8F1',
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2,
+    borderColor: '#E3D3F3',
+    ...makeShadow('#5B2A86', 4, 0.06, 8, 2),
   },
   // Picture on top; heart and share buttons sit over it.
   mobileImageWrap: {
     width: '100%',
     aspectRatio: 1.33,
     position: 'relative',
-    backgroundColor: '#EEF3FA',
+    backgroundColor: '#EEF7FF',
   },
   vehicleImageMobile: {
     width: '100%',
     height: '100%',
     overflow: 'hidden',
-    backgroundColor: '#EEF3FA',
+    backgroundColor: '#EEF7FF',
   },
   vehicleIconMobile: { fontSize: 34 },
   preOwnedBadgeMobile: {
     position: 'absolute',
     left: 6,
     bottom: 6,
-    backgroundColor: 'rgba(18,34,79,0.88)',
+    backgroundColor: 'rgba(91,42,134,0.9)',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 8,
+    ...brandGradient,
   },
   preOwnedBadgeTextMobile: { color: '#FFFFFF', fontSize: 9, fontWeight: '800' },
   mobileInfo: {
@@ -510,7 +533,7 @@ export const styles = StyleSheet.create({
   mobilePrice: {
     fontSize: 17,
     fontWeight: '900',
-    color: '#12224F',
+    color: '#5B2A86',
     letterSpacing: -0.3,
   },
   mobileTitle: {
@@ -550,13 +573,9 @@ export const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.95)',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.15,
-    shadowRadius: 3,
-    elevation: 2,
+    ...makeShadow('#000', 1, 0.15, 3, 2),
   },
-  mobileHeartText: { fontSize: 17, lineHeight: 21, color: '#12224F' },
+  mobileHeartText: { fontSize: 17, lineHeight: 21, color: '#5B2A86' },
   mobileHeartActive: { color: '#E54862' },
   mobileShare: {
     position: 'absolute',
@@ -569,16 +588,12 @@ export const styles = StyleSheet.create({
     borderWidth: 0,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.25,
-    shadowRadius: 3,
-    elevation: 3,
+    ...makeShadow('#000', 1, 0.25, 3, 3),
   },
-  mobileShareText: { fontSize: 14, lineHeight: 17, color: '#12224F', fontWeight: '800' },
+  mobileShareText: { fontSize: 14, lineHeight: 17, color: '#5B2A86', fontWeight: '800' },
 
   /* ---------- Loading skeleton ---------- */
-  skeletonBlock: { backgroundColor: '#E3E8F1', borderRadius: 8 },
+  skeletonBlock: { backgroundColor: '#E3D3F3', borderRadius: 8 },
   skeletonImageMobile: {
     width: '100%',
     aspectRatio: 1.33,
@@ -590,13 +605,13 @@ export const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#E1E6EF',
+    borderColor: '#E3D3F3',
     paddingVertical: 50,
     paddingHorizontal: 22,
     alignItems: 'center',
   },
   emptyIcon: { fontSize: 42, marginBottom: 10 },
-  emptyTitle: { fontSize: 17, fontWeight: '800', color: '#12224F' },
+  emptyTitle: { fontSize: 17, fontWeight: '800', color: '#5B2A86' },
   emptyText: {
     marginTop: 7,
     color: '#6B7A99',
@@ -608,21 +623,23 @@ export const styles = StyleSheet.create({
     marginTop: 17,
     minHeight: 46,
     justifyContent: 'center',
-    backgroundColor: '#12224F',
+    backgroundColor: '#5B2A86',
     paddingVertical: 10,
     paddingHorizontal: 26,
     borderRadius: 12,
+    ...brandGradient,
   },
   emptyClearText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
 
   /* ---------- Phone: filter rail (left) + vehicles (right) ---------- */
-  mobileScreen: { flex: 1, minHeight: 0, backgroundColor: '#F4F6FB' },
+  mobileScreen: { flex: 1, minHeight: 0, backgroundColor: '#FDF9FF' },
   mobileTopArea: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#F1E8FC',
+    ...softGradient,
     paddingTop: 8,
     paddingHorizontal: 10,
     borderBottomWidth: 1,
-    borderBottomColor: '#E3E8F1',
+    borderBottomColor: '#E3D3F3',
     zIndex: 40,
   },
   mobileToolbar: {
@@ -640,14 +657,14 @@ export const styles = StyleSheet.create({
     flexDirection: 'column',
     justifyContent: 'center',
     gap: 2,
-    minHeight: 58,
-    paddingVertical: 6,
+    minHeight: 52,
+    paddingVertical: 5,
     paddingHorizontal: 4,
     borderRadius: 14,
   },
   typeTabTextMobile: { fontSize: 11, lineHeight: 14, textAlign: 'center' },
   mobileToolbarText: { flex: 1, minWidth: 0 },
-  mobileToolbarTitle: { fontSize: 15, fontWeight: '800', color: '#12224F' },
+  mobileToolbarTitle: { fontSize: 15, fontWeight: '800', color: '#5B2A86' },
   sortWrapMobile: { width: 112 },
   sortBoxMobile: { height: 38, paddingHorizontal: 10 },
   sortValueMobile: { flex: 1, fontSize: 12 },
@@ -661,27 +678,27 @@ export const styles = StyleSheet.create({
   },
   mobileBody: { flex: 1, flexDirection: 'row', minHeight: 0 },
   rail: {
-    width: 82,
-    backgroundColor: '#FFFFFF',
+    width: 72,
+    backgroundColor: '#F1E8FC',
     borderRightWidth: 1,
-    borderRightColor: '#E3E8F1',
+    borderRightColor: '#E3D3F3',
   },
   // Bottom space clears the tab bar and the floating Sell button.
   railContent: { paddingBottom: 120 },
   railItem: {
-    minHeight: 62,
+    minHeight: 54,
     alignItems: 'center',
     justifyContent: 'center',
     borderLeftWidth: 4,
     borderLeftColor: 'transparent',
     borderBottomWidth: 1,
-    borderBottomColor: '#EDF0F5',
+    borderBottomColor: '#E3D3F3',
     paddingRight: 4,
   },
-  railItemActive: { backgroundColor: '#EAF0FF', borderLeftColor: '#2F6FED' },
-  railIcon: { fontSize: 18, marginBottom: 3 },
-  railText: { fontSize: 11, fontWeight: '600', color: '#53627C' },
-  railTextActive: { color: '#12224F', fontWeight: '800' },
+  railItemActive: { backgroundColor: '#FFD6E8', borderLeftColor: '#8E4FC0' },
+  railIcon: { fontSize: 16, marginBottom: 2 },
+  railText: { fontSize: 10.5, fontWeight: '600', color: '#5B2A86' },
+  railTextActive: { color: '#5B2A86', fontWeight: '800' },
   railBadge: {
     position: 'absolute',
     top: 6,
@@ -690,16 +707,17 @@ export const styles = StyleSheet.create({
     height: 17,
     borderRadius: 9,
     paddingHorizontal: 4,
-    backgroundColor: '#2F6FED',
+    backgroundColor: '#8E4FC0',
     alignItems: 'center',
     justifyContent: 'center',
   },
   railBadgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800' },
   railClear: {
-    minHeight: 40,
+    minHeight: 34,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#12224F',
+    backgroundColor: '#5B2A86',
+    ...brandGradient,
   },
   railClearText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
   mobileContent: { flex: 1, minWidth: 0, position: 'relative' },
@@ -714,39 +732,40 @@ export const styles = StyleSheet.create({
     left: 0,
     backgroundColor: '#FFFFFF',
     // Keeps the footer button above the bottom tab bar / Sell button.
-    paddingBottom: 56,
+    paddingBottom: 48,
   },
   filterSheetHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingLeft: 14,
+    paddingLeft: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#E8ECF3',
+    borderBottomColor: '#E3D3F3',
   },
-  filterSheetTitle: { fontSize: 15, fontWeight: '800', color: '#12224F' },
+  filterSheetTitle: { flex: 1, minWidth: 0, fontSize: 14, fontWeight: '800', color: '#5B2A86' },
   filterSheetClose: {
-    width: 44,
-    height: 44,
+    width: 38,
+    height: 40,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  filterSheetCloseText: { fontSize: 16, fontWeight: '800', color: '#53627C' },
+  filterSheetCloseText: { fontSize: 14, fontWeight: '800', color: '#53627C' },
   filterSheetScroll: { flex: 1 },
-  filterSheetBody: { paddingHorizontal: 14, paddingBottom: 16 },
+  filterSheetBody: { paddingHorizontal: 12, paddingBottom: 12 },
   filterSheetFooter: {
-    padding: 10,
+    padding: 8,
     borderTopWidth: 1,
-    borderTopColor: '#E8ECF3',
+    borderTopColor: '#E3D3F3',
   },
   filterShowButton: {
-    minHeight: 44,
-    borderRadius: 12,
-    backgroundColor: '#12224F',
+    minHeight: 40,
+    borderRadius: 10,
+    backgroundColor: '#5B2A86',
     alignItems: 'center',
     justifyContent: 'center',
+    ...brandGradient,
   },
-  filterShowText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
+  filterShowText: { color: '#FFFFFF', fontSize: 12.5, fontWeight: '800' },
   rangeLabel: {
     marginTop: 10,
     marginBottom: 4,
@@ -758,17 +777,105 @@ export const styles = StyleSheet.create({
     height: 44,
     width: '100%',
     borderWidth: 1,
-    borderColor: '#D9E0EE',
+    borderColor: '#CDB2EA',
     borderRadius: 10,
     paddingHorizontal: 12,
     fontSize: 14,
-    color: '#12224F',
+    color: '#5B2A86',
     ...noOutline,
   },
   noOptionText: {
-    marginTop: 12,
-    fontSize: 12,
-    lineHeight: 17,
+    marginTop: 10,
+    fontSize: 11.5,
+    lineHeight: 16,
     color: '#6B7A99',
   },
+
+  /* Phone filter sheet: compact rows, boxes and search */
+  sheetCheckRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 38,
+    paddingVertical: 6,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: '#EFE5F9',
+  },
+  sheetCheckLabel: { flex: 1, paddingRight: 8, fontSize: 12.5, color: '#333B4D' },
+  sheetCheckLabelActive: { color: '#5B2A86', fontWeight: '700' },
+  sheetCheckbox: {
+    width: 18,
+    height: 18,
+    borderWidth: 1.5,
+    borderColor: '#98A2B3',
+    borderRadius: 5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FFFFFF',
+  },
+  sheetCheckboxActive: { backgroundColor: '#5B2A86', borderColor: '#5B2A86' },
+  sheetCheckMark: { color: '#FFFFFF', fontSize: 11, fontWeight: '800', lineHeight: 13 },
+  sheetRangeLabel: {
+    marginTop: 8,
+    marginBottom: 3,
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#53627C',
+  },
+  sheetRangeInput: {
+    height: 38,
+    width: '100%',
+    borderWidth: 1,
+    borderColor: '#CDB2EA',
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    fontSize: 13,
+    color: '#5B2A86',
+    ...noOutline,
+  },
+  sheetSearch: {
+    height: 36,
+    marginTop: 8,
+    marginBottom: 4,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#E3D3F3',
+    backgroundColor: '#F6F0FC',
+    fontSize: 13,
+    color: '#3F2A57',
+    ...noOutline,
+  },
+  filterSheetReset: {
+    minHeight: 36,
+    paddingHorizontal: 8,
+    justifyContent: 'center',
+  },
+  filterSheetResetText: { fontSize: 12, fontWeight: '800', color: '#8E4FC0' },
+
+  /* Chips for the filters chosen on the Home page */
+  homeChipsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 10,
+  },
+  homeChip: {
+    maxWidth: '100%',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 14,
+    backgroundColor: '#F1E8FC',
+    borderWidth: 1,
+    borderColor: '#CDB2EA',
+  },
+  homeChipText: { fontSize: 11.5, fontWeight: '700', color: '#5B2A86' },
+  homeChipClear: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 14,
+    backgroundColor: '#5B2A86',
+  },
+  homeChipClearText: { fontSize: 11.5, fontWeight: '800', color: '#FFFFFF' },
 });

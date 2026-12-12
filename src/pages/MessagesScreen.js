@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 import {
   View,
@@ -6,12 +6,47 @@ import {
   TouchableOpacity,
   FlatList,
   ActivityIndicator,
-  Alert,
+  Platform,
+  RefreshControl,
+  StyleSheet,
 } from 'react-native';
 
 import {
   getToken,
 } from '../utils/authStorage';
+
+// Same server address the other screens use (BuyCars etc.).
+import { API_URL } from '../utils/config';
+
+const isWeb = Platform.OS === 'web';
+
+// "10:30 AM" for today, "Yesterday", otherwise "12 Dec".
+const formatChatTime = (value) => {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return '';
+
+  const now = new Date();
+
+  if (date.toDateString() === now.toDateString()) {
+    return date.toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  }
+
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+
+  if (date.toDateString() === yesterday.toDateString()) {
+    return 'Yesterday';
+  }
+
+  return date.toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+  });
+};
 
 export default function MessagesScreen({
   setActiveTab,
@@ -20,11 +55,20 @@ export default function MessagesScreen({
 
   const [chats, setChats] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState('');
+  // True when the first load takes long (the server may be starting up).
+  const [slowLoad, setSlowLoad] = useState(false);
+
+  const busy = useRef(false);
+  const mounted = useRef(true);
 
   // Load once, then refresh every 5 seconds so the unread count
   // always matches the server (it drops after a chat is read).
   useEffect(() => {
     if (!setActiveTab) return undefined;
+
+    mounted.current = true;
 
     loadChats(false);
 
@@ -32,10 +76,31 @@ export default function MessagesScreen({
       loadChats(true);
     }, 5000);
 
-    return () => clearInterval(intervalId);
+    return () => {
+      mounted.current = false;
+      clearInterval(intervalId);
+    };
   }, []);
 
+  // After 8 seconds without an answer, tell the person why it is slow.
+  useEffect(() => {
+    if (!loading) {
+      setSlowLoad(false);
+      return undefined;
+    }
+
+    const timer = setTimeout(() => setSlowLoad(true), 8000);
+
+    return () => clearTimeout(timer);
+  }, [loading]);
+
   const loadChats = async (silent = false) => {
+    // A slow server must not get a new request every 5 seconds on top of
+    // the one that is still waiting.
+    if (busy.current) return;
+
+    busy.current = true;
+
     try {
       const token = await getToken();
 
@@ -45,7 +110,7 @@ export default function MessagesScreen({
       }
 
       const response = await fetch(
-      'https://carvio-backend.onrender.com/chat/my-chats',
+        `${API_URL}/chat/my-chats`,
         {
           method: 'GET',
           headers: {
@@ -56,34 +121,47 @@ export default function MessagesScreen({
 
       const data = await response.json();
 
+      if (!mounted.current) return;
+
       if (!response.ok || !data.success) {
         if (!silent) {
-          Alert.alert(
-            'Error',
-            data.message || 'Unable to load messages'
-          );
+          setError(data.message || 'Unable to load messages');
         }
         return;
       }
 
+      setError('');
       setChats(data.chats || []);
 
-    } catch (error) {
+    } catch (err) {
       console.log(
         'LOAD CHATS ERROR:',
-        error
+        err
       );
 
-      if (!silent) {
-        Alert.alert(
-          'Error',
-          'Unable to connect to CARVIO server'
-        );
+      if (!silent && mounted.current) {
+        setError('Unable to connect to CARVIO server');
       }
 
     } finally {
-      setLoading(false);
+      busy.current = false;
+
+      if (mounted.current) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
+  };
+
+  const onRefresh = () => {
+    setRefreshing(true);
+    loadChats(false);
+  };
+
+  const retry = () => {
+    setError('');
+    setLoading(true);
+    loadChats(false);
   };
 
   const handleChatPress = (chat) => {
@@ -123,6 +201,7 @@ export default function MessagesScreen({
         style={[styles.chatItem, hasUnread && styles.chatItemUnread]}
         activeOpacity={0.8}
         onPress={() => handleChatPress(item)}
+        accessibilityLabel={`Chat with ${userName} about ${vehicleName}`}
       >
 
         <View style={styles.avatar}>
@@ -136,22 +215,17 @@ export default function MessagesScreen({
           <View style={styles.topRow}>
 
             <Text
-              style={styles.userName}
+              style={[styles.userName, hasUnread && styles.userNameUnread]}
               numberOfLines={1}
             >
               {userName}
             </Text>
 
-            {item.lastMessageAt && (
+            {item.lastMessageAt ? (
               <Text style={[styles.time, hasUnread && styles.timeUnread]}>
-                {new Date(
-                  item.lastMessageAt
-                ).toLocaleTimeString([], {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}
+                {formatChatTime(item.lastMessageAt)}
               </Text>
-            )}
+            ) : null}
 
           </View>
 
@@ -171,13 +245,13 @@ export default function MessagesScreen({
               {item.lastMessage}
             </Text>
 
-            {hasUnread && (
+            {hasUnread ? (
               <View style={styles.unreadBadge}>
                 <Text style={styles.unreadText}>
                   {item.unreadCount}
                 </Text>
               </View>
-            )}
+            ) : null}
 
           </View>
 
@@ -190,11 +264,18 @@ export default function MessagesScreen({
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color="#2F6FED" />
+        <ActivityIndicator size="large" color="#5B2A86" />
 
         <Text style={styles.loadingText}>
           Loading messages...
         </Text>
+
+        {slowLoad ? (
+          <Text style={styles.slowText}>
+            The server is taking longer than usual (it may be starting up).
+            Please wait a moment.
+          </Text>
+        ) : null}
       </View>
     );
   }
@@ -214,7 +295,33 @@ export default function MessagesScreen({
 
       </View>
 
-      {chats.length === 0 ? (
+      {chats.length === 0 && error ? (
+
+        <View style={styles.emptyContainer}>
+
+          <Text style={styles.emptyIcon}>
+            ⚠️
+          </Text>
+
+          <Text style={styles.emptyTitle}>
+            Unable to load messages
+          </Text>
+
+          <Text style={styles.emptyText}>
+            {error}
+          </Text>
+
+          <TouchableOpacity
+            style={styles.retryButton}
+            onPress={retry}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.retryText}>Try Again</Text>
+          </TouchableOpacity>
+
+        </View>
+
+      ) : chats.length === 0 ? (
 
         <View style={styles.emptyContainer}>
 
@@ -243,6 +350,14 @@ export default function MessagesScreen({
           renderItem={renderChat}
           contentContainerStyle={styles.list}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              colors={['#5B2A86']}
+              tintColor="#5B2A86"
+            />
+          }
         />
 
       )}
@@ -251,77 +366,86 @@ export default function MessagesScreen({
   );
 }
 
-const styles = {
+// The web uses boxShadow (shadow* props are deprecated there).
+const cardShadow = isWeb
+  ? { boxShadow: '0 2px 8px rgba(91,42,134,0.08)' }
+  : {
+      shadowColor: '#5B2A86',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.08,
+      shadowRadius: 8,
+      elevation: 2,
+    };
+
+const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F4F6FB',
+    backgroundColor: '#FDF9FF',
   },
 
   header: {
-    paddingHorizontal: 24,
-    paddingTop: 24,
-    paddingBottom: 18,
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 12,
     backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
-    borderBottomColor: '#E5E9F2',
+    borderBottomColor: '#E3D3F3',
   },
 
   title: {
-    fontSize: 28,
+    fontSize: 24,
     fontWeight: '800',
-    color: '#101B36',
+    color: '#5B2A86',
     letterSpacing: -0.3,
   },
 
   subtitle: {
-    marginTop: 5,
-    fontSize: 14,
-    color: '#68738A',
+    marginTop: 3,
+    fontSize: 13,
+    color: '#806A99',
   },
 
   list: {
-    padding: 16,
+    padding: 12,
+    paddingBottom: 110,
   },
 
   chatItem: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
-    padding: 16,
-    marginBottom: 12,
+    padding: 12,
+    marginBottom: 10,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#E5E9F2',
-    shadowColor: '#101B36',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2,
+    borderColor: '#EFE5F9',
+    ...cardShadow,
   },
 
   chatItemUnread: {
-    borderColor: '#BFD3FB',
-    backgroundColor: '#F8FAFF',
+    borderColor: '#CDB2EA',
+    backgroundColor: '#FBF6FF',
   },
 
   avatar: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    backgroundColor: '#EEF4FF',
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: '#F1E8FC',
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 14,
+    marginRight: 12,
   },
 
   avatarText: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#2F6FED',
+    fontSize: 19,
+    fontWeight: '800',
+    color: '#5B2A86',
   },
 
   chatContent: {
     flex: 1,
+    minWidth: 0,
   },
 
   topRow: {
@@ -332,10 +456,14 @@ const styles = {
 
   userName: {
     flex: 1,
-    fontSize: 17,
+    fontSize: 15,
     fontWeight: '700',
-    color: '#101B36',
+    color: '#2E1A47',
     marginRight: 8,
+  },
+
+  userNameUnread: {
+    fontWeight: '800',
   },
 
   time: {
@@ -344,40 +472,40 @@ const styles = {
   },
 
   timeUnread: {
-    color: '#2F6FED',
+    color: '#5B2A86',
     fontWeight: '700',
   },
 
   vehicleName: {
-    marginTop: 3,
-    fontSize: 13,
+    marginTop: 2,
+    fontSize: 12.5,
     fontWeight: '600',
-    color: '#2F6FED',
+    color: '#8E4FC0',
   },
 
   messageRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 5,
+    marginTop: 4,
   },
 
   lastMessage: {
     flex: 1,
     fontSize: 13,
-    color: '#68738A',
+    color: '#7A6A8F',
     marginRight: 8,
   },
 
   lastMessageUnread: {
-    color: '#101B36',
+    color: '#2E1A47',
     fontWeight: '700',
   },
 
   unreadBadge: {
-    minWidth: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: '#2F6FED',
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: '#5B2A86',
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 6,
@@ -393,12 +521,21 @@ const styles = {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#F4F6FB',
+    paddingHorizontal: 30,
+    backgroundColor: '#FDF9FF',
   },
 
   loadingText: {
     marginTop: 10,
-    color: '#68738A',
+    color: '#7A6A8F',
+  },
+
+  slowText: {
+    marginTop: 10,
+    fontSize: 12,
+    lineHeight: 18,
+    textAlign: 'center',
+    color: '#806A99',
   },
 
   emptyContainer: {
@@ -409,21 +546,36 @@ const styles = {
   },
 
   emptyIcon: {
-    fontSize: 48,
-    marginBottom: 15,
+    fontSize: 44,
+    marginBottom: 12,
   },
 
   emptyTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#101B36',
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#5B2A86',
   },
 
   emptyText: {
     marginTop: 8,
-    fontSize: 14,
-    lineHeight: 21,
+    fontSize: 13,
+    lineHeight: 20,
     textAlign: 'center',
-    color: '#68738A',
+    color: '#7A6A8F',
   },
-};
+
+  retryButton: {
+    marginTop: 16,
+    minHeight: 42,
+    justifyContent: 'center',
+    paddingHorizontal: 26,
+    borderRadius: 12,
+    backgroundColor: '#5B2A86',
+  },
+
+  retryText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '800',
+  },
+});

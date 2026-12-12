@@ -3,26 +3,28 @@ import { StyleSheet, Platform } from 'react-native';
 const isWeb = Platform.OS === 'web';
 const web = (styles) => (isWeb ? styles : {});
 
-const NAVY = '#12224F';
-const BLUE = '#2F6FED';
-const BLUE_DARK = '#2458CC';
-const BLUE_SOFT = '#EEF4FF';
+const NAVY = '#2E1A47';
+const BLUE = '#8E4FC0';
+const BLUE_DARK = '#733AA3';
+const BLUE_SOFT = '#F4EBFC';
 const WHITE = '#FFFFFF';
 const TEXT = '#101B36';
 const MUTED = '#667085';
-const BORDER = '#E5EAF2';
-const BG = '#F7F9FC';
+const BORDER = '#EADCF8';
+const BG = '#FDF9FF';
 const RED = '#F04438';
 
 export const styles = StyleSheet.create({
   mainContainer: {
     width: '100%',
-    backgroundColor: WHITE,
+    backgroundColor: '#F6E6F8',
     zIndex: 100,
     elevation: 8,
     ...web({
+      backgroundImage:
+        'linear-gradient(120deg,#FFD6E8 0%,#E6D3F8 50%,#CDE7FF 100%)',
       position: 'relative',
-      boxShadow: '0 5px 24px rgba(18,34,79,0.08)',
+      boxShadow: '0 5px 24px rgba(91,42,134,0.08)',
       borderBottomWidth: 1,
       borderBottomColor: BORDER,
       borderBottomStyle: 'solid',
@@ -37,10 +39,10 @@ export const styles = StyleSheet.create({
   annBar: {
     width: '100%',
     minHeight: 35,
-    backgroundColor: '#111827',
+    backgroundColor: '#5B2A86',
     ...web({
       backgroundImage:
-        'linear-gradient(100deg,#0F172A 0%,#111827 55%,#1F2937 100%)',
+        'linear-gradient(100deg,#5B2A86 0%,#8E4FC0 55%,#B57EDC 100%)',
     }),
   },
 
@@ -131,7 +133,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 18,
-    backgroundColor: WHITE,
+    backgroundColor: 'transparent',
     ...web({
       maxWidth: 1600,
       width: '100%',
@@ -140,9 +142,9 @@ export const styles = StyleSheet.create({
   },
 
   mobileTopBar: {
-    minHeight: 90,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
+    minHeight: 70,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     gap: 8,
     flexWrap: 'nowrap',
   },
@@ -180,14 +182,14 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
     ...web({
-      boxShadow: '0 3px 12px rgba(18,34,79,0.10)',
+      boxShadow: '0 3px 12px rgba(91,42,134,0.10)',
     }),
   },
 
   mobileLogoWrap: {
-    width: 74,
-    height: 74,
-    borderRadius: 16,
+    width: 50,
+    height: 50,
+    borderRadius: 15,
   },
 
   // Phone: the name is hidden next to the logo and shown centred instead.
@@ -232,8 +234,8 @@ export const styles = StyleSheet.create({
   },
 
   mobileLogo: {
-    fontSize: 19,
-    letterSpacing: 0.7,
+    fontSize: 17,
+    letterSpacing: 0.5,
     lineHeight: 23,
   },
 
@@ -300,7 +302,7 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: BORDER,
     borderRadius: 13,
-    backgroundColor: '#F8FAFD',
+    backgroundColor: '#FFFFFF',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 9,
@@ -343,7 +345,7 @@ export const styles = StyleSheet.create({
     borderColor: BLUE,
     backgroundColor: WHITE,
     ...web({
-      boxShadow: '0 0 0 3px rgba(47,111,237,0.10)',
+      boxShadow: '0 0 0 3px rgba(142,79,192,0.10)',
     }),
   },
 
@@ -490,7 +492,7 @@ export const styles = StyleSheet.create({
     flexShrink: 0,
     ...web({
       cursor: 'pointer',
-      boxShadow: '0 4px 12px rgba(47,111,237,0.20)',
+      boxShadow: '0 4px 12px rgba(142,79,192,0.20)',
       transition: 'background-color 0.2s ease',
     }),
   },
@@ -517,8 +519,8 @@ export const styles = StyleSheet.create({
   hamburger: {
     width: 39,
     height: 39,
-    borderRadius: 11,
-    backgroundColor: BLUE_SOFT,
+    borderRadius: 20,
+    backgroundColor: WHITE,
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
@@ -551,9 +553,9 @@ export const styles = StyleSheet.create({
     width: '100%',
     backgroundColor: WHITE,
     borderTopWidth: 1,
-    borderTopColor: '#F0F3F8',
+    borderTopColor: '#F4EBFC',
     ...web({
-      boxShadow: '0 4px 10px rgba(18,34,79,0.03)',
+      boxShadow: '0 4px 10px rgba(91,42,134,0.03)',
     }),
   },
 
@@ -680,7 +682,7 @@ export const styles = StyleSheet.create({
     zIndex: 200,
     elevation: 16,
     ...(isWeb
-      ? { boxShadow: '0 -4px 18px rgba(18,34,79,0.08)' }
+      ? { boxShadow: '0 -4px 18px rgba(91,42,134,0.08)' }
       : {
           shadowColor: NAVY,
           shadowOffset: { width: 0, height: -3 },
@@ -777,7 +779,7 @@ export const styles = StyleSheet.create({
     ...(isWeb
       ? {
           cursor: 'pointer',
-          boxShadow: '0 6px 16px rgba(47,111,237,0.40)',
+          boxShadow: '0 6px 16px rgba(142,79,192,0.40)',
         }
       : {
           shadowColor: BLUE,
@@ -822,7 +824,7 @@ export const styles = StyleSheet.create({
     borderBottomLeftRadius: 22,
     borderBottomRightRadius: 22,
     ...web({
-      boxShadow: '0 14px 28px rgba(18,34,79,0.18)',
+      boxShadow: '0 14px 28px rgba(91,42,134,0.18)',
     }),
   },
 
@@ -897,13 +899,13 @@ export const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 10,
-    backgroundColor: '#F4F6FA',
+    backgroundColor: '#FFF0F6',
     alignItems: 'center',
     justifyContent: 'center',
   },
 
   mobileItemIconBoxActive: {
-    backgroundColor: '#DCE8FF',
+    backgroundColor: '#E8D5F8',
   },
 
   mobileItemIcon: {
@@ -968,4 +970,106 @@ export const styles = StyleSheet.create({
     fontWeight: '600',
     marginTop: 5,
   },
+
+  // ---------- Contact button and three dots ----------
+  contactButton: {
+    height: 38,
+    paddingHorizontal: 11,
+    borderRadius: 19,
+    backgroundColor: WHITE,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...web({ cursor: 'pointer' }),
+  },
+
+  contactText: {
+    color: '#5B2A86',
+    fontSize: 11,
+    fontWeight: '900',
+  },
+
+  dots: {
+    alignItems: 'center',
+    gap: 3,
+  },
+
+  dot: {
+    width: 5,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: '#5B2A86',
+  },
+
+  desktopMenu: {
+    maxWidth: 360,
+    alignSelf: 'flex-end',
+  },
+
+  soonTag: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+    overflow: 'hidden',
+    backgroundColor: '#FFD6E8',
+    color: '#5B2A86',
+    fontSize: 9,
+    fontWeight: '900',
+  },
+
+  // ---------- EMI calculator ----------
+  emiOverlay: {
+    flex: 1,
+    padding: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(46,26,71,0.5)',
+  },
+
+  emiCard: {
+    width: '100%',
+    maxWidth: 380,
+    padding: 18,
+    borderRadius: 24,
+    backgroundColor: WHITE,
+  },
+
+  emiLabel: {
+    color: MUTED,
+    fontSize: 11,
+    fontWeight: '800',
+    marginTop: 12,
+    marginBottom: 5,
+  },
+
+  emiInput: {
+    height: 44,
+    paddingHorizontal: 13,
+    borderRadius: 13,
+    borderWidth: 1,
+    borderColor: BORDER,
+    backgroundColor: '#FDF9FF',
+    color: TEXT,
+    fontSize: 14,
+  },
+
+  emiResult: {
+    marginTop: 16,
+    paddingBottom: 14,
+    borderRadius: 18,
+    alignItems: 'center',
+    backgroundColor: BLUE_SOFT,
+  },
+
+  emiValue: {
+    color: '#5B2A86',
+    fontSize: 28,
+    fontWeight: '900',
+  },
+
+  emiNote: {
+    color: MUTED,
+    fontSize: 12,
+    marginTop: 4,
+  },
+
 });

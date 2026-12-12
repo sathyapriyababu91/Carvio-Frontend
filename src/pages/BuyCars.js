@@ -69,6 +69,9 @@ const priceOptions = {
   ],
 };
 
+// Pink, sky blue and violet tab, in the same order as vehicleCategories.
+const typeTints = ['typeTabPink', 'typeTabSky', 'typeTabViolet'];
+
 const vehicleCategories = [
   { label: 'Cars', value: 'Car', icon: '🚗' },
   { label: 'Two Wheelers', value: 'Two Wheeler', icon: '🏍️' },
@@ -148,7 +151,7 @@ const transmissionOptions = ['Manual', 'Automatic'];
 const sortOptions = [
   { value: 'default', label: 'Default' },
   { value: 'priceLow', label: 'Price: Low to High' },
-  { value: 'priceHigh', label: 'Price: High to Low' },
+  
   { value: 'yearNew', label: 'Model Year: Newest' },
   { value: 'kmsLow', label: 'Kms Driven: Lowest' },
 ];
@@ -266,16 +269,18 @@ const buildSearchText = (car) => {
 
 const CheckRow = ({ label, active, onPress }) => (
   <TouchableOpacity
-    style={styles.checkRow}
+    style={styles.sheetCheckRow}
     onPress={onPress}
     activeOpacity={0.7}
   >
-    <Text style={[styles.checkLabel, active && styles.checkLabelActive]}>
+    <Text
+      style={[styles.sheetCheckLabel, active && styles.sheetCheckLabelActive]}
+    >
       {label}
     </Text>
 
-    <View style={[styles.checkbox, active && styles.checkboxActive]}>
-      {active ? <Text style={styles.checkMark}>✓</Text> : null}
+    <View style={[styles.sheetCheckbox, active && styles.sheetCheckboxActive]}>
+      {active ? <Text style={styles.sheetCheckMark}>✓</Text> : null}
     </View>
   </TouchableOpacity>
 );
@@ -520,7 +525,7 @@ const VehicleCard = ({
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             accessibilityLabel="Share vehicle"
           >
-            <ShareIcon size={12} color="#12224F" />
+            <ShareIcon size={12} color="#5B2A86" />
           </TouchableOpacity>
         </View>
 
@@ -608,7 +613,7 @@ const VehicleCard = ({
               onPress={() => onShare(vehicle)}
               accessibilityLabel="Share vehicle"
             >
-              <ShareIcon size={18} color="#12224F" />
+              <ShareIcon size={18} color="#5B2A86" />
             </TouchableOpacity>
           </View>
         </View>
@@ -707,9 +712,9 @@ const RangeInputs = ({ minKey, maxKey, range, setRange }) => (
       [maxKey, 'Maximum'],
     ].map(([key, label]) => (
       <View key={key}>
-        <Text style={styles.rangeLabel}>{label}</Text>
+        <Text style={styles.sheetRangeLabel}>{label}</Text>
         <TextInput
-          style={styles.rangeInput}
+          style={styles.sheetRangeInput}
           value={range[key]}
           onChangeText={(text) =>
             setRange((previous) => ({
@@ -732,6 +737,8 @@ export default function BuyCars({
   searchQuery: externalSearchQuery = '',
   searchFilters = {},
   onClearSearchFilters,
+  openChat,
+  onDetailsChange,
 }) {
   const [vehicleType, setVehicleType] = useState('');
   const [localSearchQuery, setLocalSearchQuery] = useState('');
@@ -775,8 +782,25 @@ export default function BuyCars({
   const [selectedVehicle, setSelectedVehicle] = useState(null);
   // Phone: which left-rail filter is open ('' = none).
   const [activeFilterTab, setActiveFilterTab] = useState('');
+  // Phone: the search text typed inside a long filter list (brand, city ...).
+  const [sheetQuery, setSheetQuery] = useState('');
+
+  useEffect(() => {
+    setSheetQuery('');
+  }, [activeFilterTab]);
 
   const { width: screenWidth } = useWindowDimensions();
+
+  // Home page: vehicle type and fuel choices are selected here too.
+  useEffect(() => {
+    if (searchFilters?.vehicleType) {
+      setVehicleType(searchFilters.vehicleType);
+    }
+
+    if (searchFilters?.fuelType) {
+      setSelectedFuel(searchFilters.fuelType);
+    }
+  }, [searchFilters?.vehicleType, searchFilters?.fuelType]);
 
   const isMobile = screenWidth < 768;
   const isTablet = screenWidth >= 768 && screenWidth < 1100;
@@ -968,6 +992,13 @@ export default function BuyCars({
 
     return () => subscription.remove();
   }, [selectedVehicle, activeFilterTab]);
+
+  // Tell App whether one vehicle is open, so it can hide its back bar.
+  useEffect(() => {
+    onDetailsChange?.(Boolean(selectedVehicle));
+
+    return () => onDetailsChange?.(false);
+  }, [selectedVehicle, onDetailsChange]);
 
   const openVehicle = (vehicle) => {
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
@@ -1176,6 +1207,13 @@ export default function BuyCars({
       const vehicleBrand = normalizeText(vehicle.brand || '');
 
       if (heroBrand && !vehicleBrand.includes(heroBrand)) {
+        return false;
+      }
+
+      // Home page: City filter
+      const heroCity = normalizeText(searchFilters.city || '');
+
+      if (heroCity && !normalizeText(vehicle.locationText).includes(heroCity)) {
         return false;
       }
 
@@ -1462,6 +1500,7 @@ export default function BuyCars({
             key={selectedVehicle.id}
             car={selectedVehicle}
             onBack={goBackToList}
+            openChat={openChat}
           />
         </View>
       </View>
@@ -1498,7 +1537,7 @@ export default function BuyCars({
     filteredVehicles.length === 1 ? 'vehicle' : 'vehicles'
   } available`;
 
-  const typeTabs = vehicleCategories.map((item) => {
+  const typeTabs = vehicleCategories.map((item, index) => {
     const active = vehicleType === item.value;
 
     return (
@@ -1507,6 +1546,7 @@ export default function BuyCars({
         style={[
           styles.typeTab,
           isMobile && styles.typeTabMobile,
+          styles[typeTints[index]],
           active && styles.typeTabActive,
         ]}
         activeOpacity={0.85}
@@ -1582,8 +1622,70 @@ export default function BuyCars({
 
   // The listing area (heading + skeleton / error / cards / empty), shared by
   // the phone and the wide layouts.
+  // The Home page choices (city, brand, budget ...) filter the list too, so
+  // they are shown here; otherwise the list looks "empty" for no reason.
+  const lakhText = (amount) => {
+    const number = Number(amount);
+
+    if (number >= 10000000) return `${number / 10000000} Cr`;
+    if (number >= 100000) return `${number / 100000}L`;
+
+    return formatNumber(number);
+  };
+
+  const homeChips = [];
+
+  if (searchFilters?.city) {
+    homeChips.push(`📍 ${searchFilters.city}`);
+  }
+
+  if (searchFilters?.brand) {
+    homeChips.push(String(searchFilters.brand));
+  }
+
+  if (searchFilters?.bodyType) {
+    homeChips.push(String(searchFilters.bodyType));
+  }
+
+  if (searchFilters?.budget && typeof searchFilters.budget === 'object') {
+    const { min, max } = searchFilters.budget;
+
+    homeChips.push(
+      max === null || max === undefined
+        ? `₹${lakhText(min)}+`
+        : Number(min) > 0
+          ? `₹${lakhText(min)} - ${lakhText(max)}`
+          : `Under ₹${lakhText(max)}`
+    );
+  }
+
+  const homeChipsView =
+    homeChips.length > 0 ? (
+      <View style={styles.homeChipsRow}>
+        {homeChips.map((label) => (
+          <View key={label} style={styles.homeChip}>
+            <Text style={styles.homeChipText} numberOfLines={1}>
+              {label}
+            </Text>
+          </View>
+        ))}
+
+        {typeof onClearSearchFilters === 'function' ? (
+          <TouchableOpacity
+            style={styles.homeChipClear}
+            onPress={onClearSearchFilters}
+            accessibilityLabel="Clear home page filters"
+          >
+            <Text style={styles.homeChipClearText}>✕ Clear</Text>
+          </TouchableOpacity>
+        ) : null}
+      </View>
+    ) : null;
+
   const listings = (
     <>
+          {homeChipsView}
+
           {isMobile ? null : (
           <View style={styles.resultsHeader}>
             <Text style={styles.resultsTitle}>
@@ -1681,19 +1783,57 @@ export default function BuyCars({
       String(a).localeCompare(String(b), 'en', { numeric: true })
     );
 
-  const renderChecks = (options, isActive, onToggle, suffix = '') =>
-    options.length > 0 ? (
-      options.map((option) => (
-        <CheckRow
-          key={option}
-          label={`${option}${suffix}`}
-          active={isActive(option)}
-          onPress={() => onToggle(option)}
-        />
-      ))
-    ) : (
-      <Text style={styles.noOptionText}>No options available yet.</Text>
+  const renderChecks = (
+    options,
+    isActive,
+    onToggle,
+    suffix = '',
+    searchable = false
+  ) => {
+    const needle = normalizeText(sheetQuery);
+
+    const shown =
+      searchable && needle
+        ? options.filter((option) =>
+            normalizeText(option).includes(needle)
+          )
+        : options;
+
+    return (
+      <>
+        {searchable && options.length > 8 ? (
+          <TextInput
+            key="sheet-search"
+            style={styles.sheetSearch}
+            value={sheetQuery}
+            onChangeText={setSheetQuery}
+            placeholder="Search..."
+            placeholderTextColor="#98A2B3"
+            returnKeyType="search"
+            autoCorrect={false}
+            accessibilityLabel="Search in this filter"
+          />
+        ) : null}
+
+        {shown.length > 0 ? (
+          shown.map((option) => (
+            <CheckRow
+              key={option}
+              label={`${option}${suffix}`}
+              active={isActive(option)}
+              onPress={() => onToggle(option)}
+            />
+          ))
+        ) : (
+          <Text style={styles.noOptionText}>
+            {options.length > 0
+              ? 'No match found.'
+              : 'No options available yet.'}
+          </Text>
+        )}
+      </>
     );
+  };
 
   const renderFilterOptions = () => {
     switch (activeFilterTab) {
@@ -1721,7 +1861,7 @@ export default function BuyCars({
           </>
         );
       case 'brand':
-        return renderChecks(currentBrandOptions, (item) => selectedBrands.includes(item), toggleBrand);
+        return renderChecks(currentBrandOptions, (item) => selectedBrands.includes(item), toggleBrand, '', true);
       case 'fuel':
         return renderChecks(
           currentFuelOptions,
@@ -1766,11 +1906,50 @@ export default function BuyCars({
           uniqueValues(values, picks[group]),
           (item) => picks[group].includes(item),
           (item) => togglePick(group, item),
-          group === 'seats' ? ' Seats' : ''
+          group === 'seats' ? ' Seats' : '',
+          group !== 'seats'
         );
       }
       default:
         return null;
+    }
+  };
+
+  // "Reset" inside the open filter clears only that filter.
+  const resetActiveFilter = () => {
+    switch (activeFilterTab) {
+      case 'price':
+        setSelectedPrice('');
+        setRange((previous) => ({ ...previous, priceMin: '', priceMax: '' }));
+        break;
+      case 'brand':
+        setSelectedBrands([]);
+        break;
+      case 'fuel':
+        setSelectedFuel('');
+        break;
+      case 'transmission':
+        setSelectedTransmission('');
+        break;
+      case 'year':
+        setRange((previous) => ({ ...previous, yearMin: '', yearMax: '' }));
+        break;
+      case 'kms':
+        setRange((previous) => ({ ...previous, kmsMin: '', kmsMax: '' }));
+        break;
+      case 'owner':
+        setSelectedOwners([]);
+        break;
+      case 'bodyType':
+        setSelectedBodyTypes([]);
+        break;
+      case 'seats':
+      case 'features':
+      case 'cities':
+        setPicks((previous) => ({ ...previous, [activeFilterTab]: [] }));
+        break;
+      default:
+        break;
     }
   };
 
@@ -1824,8 +2003,8 @@ export default function BuyCars({
     <RefreshControl
       refreshing={refreshing}
       onRefresh={onRefresh}
-      colors={['#12224F']}
-      tintColor="#12224F"
+      colors={['#5B2A86']}
+      tintColor="#5B2A86"
     />
   );
 
@@ -1836,6 +2015,7 @@ export default function BuyCars({
 
     return (
       <View style={styles.mobileScreen}>
+        {openTab ? null : (
         <View style={styles.mobileTopArea}>
           <View style={styles.typeRowMobile}>{typeTabs}</View>
 
@@ -1851,6 +2031,7 @@ export default function BuyCars({
             {sortControl}
           </View>
         </View>
+        )}
 
         <View style={styles.mobileBody}>
           {hideFilters ? null : (
@@ -1913,7 +2094,23 @@ export default function BuyCars({
             {openTab ? (
               <View style={styles.filterSheet}>
                 <View style={styles.filterSheetHeader}>
-                  <Text style={styles.filterSheetTitle}>{openTab.label}</Text>
+                  <Text style={styles.filterSheetTitle} numberOfLines={1}>
+                    {openTab.label}
+                    {filterCounts[openTab.key] > 0
+                      ? ` (${filterCounts[openTab.key]})`
+                      : ''}
+                  </Text>
+
+                  {filterCounts[openTab.key] > 0 ? (
+                    <TouchableOpacity
+                      style={styles.filterSheetReset}
+                      onPress={resetActiveFilter}
+                      accessibilityLabel="Reset this filter"
+                    >
+                      <Text style={styles.filterSheetResetText}>Reset</Text>
+                    </TouchableOpacity>
+                  ) : null}
+
                   <TouchableOpacity
                     style={styles.filterSheetClose}
                     onPress={() => setActiveFilterTab('')}

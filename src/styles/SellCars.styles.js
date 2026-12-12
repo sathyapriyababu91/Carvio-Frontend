@@ -1,15 +1,15 @@
 import { StyleSheet, Platform, StatusBar } from 'react-native';
 
-const NAVY = '#12224F';
-const BLUE = '#2F6FED';
-const BLUE_SOFT = '#EEF4FF';
+const NAVY = '#5B2A86';
+const BLUE = '#8E4FC0';
+const BLUE_SOFT = '#F1E8FC';
 const WHITE = '#FFFFFF';
-const TEXT = '#101828';
-const LABEL = '#344054';
-const MUTED = '#667085';
-const BORDER = '#E4E9F2';
-const FIELD_BORDER = '#D6DCE8';
-const BG = '#F4F6FB';
+const TEXT = '#2E1A47';
+const LABEL = '#4A2B6B';
+const MUTED = '#7A6A8F';
+const BORDER = '#E3D3F3';
+const FIELD_BORDER = '#CDB2EA';
+const BG = '#F7EEFC';
 const GREEN = '#12B76A';
 const RED = '#D92D20';
 
@@ -18,12 +18,12 @@ const webOnly = (style) => (Platform.OS === 'web' ? style : {});
 const cardShadow = Platform.select({
   android: { elevation: 2 },
   ios: {
-    shadowColor: '#101B36',
+    shadowColor: '#5B2A86',
     shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.07,
+    shadowOpacity: 0.1,
     shadowRadius: 8,
   },
-  web: { boxShadow: '0px 3px 12px rgba(16, 27, 54, 0.07)' },
+  web: { boxShadow: '0px 3px 12px rgba(91, 42, 134, 0.10)' },
   default: {},
 });
 
@@ -36,8 +36,26 @@ const blueShadow = Platform.select({
     shadowOpacity: 0.3,
     shadowRadius: 8,
   },
-  web: { boxShadow: '0px 4px 12px rgba(47, 111, 237, 0.3)' },
+  web: { boxShadow: '0px 4px 12px rgba(91, 42, 134, 0.3)' },
   default: {},
+});
+
+// Gradient shows on the web; Android / iOS show the solid colour.
+const brandGradient = webOnly({
+  backgroundImage: 'linear-gradient(120deg,#5B2A86 0%,#8E4FC0 60%,#D77FB4 100%)',
+});
+
+// Same pink -> violet -> sky colours as the Home page hero.
+const softGradient = webOnly({
+  backgroundImage: 'linear-gradient(120deg,#FFE3EF 0%,#EDE0FB 55%,#DFF0FF 100%)',
+});
+
+const pageGradient = webOnly({
+  backgroundImage: 'linear-gradient(180deg,#FFF0F6 0%,#F4E9FD 40%,#EAF4FF 100%)',
+});
+
+const footerGradient = webOnly({
+  backgroundImage: 'linear-gradient(180deg,#FFFFFF 0%,#F7EEFC 100%)',
 });
 
 export const styles = StyleSheet.create({
@@ -45,6 +63,7 @@ export const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: BG,
+    ...pageGradient,
   },
 
   // Bottom space keeps the last card clear of the floating Sell button.
@@ -59,25 +78,30 @@ export const styles = StyleSheet.create({
 
   /* ---------- Header + progress ---------- */
   header: {
-    marginBottom: 12,
+    marginBottom: 14,
+    padding: 16,
+    borderRadius: 22,
+    backgroundColor: NAVY,
+    ...brandGradient,
+    ...blueShadow,
   },
 
   title: {
     fontSize: 23,
     lineHeight: 28,
     fontWeight: '800',
-    color: NAVY,
+    color: WHITE,
     marginBottom: 3,
   },
 
   subtitle: {
     fontSize: 13,
     lineHeight: 18,
-    color: MUTED,
+    color: '#F1E8FC',
   },
 
   progressCard: {
-    marginTop: 10,
+    marginTop: 12,
     padding: 12,
     borderRadius: 14,
     backgroundColor: WHITE,
@@ -108,42 +132,46 @@ export const styles = StyleSheet.create({
   progressTrack: {
     height: 7,
     borderRadius: 4,
-    backgroundColor: '#E8EEFB',
+    backgroundColor: '#EFE5F9',
     overflow: 'hidden',
   },
 
   progressFill: {
     height: '100%',
     borderRadius: 4,
-    backgroundColor: BLUE,
+    backgroundColor: NAVY,
+    ...brandGradient,
   },
 
   /* ---------- Cards / sections ---------- */
   card: {
     width: '100%',
     backgroundColor: WHITE,
-    borderRadius: 18,
+    borderRadius: 22,
     padding: 16,
     marginBottom: 12,
     borderWidth: 1,
     borderColor: BORDER,
+    borderTopWidth: 4,
+    borderTopColor: '#B57EDC',
     ...cardShadow,
   },
 
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingBottom: 10,
-    marginBottom: 2,
-    borderBottomWidth: 1,
-    borderBottomColor: '#EEF2F8',
+    padding: 8,
+    marginBottom: 4,
+    borderRadius: 14,
+    backgroundColor: BLUE_SOFT,
+    ...softGradient,
   },
 
   sectionIconBox: {
     width: 34,
     height: 34,
     borderRadius: 11,
-    backgroundColor: BLUE_SOFT,
+    backgroundColor: WHITE,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 10,
@@ -178,14 +206,14 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 14,
     fontSize: 15,
     color: TEXT,
-    backgroundColor: '#FBFCFE',
+    backgroundColor: '#FAF5FF',
     ...webOnly({ outlineStyle: 'none' }),
   },
 
   inputFocused: {
     borderColor: BLUE,
     backgroundColor: WHITE,
-    ...webOnly({ boxShadow: '0 0 0 3px rgba(47,111,237,0.12)' }),
+    ...webOnly({ boxShadow: '0 0 0 3px rgba(142,79,192,0.18)' }),
   },
 
   inputRow: {
@@ -195,7 +223,7 @@ export const styles = StyleSheet.create({
     borderColor: FIELD_BORDER,
     borderRadius: 12,
     paddingHorizontal: 14,
-    backgroundColor: '#FBFCFE',
+    backgroundColor: '#FAF5FF',
     flexDirection: 'row',
     alignItems: 'center',
   },
@@ -242,7 +270,7 @@ export const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 21,
     color: TEXT,
-    backgroundColor: '#FBFCFE',
+    backgroundColor: '#FAF5FF',
     textAlignVertical: 'top',
     ...webOnly({ outlineStyle: 'none' }),
   },
@@ -262,7 +290,7 @@ export const styles = StyleSheet.create({
     borderColor: FIELD_BORDER,
     borderRadius: 12,
     paddingHorizontal: 14,
-    backgroundColor: '#FBFCFE',
+    backgroundColor: '#FAF5FF',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -298,25 +326,26 @@ export const styles = StyleSheet.create({
     borderRadius: 20,
     borderWidth: 1,
     borderColor: FIELD_BORDER,
-    backgroundColor: WHITE,
+    backgroundColor: '#F8F2FE',
     alignItems: 'center',
     justifyContent: 'center',
     ...webOnly({ cursor: 'pointer' }),
   },
 
   chipSelected: {
-    borderColor: BLUE,
-    backgroundColor: BLUE_SOFT,
+    borderColor: NAVY,
+    backgroundColor: NAVY,
+    ...brandGradient,
   },
 
   chipText: {
     fontSize: 13.5,
     fontWeight: '600',
-    color: '#475467',
+    color: '#5E4A75',
   },
 
   chipTextSelected: {
-    color: BLUE,
+    color: WHITE,
     fontWeight: '800',
   },
 
@@ -345,7 +374,7 @@ export const styles = StyleSheet.create({
   /* ---------- Bottom sheet (brand / model picker) ---------- */
   dropdownOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(16,24,40,0.5)',
+    backgroundColor: 'rgba(46,26,71,0.55)',
     justifyContent: 'flex-end',
   },
 
@@ -369,7 +398,7 @@ export const styles = StyleSheet.create({
     width: 42,
     height: 4,
     borderRadius: 2,
-    backgroundColor: '#D0D5DD',
+    backgroundColor: '#CDB2EA',
     alignSelf: 'center',
     marginTop: 8,
   },
@@ -378,7 +407,9 @@ export const styles = StyleSheet.create({
     minHeight: 54,
     paddingHorizontal: 18,
     borderBottomWidth: 1,
-    borderBottomColor: '#EAECF0',
+    borderBottomColor: BORDER,
+    backgroundColor: '#F7EEFC',
+    ...softGradient,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -450,7 +481,8 @@ export const styles = StyleSheet.create({
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F7F9FF',
+    backgroundColor: '#FBF7FF',
+    ...softGradient,
     ...webOnly({ cursor: 'pointer' }),
   },
 
@@ -489,7 +521,7 @@ export const styles = StyleSheet.create({
     borderRadius: 12,
     overflow: 'hidden',
     position: 'relative',
-    backgroundColor: '#EEF2F7',
+    backgroundColor: BLUE_SOFT,
   },
 
   carPhoto: {
@@ -504,7 +536,8 @@ export const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: BLUE,
     borderStyle: 'dashed',
-    backgroundColor: '#F7F9FF',
+    backgroundColor: '#FBF7FF',
+    ...softGradient,
     alignItems: 'center',
     justifyContent: 'center',
     ...webOnly({ cursor: 'pointer' }),
@@ -586,7 +619,7 @@ export const styles = StyleSheet.create({
     paddingVertical: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: WHITE,
+    backgroundColor: '#FBF7FF',
     position: 'relative',
     ...webOnly({ cursor: 'pointer' }),
   },
@@ -613,7 +646,7 @@ export const styles = StyleSheet.create({
   paymentText: {
     fontSize: 12.5,
     fontWeight: '600',
-    color: '#101B36',
+    color: '#2E1A47',
     textAlign: 'center',
   },
 
@@ -642,11 +675,18 @@ export const styles = StyleSheet.create({
 
   /* ---------- Back link ---------- */
   backButton: {
+    alignSelf: 'center',
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 48,
-    marginTop: 4,
-    padding: 10,
+    minHeight: 44,
+    marginTop: 6,
+    paddingVertical: 8,
+    paddingHorizontal: 26,
+    borderRadius: 22,
+    backgroundColor: WHITE,
+    borderWidth: 1,
+    borderColor: FIELD_BORDER,
+    ...webOnly({ cursor: 'pointer' }),
   },
 
   backButtonText: {
@@ -659,13 +699,14 @@ export const styles = StyleSheet.create({
   footer: {
     width: '100%',
     backgroundColor: WHITE,
+    ...footerGradient,
     borderTopWidth: 1,
-    borderTopColor: BORDER,
+    borderTopColor: FIELD_BORDER,
     paddingHorizontal: 14,
     paddingTop: 8,
     paddingBottom: Platform.OS === 'ios' ? 20 : 8,
     ...Platform.select({
-      web: { boxShadow: '0px -4px 16px rgba(16, 27, 54, 0.06)' },
+      web: { boxShadow: '0px -4px 16px rgba(91, 42, 134, 0.10)' },
       android: { elevation: 10 },
       default: {},
     }),
@@ -708,7 +749,8 @@ export const styles = StyleSheet.create({
     width: '100%',
     flexBasis: '100%',
     minHeight: 48,
-    backgroundColor: BLUE,
+    backgroundColor: NAVY,
+    ...brandGradient,
     borderRadius: 14,
     flexDirection: 'row',
     alignItems: 'center',
@@ -752,7 +794,8 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: WHITE,
+    backgroundColor: '#F7EEFC',
+    ...softGradient,
     borderBottomWidth: 1,
     borderBottomColor: BORDER,
   },
@@ -778,6 +821,7 @@ export const styles = StyleSheet.create({
   webMapFallback: {
     flex: 1,
     backgroundColor: BLUE_SOFT,
+    ...softGradient,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 28,
@@ -806,7 +850,8 @@ export const styles = StyleSheet.create({
 
   mapPrimaryButton: {
     minHeight: 52,
-    backgroundColor: BLUE,
+    backgroundColor: NAVY,
+    ...brandGradient,
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',

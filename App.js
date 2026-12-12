@@ -10,10 +10,11 @@ import {
   View,
   ScrollView,
   Text,
-  useWindowDimensions,
+  Pressable,
 } from 'react-native';
 
 import Navbar from './src/components/Navbar';
+import FloatingAIButton from './src/components/FloatingAIButton';
 
 import Home from './src/pages/Home';
 
@@ -59,6 +60,22 @@ const AUTH_TABS = ['LOGIN', 'REGISTER'];
 
 const NO_HISTORY_TABS = ['LOGIN', 'REGISTER', 'CHAT', 'PAYMENT'];
 
+// Pages where the floating AI button should NOT show.
+const HIDE_AI_BUTTON_TABS = [
+  'LOGIN',
+  'REGISTER',
+  'CHAT',
+  'AI CHAT',
+  'PAYMENT',
+  // These forms have a full-width button at the bottom; do not cover it.
+  'SELL CAR',
+  'SELL TWO WHEELER',
+  'SELL COMMERCIAL',
+];
+
+// Pages without the back bar (AI CHAT and CHAT have their own back button).
+const HIDE_BACK_BAR_TABS = ['HOME', 'LOGIN', 'CHAT', 'AI CHAT'];
+
 const MAX_HISTORY = 20;
 
 const nextHistory = (stack, current, next) => {
@@ -86,10 +103,8 @@ const EMPTY_FILTERS = {
 };
 
 export default function App() {
-  const { width } = useWindowDimensions();
-
   const [activeTab, setActiveTabState] = useState(null);
-const [sellCarFormMounted, setSellCarFormMounted] = useState(false);
+  const [sellCarFormMounted, setSellCarFormMounted] = useState(false);
   const activeTabRef = useRef(null);
   const historyRef = useRef([]);
 
@@ -113,18 +128,20 @@ const [sellCarFormMounted, setSellCarFormMounted] = useState(false);
   const [selectedVehicle, setSelectedVehicle] = useState(null);
 
   const [searchQuery, setSearchQuery] = useState('');
+  // True while Buy Cars shows one vehicle (it has its own back button).
+  const [buyDetailsOpen, setBuyDetailsOpen] = useState(false);
   const [searchFilters, setSearchFilters] = useState(EMPTY_FILTERS);
 
   const [sellCarFeedbackVisible, setSellCarFeedbackVisible] =
     useState(false);
 
-  // On phones the Navbar shows a bottom tab bar (Home, Chat, Sell,
-  // My Ads, Account). Leave room for it so it never covers content.
-  const showBottomBar =
-    width < 768 &&
+  // Floating AI button (bottom-right). Hidden on login/chat/AI/payment pages.
+  const showAIButton =
     activeTab !== null &&
-    !AUTH_TABS.includes(activeTab) &&
-    activeTab !== 'CHAT';
+    !HIDE_AI_BUTTON_TABS.includes(activeTab) &&
+    // Vehicle details has a Chat button at the bottom right; do not cover it.
+    activeTab !== 'VEHICLE DETAILS' &&
+    !(activeTab === 'BUY CARS' && buyDetailsOpen);
 
   const showTab = useCallback((tab) => {
     activeTabRef.current = tab;
@@ -188,8 +205,8 @@ const [sellCarFormMounted, setSellCarFormMounted] = useState(false);
       );
 
       if (next === 'SELL CAR') {
-  setSellCarFormMounted(true);
-}
+        setSellCarFormMounted(true);
+      }
 
       showTab(next);
 
@@ -359,7 +376,7 @@ const [sellCarFormMounted, setSellCarFormMounted] = useState(false);
 
   const handleHeroSearch = (filters) => {
     setSearchFilters({ ...EMPTY_FILTERS, ...filters });
-    setSearchQuery('');
+    setSearchQuery(filters?.searchText || '');
     navigate('BUY CARS');
   };
 
@@ -397,6 +414,8 @@ const [sellCarFormMounted, setSellCarFormMounted] = useState(false);
         return (
           <BuyCars
             setActiveTab={navigate}
+            openChat={openChat}
+            onDetailsChange={setBuyDetailsOpen}
             searchQuery={searchQuery}
             searchFilters={searchFilters}
             onClearSearchFilters={() => {
@@ -427,9 +446,7 @@ const [sellCarFormMounted, setSellCarFormMounted] = useState(false);
         return <SellVehicleCategory setActiveTab={navigate} />;
 
       case 'SELL CAR':
-  return null;
-
-        
+        return null;
 
       case 'SELL TWO WHEELER':
         return (
@@ -553,31 +570,49 @@ const [sellCarFormMounted, setSellCarFormMounted] = useState(false);
         />
       )}
 
-      <View
-        style={[
-          styles.screen,
-          showBottomBar && styles.screenWithBottomBar,
-        ]}
-      >
+      {!HIDE_BACK_BAR_TABS.includes(activeTab) &&
+        !(activeTab === 'BUY CARS' && buyDetailsOpen) && (
+          <View style={styles.backBar}>
+            <Pressable
+              onPress={goBack}
+              hitSlop={8}
+              style={({ pressed }) => [
+                styles.backButton,
+                pressed && { opacity: 0.7 },
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
+            >
+              <Text style={styles.backText}>← Back</Text>
+            </Pressable>
+          </View>
+        )}
+
+      <View style={styles.screen}>
         {sellCarFormMounted && (
-  <View
-    style={{
-      flex: 1,
-      // FIX: the Sell form stays mounted (so nothing typed is lost) but is
-      // hidden on the payment page, so "Continue to payment" shows at the
-      // top and not far below the form.
-      display: activeTab === 'SELL CAR' ? 'flex' : 'none',
-    }}
-  >
-    <SellCars
-      setActiveTab={navigate}
-      goToPayment={goToPayment}
-      onFeedbackRequired={openSellFeedback}
-    />
-  </View>
-)}
+          <View
+            style={{
+              flex: 1,
+              // FIX: the Sell form stays mounted (so nothing typed is lost) but is
+              // hidden on the payment page, so "Continue to payment" shows at the
+              // top and not far below the form.
+              display: activeTab === 'SELL CAR' ? 'flex' : 'none',
+            }}
+          >
+            <SellCars
+              setActiveTab={navigate}
+              goToPayment={goToPayment}
+              onFeedbackRequired={openSellFeedback}
+            />
+          </View>
+        )}
         {renderScreen()}
       </View>
+
+      {/* Floating AI button: bottom-right corner. */}
+      {showAIButton && (
+        <FloatingAIButton onPress={() => navigate('AI CHAT')} />
+      )}
 
       <SellCarFeedbackModal
         visible={sellCarFeedbackVisible}
@@ -603,13 +638,30 @@ const styles = StyleSheet.create({
     flex: 1,
   },
 
-  // Same height as the Navbar bottom tab bar.
-  screenWithBottomBar: {
-    paddingBottom: 66,
+  backBar: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    backgroundColor: '#FDF9FF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E3D3F3',
+  },
+
+  backButton: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 14,
+    backgroundColor: '#F1E8FC',
+  },
+
+  backText: {
+    color: '#5B2A86',
+    fontSize: 13,
+    fontWeight: '800',
   },
 
   // RTO page: scrollable, with room at the bottom so the results are not
-  // hidden behind the bottom tab bar and the floating Sell button.
+  // hidden behind the floating AI button.
   rtoScroll: {
     flex: 1,
   },

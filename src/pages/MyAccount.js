@@ -26,14 +26,14 @@ const profileItems = [
     title: "My Profile",
     subtitle: "View your personal details",
     tab: "MY PROFILE",
-    tint: "#EAF1FF",
+    tint: "#F1E8FC",
   },
   {
     icon: "✏️",
     title: "Edit Profile",
     subtitle: "Update your name, phone and address",
     tab: "EDIT PROFILE",
-    tint: "#FFF1E6",
+    tint: "#FFE4F0",
   },
 ];
 
@@ -41,33 +41,23 @@ const activityItems = [
   {
     icon: "🚗",
     title: "My Listings",
-    subtitle: "View vehicles you have listed for sale",
+    subtitle: "Vehicles you have listed for sale",
     tab: "MY LISTINGS",
-    tint: "#EAF1FF",
+    tint: "#E3F0FF",
   },
   {
     icon: "❤️",
     title: "Favourites",
     subtitle: "Vehicles you have saved",
     tab: "FAVOURITES",
-    tint: "#FFECEF",
+    tint: "#FFE4F0",
   },
   {
     icon: "💳",
     title: "Payment History",
     subtitle: "View your listing payments",
     tab: "PAYMENT HISTORY",
-    tint: "#F1EBFF",
-  },
-];
-
-const supportItems = [
-  {
-    icon: "❔",
-    title: "Help & Support",
-    subtitle: "Get help with your account",
-    tab: "HELP & SUPPORT",
-    tint: "#FFF7E0",
+    tint: "#F1E8FC",
   },
 ];
 
@@ -106,7 +96,9 @@ const MenuGroup = ({ title, items, onSelect }) => (
           >
             {item.title}
           </Text>
-          <Text style={styles.menuSubtitle}>{item.subtitle}</Text>
+          <Text style={styles.menuSubtitle} numberOfLines={1}>
+            {item.subtitle}
+          </Text>
         </View>
 
         <View
@@ -115,7 +107,7 @@ const MenuGroup = ({ title, items, onSelect }) => (
           {item.loading ? (
             <ActivityIndicator
               size="small"
-              color={item.danger ? "#D92D20" : "#7A869F"}
+              color={item.danger ? "#D92D20" : "#8E4FC0"}
             />
           ) : (
             <Text
@@ -265,7 +257,7 @@ const MyAccount = ({ setActiveTab }) => {
       icon: "🚪",
       title: "Logout",
       subtitle: "Sign out from this device",
-      tint: "#FFECEF",
+      tint: "#FEF3F2",
       danger: true,
       disabled: loggingOutAll,
       onPress: confirmLogout,
@@ -274,7 +266,7 @@ const MyAccount = ({ setActiveTab }) => {
       icon: "📱",
       title: "Logout All Devices",
       subtitle: "Sign out from web and mobile",
-      tint: "#FFECEF",
+      tint: "#FEF3F2",
       danger: true,
       disabled: loggingOutAll,
       loading: loggingOutAll,
@@ -291,9 +283,9 @@ const MyAccount = ({ setActiveTab }) => {
         style={[
           styles.content,
           isMobile && {
-            paddingHorizontal: isSmall ? 14 : 16,
-            paddingTop: 16,
-            paddingBottom: 120,
+            paddingHorizontal: isSmall ? 10 : 14,
+            paddingTop: 12,
+            paddingBottom: 110,
           },
         ]}
       >
@@ -302,8 +294,15 @@ const MyAccount = ({ setActiveTab }) => {
           <View style={styles.bannerGlow} />
           <View style={styles.bannerGlowSmall} />
 
-          <View style={styles.profileIcon}>
-            <Text style={styles.profileIconText}>
+          <View
+            style={[styles.profileIcon, isMobile && styles.profileIconMobile]}
+          >
+            <Text
+              style={[
+                styles.profileIconText,
+                isMobile && styles.profileIconTextMobile,
+              ]}
+            >
               {initial || "👤"}
             </Text>
           </View>
@@ -328,11 +327,11 @@ const MyAccount = ({ setActiveTab }) => {
 
         {/* MENU GROUPS */}
         <View style={[styles.groupsRow, isMobile && styles.groupsRowMobile]}>
-          <View style={styles.groupCol}>
+          <View style={[styles.groupCol, isMobile && styles.groupColMobile]}>
             <MenuGroup title="Profile" items={profileItems} onSelect={go} />
           </View>
 
-          <View style={styles.groupCol}>
+          <View style={[styles.groupCol, isMobile && styles.groupColMobile]}>
             <MenuGroup title="My Activity" items={activityItems} onSelect={go} />
           </View>
         </View>
@@ -342,13 +341,10 @@ const MyAccount = ({ setActiveTab }) => {
             styles.groupsRow,
             styles.secondRow,
             isMobile && styles.groupsRowMobile,
+            isMobile && styles.secondRowMobile,
           ]}
         >
-          <View style={styles.groupCol}>
-            <MenuGroup title="Support" items={supportItems} onSelect={go} />
-          </View>
-
-          <View style={styles.groupCol}>
+          <View style={[styles.groupCol, isMobile && styles.groupColMobile]}>
             <MenuGroup title="Session" items={sessionItems} onSelect={go} />
           </View>
         </View>
@@ -362,160 +358,193 @@ const MyAccount = ({ setActiveTab }) => {
   );
 };
 
-const NAVY = "#0F1C45";
-const NAVY_SOFT = "#12224F";
-const BLUE = "#2F6FED";
-const BORDER = "#E4EAF4";
+// CARVIO purple theme (same colours as Login / Register)
+const PURPLE = "#5B2A86";
+const PURPLE_LIGHT = "#8E4FC0";
+const TEXT = "#2E1A47";
+const MUTED = "#7A6A8F";
+const BORDER = "#E3D3F3";
 const DANGER = "#D92D20";
 
 // Web uses boxShadow (the old shadow* props are deprecated there).
 const shadow = (y, blur, opacity, elevation) =>
   Platform.OS === "web"
-    ? { boxShadow: `0 ${y}px ${blur}px rgba(15,28,69,${opacity})` }
+    ? { boxShadow: `0 ${y}px ${blur}px rgba(91,42,134,${opacity})` }
     : {
-        shadowColor: NAVY,
+        shadowColor: PURPLE,
         shadowOffset: { width: 0, height: y },
         shadowOpacity: opacity,
         shadowRadius: blur / 2,
         elevation,
       };
 
+// Gradients show on the web; Android / iOS show the solid colour.
+const gradient = (value) =>
+  Platform.OS === "web" ? { backgroundImage: value } : {};
+
+const brandGradient = gradient("linear-gradient(120deg,#6D36A0,#A566D3)");
+const softGradient = gradient(
+  "linear-gradient(135deg,#FFD6E8 0%,#E6D3F8 50%,#CDE7FF 100%)"
+);
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F4F6FB",
+    backgroundColor: "#F7EEFC",
+    ...softGradient,
   },
 
   content: {
     width: "100%",
     maxWidth: 1100,
     alignSelf: "center",
-    paddingHorizontal: 32,
-    paddingTop: 28,
-    paddingBottom: 60,
+    paddingHorizontal: 28,
+    paddingTop: 22,
+    paddingBottom: 50,
   },
 
   /* Banner */
   banner: {
     flexDirection: "row",
     alignItems: "center",
-    padding: 32,
-    borderRadius: 26,
-    backgroundColor: NAVY,
+    padding: 24,
+    borderRadius: 22,
+    backgroundColor: PURPLE,
+    ...brandGradient,
     overflow: "hidden",
-    marginBottom: 22,
-    ...shadow(10, 36, 0.22, 5),
+    marginBottom: 16,
+    ...shadow(8, 28, 0.25, 5),
   },
   bannerMobile: {
-    padding: 20,
-    borderRadius: 22,
+    padding: 14,
+    borderRadius: 18,
+    marginBottom: 12,
   },
   bannerGlow: {
     position: "absolute",
     top: -100,
     right: -70,
-    width: 280,
-    height: 280,
-    borderRadius: 140,
-    backgroundColor: "rgba(47,111,237,0.28)",
+    width: 260,
+    height: 260,
+    borderRadius: 130,
+    backgroundColor: "rgba(255,214,232,0.28)",
     pointerEvents: "none",
   },
   bannerGlowSmall: {
     position: "absolute",
     bottom: -70,
     left: -50,
-    width: 160,
-    height: 160,
-    borderRadius: 80,
-    backgroundColor: "rgba(118,168,255,0.12)",
+    width: 150,
+    height: 150,
+    borderRadius: 75,
+    backgroundColor: "rgba(205,231,255,0.18)",
     pointerEvents: "none",
   },
   profileIcon: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
-    backgroundColor: BLUE,
-    borderWidth: 3,
-    borderColor: "rgba(255,255,255,0.3)",
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: "rgba(255,255,255,0.18)",
+    borderWidth: 2.5,
+    borderColor: "rgba(255,255,255,0.45)",
     justifyContent: "center",
     alignItems: "center",
-    marginRight: 20,
-    ...shadow(4, 16, 0.25, 4),
+    marginRight: 16,
+  },
+  profileIconMobile: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    marginRight: 12,
   },
   profileIconText: {
-    fontSize: 32,
+    fontSize: 28,
     fontWeight: "800",
     color: "#FFFFFF",
+  },
+  profileIconTextMobile: {
+    fontSize: 22,
   },
   bannerText: {
     flex: 1,
     minWidth: 0,
   },
   bannerLabel: {
-    color: "#76A8FF",
-    fontSize: 11,
+    color: "#FFD6E8",
+    fontSize: 10.5,
     fontWeight: "800",
     letterSpacing: 2,
-    marginBottom: 6,
+    marginBottom: 3,
   },
   title: {
-    fontSize: 34,
+    fontSize: 28,
     fontWeight: "800",
     color: "#FFFFFF",
-    letterSpacing: -0.5,
+    letterSpacing: -0.4,
   },
   titleMobile: {
-    fontSize: 26,
+    fontSize: 21,
   },
   subtitle: {
-    fontSize: 14.5,
-    color: "#C9D4EE",
-    marginTop: 4,
+    fontSize: 13.5,
+    color: "#F1E8FC",
+    marginTop: 2,
   },
 
   /* Menu groups */
   groupsRow: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 20,
+    gap: 16,
   },
   groupsRowMobile: {
     flexDirection: "column",
     alignItems: "stretch",
-    gap: 16,
+    gap: 12,
   },
   secondRow: {
-    marginTop: 20,
+    marginTop: 16,
+  },
+  secondRowMobile: {
+    marginTop: 12,
   },
   groupCol: {
     flex: 1,
     minWidth: 0,
   },
+  // In the phone layout the cards sit in a column. "flex: 1" there made
+  // each card's box collapse to 0 height, so the cards overlapped each other
+  // and the version text. Auto height fixes that.
+  groupColMobile: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: "auto",
+  },
 
   card: {
     backgroundColor: "#FFFFFF",
-    borderRadius: 22,
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 6,
+    borderRadius: 18,
+    paddingHorizontal: 14,
+    paddingTop: 12,
+    paddingBottom: 2,
     borderWidth: 1,
     borderColor: BORDER,
-    ...shadow(8, 32, 0.06, 3),
+    ...shadow(6, 24, 0.07, 3),
   },
   cardTitle: {
-    fontSize: 18,
+    fontSize: 15,
     fontWeight: "800",
-    color: NAVY_SOFT,
-    marginBottom: 6,
+    color: PURPLE,
+    marginBottom: 2,
   },
 
   menuItem: {
     flexDirection: "row",
     alignItems: "center",
-    minHeight: 64,
-    paddingVertical: 14,
+    minHeight: 52,
+    paddingVertical: 9,
     borderBottomWidth: 1,
-    borderBottomColor: "#EEF2F8",
+    borderBottomColor: "#EFE5F9",
   },
   menuItemLast: {
     borderBottomWidth: 0,
@@ -524,51 +553,50 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   menuIconBox: {
-    width: 46,
-    height: 46,
-    borderRadius: 14,
-    backgroundColor: "#EAF1FF",
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: "#F1E8FC",
     alignItems: "center",
     justifyContent: "center",
-    marginRight: 14,
+    marginRight: 12,
   },
   menuIcon: {
-    fontSize: 21,
+    fontSize: 18,
   },
   menuTextContainer: {
     flex: 1,
     minWidth: 0,
   },
   menuTitle: {
-    fontSize: 15.5,
+    fontSize: 14.5,
     fontWeight: "700",
-    color: "#101B36",
+    color: TEXT,
   },
   menuTitleDanger: {
     color: DANGER,
   },
   menuSubtitle: {
-    fontSize: 12.5,
-    lineHeight: 18,
-    color: "#6B7A99",
-    marginTop: 3,
+    fontSize: 12,
+    color: MUTED,
+    marginTop: 1,
   },
   arrowBox: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: "#F2F5FA",
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: "#F1E8FC",
     alignItems: "center",
     justifyContent: "center",
-    marginLeft: 10,
+    marginLeft: 8,
   },
   arrowBoxDanger: {
-    backgroundColor: "#FFECEF",
+    backgroundColor: "#FEF3F2",
   },
   arrow: {
-    fontSize: 22,
-    lineHeight: 26,
-    color: "#7A869F",
+    fontSize: 20,
+    lineHeight: 24,
+    color: PURPLE_LIGHT,
   },
   arrowDanger: {
     color: DANGER,
@@ -577,10 +605,10 @@ const styles = StyleSheet.create({
   /* App version */
   versionText: {
     textAlign: "center",
-    marginTop: 24,
-    fontSize: 12,
+    marginTop: 16,
+    fontSize: 11.5,
     fontWeight: "600",
-    color: "#98A2B3",
+    color: MUTED,
   },
 });
 

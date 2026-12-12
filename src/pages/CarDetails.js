@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 
 import {
   View,
@@ -16,11 +16,11 @@ import {
 
 import { styles, getResponsiveStyles } from "../styles/CarDetails.styles";
 import { getToken, getUserId } from "../utils/authStorage";
-import { WEB_URL } from "../utils/config";
+import { API_URL, WEB_URL } from "../utils/config";
 
-const ICON_COLOR = "#0F1C45";
-const NAVY = "#0F1C45";
-const BLUE = "#2F6FED";
+const ICON_COLOR = "#5B2A86";
+const NAVY = "#5B2A86";
+const BLUE = "#8E4FC0";
 
 const formatPrice = (value) => {
   const number = Number(value);
@@ -194,6 +194,42 @@ export default function CarDetails({ car, onBack, openChat }) {
 
   const r = getResponsiveStyles(width);
 
+  const carId = car?.id || car?._id;
+
+  // Show the heart already filled if this vehicle is a saved favourite.
+  useEffect(() => {
+    let active = true;
+
+    const loadFavourite = async () => {
+      try {
+        const token = await getToken();
+        if (!token || !carId) return;
+
+        const response = await fetch(`${API_URL}/user/favourites`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const data = await response.json();
+
+        if (active && response.ok && data.success) {
+          setIsFavourite(
+            (data.favourites || []).some(
+              (item) =>
+                (typeof item === "string" ? item : item?._id) === carId
+            )
+          );
+        }
+      } catch (error) {
+        console.log("LOAD FAVOURITE ERROR:", error);
+      }
+    };
+
+    loadFavourite();
+
+    return () => {
+      active = false;
+    };
+  }, [carId]);
+
   const isDesktop = width >= 1024;
   const isMobile = width < 768;
 
@@ -246,7 +282,11 @@ export default function CarDetails({ car, onBack, openChat }) {
   const carKm = car.km || car.kmsDriven || "";
   const carOwner = car.owners || car.ownerType || "";
   const carPrice = car.price || "";
-  const carLocation = car.location || "";
+  // location can be a text or a { city, address } object.
+  const carLocation =
+    car.location && typeof car.location === "object"
+      ? car.location.city || car.location.address || ""
+      : car.location || "";
 
   /* IMAGE NAVIGATION */
 
@@ -260,6 +300,37 @@ export default function CarDetails({ car, onBack, openChat }) {
     setSelectedImage(
       (selectedImage + 1) % carImages.length
     );
+  };
+
+  /* FAVOURITE: saved on the server, same as the Buy Cars list */
+
+  const toggleFavourite = async () => {
+    try {
+      const token = await getToken();
+
+      if (!token) {
+        notify("Login Required", "Please login to add favourites.");
+        return;
+      }
+
+      const response = await fetch(`${API_URL}/user/favourite/${carId}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to update favourite");
+      }
+
+      setIsFavourite(Boolean(data.isFavourite));
+    } catch (error) {
+      console.log("FAVOURITE ERROR:", error);
+      notify("Error", error.message || "Unable to update favourite");
+    }
   };
 
   /* SHARE VEHICLE */
@@ -748,9 +819,7 @@ export default function CarDetails({ car, onBack, openChat }) {
             <View style={styles.topActions}>
               <TouchableOpacity
                 style={styles.topActionButton}
-                onPress={() =>
-                  setIsFavourite(!isFavourite)
-                }
+                onPress={toggleFavourite}
                 activeOpacity={0.8}
                 accessibilityLabel="Add to favourites"
               >
@@ -868,7 +937,7 @@ const extra_ = StyleSheet.create({
     marginTop: 10,
     paddingBottom: 10,
     borderBottomWidth: 1,
-    borderBottomColor: "#EEF2F8",
+    borderBottomColor: "#EFE5F9",
   },
 
   protectionIcon: {
@@ -884,7 +953,7 @@ const extra_ = StyleSheet.create({
 
   protectionSub: {
     fontSize: 12.5,
-    color: "#6B7A99",
+    color: "#7A6A8F",
     marginTop: 2,
     lineHeight: 18,
   },

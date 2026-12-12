@@ -16,14 +16,22 @@ const BLUE = '#2F6FED';
 const GREEN = '#16A34A';
 
 const inr = (value) =>
-  `₹ ${Math.round(Number(value) || 0).toLocaleString('en-IN')}`;
+  `₹${Math.round(Number(value) || 0).toLocaleString('en-IN')}`;
 
 // Rupees with paise, used by the EMI result and the repayment table.
 const inr2 = (value) =>
-  `₹ ${(Number(value) || 0).toLocaleString('en-IN', {
+  `₹${(Number(value) || 0).toLocaleString('en-IN', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;
+
+// Same as inr2 but without the rupee sign (the table header says "Amount in ₹",
+// so the small phone columns have room for the full figure).
+const num2 = (value) =>
+  (Number(value) || 0).toLocaleString('en-IN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
 
 const toPaise = (value) => Math.round(value * 100) / 100;
 
@@ -151,19 +159,44 @@ const ResultRow = ({ label, value, highlight = false }) => (
   </View>
 );
 
-/* YEAR-WISE REPAYMENT TABLE */
+/* EMI CALCULATION TABLE */
+// First column (month number) has a fixed width so it can never collapse;
+// the three amount columns share the rest of the width equally.
 const TableRow = ({ cells, header = false, shaded = false }) => (
-  <View style={[s.tRow, shaded && s.tRowShaded, header && s.tRowHeader]}>
-    {cells.map((cell, index) => (
-      <Text
-        key={index}
-        style={[s.tCell, index === 0 && s.tCellMonth, header && s.tHeadText]}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-      >
-        {cell}
-      </Text>
-    ))}
+  <View
+    style={[
+      s.tRow,
+      shaded && s.tRowShaded,
+      header && s.tRowHeader,
+    ]}
+  >
+    {cells.map((cell, index) => {
+      const isLast = index === cells.length - 1;
+      return (
+        <View
+          key={index}
+          style={[
+            s.tCellBox,
+            index === 0 ? s.tColMonth : s.tColNum,
+            !isLast && s.tCellBorder,
+            header && s.tCellBorderHeader,
+          ]}
+        >
+          <Text
+            numberOfLines={header ? 3 : 1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+            style={[
+              s.tCell,
+              index === 0 ? s.tCellCenter : s.tCellRight,
+              header && s.tHeadText,
+            ]}
+          >
+            {cell}
+          </Text>
+        </View>
+      );
+    })}
   </View>
 );
 
@@ -175,34 +208,45 @@ const Schedule = ({ rows }) => {
   }
 
   return (
-    <View>
-      <Text style={s.scheduleTitle}>Year-wise Repayment Schedule</Text>
+    <View style={s.resultCard}>
+      <Text style={s.calcMainTitle}>EMI Calculation</Text>
+      <Text style={s.tableSub}>Amount in ₹ • month by month</Text>
 
-      {years.map((yearRows, yearIndex) => (
-        <View key={yearIndex} style={s.table}>
-          <View style={s.yearBar}>
-            <Text style={s.yearText}>
-              Year {yearIndex + 1} ({yearRows.length}{' '}
-              {yearRows.length === 1 ? 'Term' : 'Terms'})
-            </Text>
+      <View style={s.table}>
+        <TableRow
+          header
+          cells={[
+            'Month',
+            'Interest\nPaid',
+            'Principal\nPaid',
+            'Balance\nLeft',
+          ]}
+        />
+
+        {years.map((yearRows, yearIndex) => (
+          <View key={yearIndex}>
+            <View style={s.yearBar}>
+              <Text style={s.yearText}>
+                Year {yearIndex + 1} ({yearRows.length}{' '}
+                {yearRows.length === 1 ? 'Term' : 'Terms'})
+              </Text>
+            </View>
+
+            {yearRows.map((row, index) => (
+              <TableRow
+                key={row.month}
+                shaded={index % 2 === 1}
+                cells={[
+                  row.month - yearIndex * 12,
+                  num2(row.interest),
+                  num2(row.paid),
+                  num2(row.balance),
+                ]}
+              />
+            ))}
           </View>
-
-          <TableRow header cells={['No.', 'Interest', 'Principal', 'Balance']} />
-
-          {yearRows.map((row, index) => (
-            <TableRow
-              key={row.month}
-              shaded={index % 2 === 1}
-              cells={[
-                row.month - yearIndex * 12,
-                inr2(row.interest),
-                inr2(row.paid),
-                inr2(row.balance),
-              ]}
-            />
-          ))}
-        </View>
-      ))}
+        ))}
+      </View>
     </View>
   );
 };
@@ -332,24 +376,46 @@ const EmiCalculator = () => {
           </Text>
         </View>
       ) : result ? (
-        <>
-          <View style={s.emiBox}>
-            <Text style={s.emiCaption}>YOUR MONTHLY EMI</Text>
-            <Text style={s.emiAmount}>{inr2(result.emi)}</Text>
-            <Text style={s.emiSub}>
-              {result.months} monthly payments · {annualRate}% p.a.
+        <View style={s.resultWrapper}>
+          <Text style={s.resultTopHeading}>Result</Text>
+
+          {/* Quick answer on top, so the person does not have to scroll
+              through the whole table to see the EMI */}
+          <View style={s.heroCard}>
+            <Text style={s.heroLabel}>MONTHLY EMI</Text>
+            <Text style={s.heroValue}>{inr2(result.emi)}</Text>
+            <Text style={s.heroSub}>
+              for {result.months} {result.months === 1 ? 'month' : 'months'}
+              {'  •  '}Total payable {inr2(result.totalRepayment)}
             </Text>
           </View>
 
-          <View style={s.breakdown}>
-            <ResultRow label="Loan Amount" value={inr(result.principal)} />
-            <ResultRow label="Monthly EMI" value={inr2(result.emi)} />
-            <ResultRow label="Total Interest" value={inr2(result.totalInterest)} />
-            <ResultRow label="Total Repayment" value={inr2(result.totalRepayment)} highlight />
-          </View>
-
           <Schedule rows={result.schedule} />
-        </>
+
+          {/* Totals at the bottom of the table */}
+          <View style={s.totalsCard}>
+            <Text style={s.resultHeading}>LOAN SUMMARY</Text>
+
+            <ResultRow
+              label="Monthly EMI Amount"
+              value={inr2(result.emi)}
+              highlight
+            />
+            <ResultRow
+              label="Loan Amount"
+              value={inr2(result.principal)}
+            />
+            <ResultRow
+              label="Total Interest"
+              value={inr2(result.totalInterest)}
+            />
+            <ResultRow
+              label="Total Payment"
+              value={inr2(result.totalRepayment)}
+              highlight
+            />
+          </View>
+        </View>
       ) : null}
 
       <Pressable
@@ -649,7 +715,7 @@ const s = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    paddingHorizontal: 18,
+    paddingHorizontal: 14,
     paddingTop: 8,
     overflow: 'hidden',
   },
@@ -703,7 +769,7 @@ const s = StyleSheet.create({
     width: '100%',
   },
   scrollContent: {
-    paddingBottom: 40,
+    paddingBottom: 60,
   },
   introBox: {
     marginTop: 14,
@@ -790,28 +856,154 @@ const s = StyleSheet.create({
     color: '#64748B',
     textAlign: 'center',
   },
-  emiBox: {
+  resultWrapper: {
     marginTop: 18,
+  },
+  resultTopHeading: {
+    fontSize: 18,
+    fontWeight: '900',
+    color: NAVY,
+    textAlign: 'center',
+    marginBottom: 12,
+  },
+
+  // ----- top EMI highlight -----
+  heroCard: {
     backgroundColor: NAVY,
     borderRadius: 16,
-    padding: 17,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
     alignItems: 'center',
+    marginBottom: 12,
   },
-  emiCaption: {
+  heroLabel: {
     fontSize: 10,
-    color: '#C9D4EE',
     fontWeight: '800',
+    letterSpacing: 1.5,
+    color: '#9FB4E8',
   },
-  emiAmount: {
-    fontSize: 30,
+  heroValue: {
+    marginTop: 4,
+    fontSize: 26,
     fontWeight: '900',
     color: '#FFFFFF',
-    marginTop: 5,
   },
-  emiSub: {
+  heroSub: {
+    marginTop: 6,
     fontSize: 11,
-    color: '#A9C7FF',
-    marginTop: 4,
+    lineHeight: 16,
+    color: '#C7D4F5',
+    textAlign: 'center',
+  },
+
+  // ----- repayment table -----
+  resultCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    padding: 8,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  calcMainTitle: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: NAVY,
+    textAlign: 'center',
+  },
+  tableSub: {
+    fontSize: 10.5,
+    color: '#64748B',
+    textAlign: 'center',
+    marginTop: 2,
+    marginBottom: 8,
+  },
+  table: {
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 8,
+    overflow: 'hidden',
+    backgroundColor: '#FFFFFF',
+  },
+  yearBar: {
+    backgroundColor: '#FEF3C7',
+    paddingVertical: 7,
+    paddingHorizontal: 10,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: '#F3D98B',
+  },
+  yearText: {
+    color: '#92400E',
+    fontSize: 12.5,
+    fontWeight: '900',
+  },
+  tRow: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    borderTopWidth: 1,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#FFFFFF',
+  },
+  tRowShaded: {
+    backgroundColor: '#F4F7FB',
+  },
+  tRowHeader: {
+    borderTopWidth: 0,
+    backgroundColor: NAVY,
+  },
+  tCellBox: {
+    paddingVertical: 9,
+    paddingHorizontal: 4,
+    justifyContent: 'center',
+  },
+  // fixed width: this column can never shrink to nothing
+  tColMonth: {
+    width: 46,
+    minWidth: 46,
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: 46,
+  },
+  tColNum: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
+    minWidth: 0,
+  },
+  tCellBorder: {
+    borderRightWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  tCellBorderHeader: {
+    borderColor: 'rgba(255,255,255,0.18)',
+  },
+  tCell: {
+    fontSize: 10.5,
+    fontWeight: '600',
+    color: '#0F172A',
+  },
+  tCellCenter: {
+    textAlign: 'center',
+  },
+  tCellRight: {
+    textAlign: 'right',
+  },
+  tHeadText: {
+    fontSize: 10.5,
+    fontWeight: '900',
+    color: '#FFFFFF',
+    textAlign: 'center',
+  },
+
+  // ----- totals -----
+  totalsCard: {
+    marginTop: 12,
+    backgroundColor: '#F8FAFC',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
   },
   breakdown: {
     marginTop: 14,
@@ -879,58 +1071,5 @@ const s = StyleSheet.create({
     fontSize: 10,
     lineHeight: 16,
     color: '#64748B',
-  },
-  scheduleTitle: {
-    marginTop: 18,
-    fontSize: 14,
-    fontWeight: '900',
-    color: NAVY,
-  },
-  table: {
-    marginTop: 10,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    overflow: 'hidden',
-  },
-  yearBar: {
-    backgroundColor: '#F0AD00',
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-  },
-  yearText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '900',
-  },
-  tRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 9,
-    paddingHorizontal: 8,
-    gap: 6,
-    borderTopWidth: 1,
-    borderTopColor: '#E8EDF5',
-    backgroundColor: '#FFFFFF',
-  },
-  tRowShaded: {
-    backgroundColor: '#F1F5F9',
-  },
-  tRowHeader: {
-    backgroundColor: '#EAF1FF',
-  },
-  tCell: {
-    flex: 1,
-    fontSize: 11,
-    color: NAVY,
-    textAlign: 'right',
-  },
-  tCellMonth: {
-    flex: 0,
-    width: 28,
-    textAlign: 'left',
-  },
-  tHeadText: {
-    fontWeight: '800',
   },
 });

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Keyboard,
@@ -12,6 +12,7 @@ import {
   Image,
   TextInput,
   useWindowDimensions,
+  StyleSheet,
 } from 'react-native';
 
 import { styles } from '../styles/Navbar.styles';
@@ -22,24 +23,520 @@ const NAV_ITEMS = [
   { label: 'HOME', icon: '⌂' },
   { label: 'BUY CARS', icon: '🚘' },
   { label: 'SELL CARS', icon: '＋' },
-  
+
   { label: 'MESSAGES', icon: '✉' },
   { label: 'MY ACCOUNT', icon: '♙' },
   { label: 'HELP & SUPPORT', icon: '❔' },
 ];
 
-// Phone bottom tab bar (OLX style): Home, AI, Sell, My Ads, Account.
-// "label" is the activeTab value used by the parent screen.
-const BOTTOM_TABS = [
-  { label: 'HOME', title: 'Home', icon: '⌂' },
-  { label: 'AI CHAT', title: 'AI', icon: '✨' },
-  { label: 'SELL CARS', title: 'Sell', icon: '＋', center: true },
-  { label: 'MY LISTINGS', title: 'My Ads', icon: '▤' },
-  { label: 'MY ACCOUNT', title: 'Account', icon: '👤' },
+// Items inside the three-dot menu.
+// action 'EMI' opens the calculator; 'SOON' has no page yet.
+const MENU_ITEMS = [
+  { label: 'AI CHAT', title: 'CARVIO AI', icon: '✨' },
+  { label: 'SELL CARS', title: 'SELL YOUR VEHICLE', icon: '＋' },
+  { label: 'MY LISTINGS', title: 'MY ADS', icon: '▤' },
+  { label: 'EMI CALCULATOR', icon: '🧮', action: 'EMI' },
+  { label: 'RTO', title: 'RTO CHECK', icon: '🪪' },
+  { label: 'MY ACCOUNT', icon: '👤' },
+  { label: 'MESSAGES', title: 'MY MESSAGES', icon: '✉' },
+  { label: 'CUSTOMER REVIEWS', icon: '⭐', action: 'SOON' },
+  { label: 'HELP & SUPPORT', icon: '❔' },
 ];
 
 // Refresh quickly so the badge clears soon after a chat is read.
 const UNREAD_REFRESH_MS = 5000;
+
+const toPaise = (value) => Math.round(value * 100) / 100;
+
+const money2 = (value) =>
+  `₹${(Number(value) || 0).toLocaleString('en-IN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+
+// Same as money2 but without the rupee sign. The table header says
+// "Amount in ₹", so the narrow phone columns have room for the full figure.
+const num2 = (value) =>
+  (Number(value) || 0).toLocaleString('en-IN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+
+const buildSchedule = (principal, monthlyRate, tenure, emi) => {
+  const rows = [];
+  let balance = principal;
+
+  for (let month = 1; month <= tenure; month += 1) {
+    const interest = toPaise(balance * monthlyRate);
+    const paid =
+      month === tenure
+        ? balance
+        : Math.min(toPaise(emi - interest), balance);
+
+    balance = toPaise(balance - paid);
+    rows.push({ month, interest, paid, balance });
+  }
+
+  return rows;
+};
+
+const emiTableStyles = StyleSheet.create({
+  // pointerEvents as a style (the prop is deprecated)
+  noPointer: {
+    pointerEvents: 'none',
+  },
+
+  // lets the result list scroll inside the EMI card
+  modalScroll: {
+    flexGrow: 0,
+    flexShrink: 1,
+  },
+
+  scrollArea: {
+    marginTop: 12,
+    width: '100%',
+  },
+  resultHeading: {
+    fontSize: 18,
+    fontWeight: '900',
+    color: '#0F1C45',
+    textAlign: 'center',
+    marginBottom: 10,
+  },
+
+  // top EMI highlight
+  heroCard: {
+    width: '100%',
+    backgroundColor: '#0F1C45',
+    borderRadius: 14,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  heroLabel: {
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1.5,
+    color: '#9FB4E8',
+  },
+  heroValue: {
+    marginTop: 3,
+    fontSize: 24,
+    fontWeight: '900',
+    color: '#FFFFFF',
+  },
+  heroSub: {
+    marginTop: 5,
+    fontSize: 10.5,
+    lineHeight: 15,
+    color: '#C7D4F5',
+    textAlign: 'center',
+  },
+
+  calcCard: {
+    width: '100%',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    padding: 6,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  calcTitle: {
+    fontSize: 15,
+    fontWeight: '900',
+    color: '#0F1C45',
+    textAlign: 'center',
+  },
+  tableSub: {
+    fontSize: 10,
+    color: '#64748B',
+    textAlign: 'center',
+    marginTop: 2,
+    marginBottom: 7,
+  },
+  table: {
+    width: '100%',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 8,
+    backgroundColor: '#FFFFFF',
+    overflow: 'hidden',
+  },
+  yearBar: {
+    backgroundColor: '#FEF3C7',
+    paddingVertical: 7,
+    paddingHorizontal: 8,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: '#F3D98B',
+  },
+  yearText: {
+    color: '#92400E',
+    fontSize: 12,
+    fontWeight: '900',
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    width: '100%',
+    borderTopWidth: 1,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#FFFFFF',
+  },
+  rowShaded: {
+    backgroundColor: '#F4F7FB',
+  },
+  headerRow: {
+    borderTopWidth: 0,
+    backgroundColor: '#0F1C45',
+  },
+  cellBox: {
+    paddingVertical: 9,
+    paddingHorizontal: 3,
+    justifyContent: 'center',
+  },
+  // Fixed width. The old "flex: 0" made this column 0 wide on the web,
+  // which is why the month numbers never showed.
+  monthCol: {
+    width: 40,
+    minWidth: 40,
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: 40,
+  },
+  numCol: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
+    minWidth: 0,
+  },
+  cellBorder: {
+    borderRightWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  cellBorderHeader: {
+    borderColor: 'rgba(255,255,255,0.18)',
+  },
+  cellText: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: '#0F172A',
+  },
+  cellCenter: {
+    textAlign: 'center',
+  },
+  cellRight: {
+    textAlign: 'right',
+  },
+  headerText: {
+    fontSize: 9.5,
+    fontWeight: '900',
+    color: '#FFFFFF',
+    textAlign: 'center',
+    lineHeight: 12,
+  },
+
+  // totals at the bottom of the table
+  totalsCard: {
+    width: '100%',
+    marginTop: 10,
+    backgroundColor: '#F8FAFC',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  totalsTitle: {
+    fontSize: 11,
+    fontWeight: '900',
+    color: '#0F1C45',
+    paddingVertical: 9,
+  },
+  totalRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#E8EDF5',
+  },
+  totalLabel: {
+    flex: 1,
+    fontSize: 12,
+    color: '#475569',
+  },
+  totalValue: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#0F1C45',
+    textAlign: 'right',
+  },
+  totalLabelStrong: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#0F1C45',
+  },
+  totalValueStrong: {
+    fontSize: 12.5,
+    fontWeight: '900',
+    color: '#16A34A',
+    textAlign: 'right',
+  },
+});
+
+function ScheduleTable({ rows }) {
+  const years = [];
+  for (let i = 0; i < rows.length; i += 12) {
+    years.push(rows.slice(i, i + 12));
+  }
+
+  const heads = ['Month', 'Interest\nPaid', 'Principal\nPaid', 'Balance\nLeft'];
+
+  return (
+    <View style={emiTableStyles.calcCard}>
+      <Text style={emiTableStyles.calcTitle}>EMI Calculation</Text>
+      <Text style={emiTableStyles.tableSub}>Amount in ₹ • month by month</Text>
+
+      <View style={emiTableStyles.table}>
+        <View style={[emiTableStyles.row, emiTableStyles.headerRow]}>
+          {heads.map((head, idx) => (
+            <View
+              key={head}
+              style={[
+                emiTableStyles.cellBox,
+                idx === 0 ? emiTableStyles.monthCol : emiTableStyles.numCol,
+                idx < 3 && emiTableStyles.cellBorder,
+                emiTableStyles.cellBorderHeader,
+              ]}
+            >
+              <Text style={emiTableStyles.headerText}>{head}</Text>
+            </View>
+          ))}
+        </View>
+
+        {years.map((yearRows, yearIndex) => (
+          <View key={yearIndex}>
+            <View style={emiTableStyles.yearBar}>
+              <Text style={emiTableStyles.yearText}>
+                Year {yearIndex + 1} ({yearRows.length}{' '}
+                {yearRows.length === 1 ? 'Term' : 'Terms'})
+              </Text>
+            </View>
+
+            {yearRows.map((row, index) => {
+              const cells = [
+                row.month - yearIndex * 12,
+                num2(row.interest),
+                num2(row.paid),
+                num2(row.balance),
+              ];
+
+              return (
+                <View
+                  key={row.month}
+                  style={[
+                    emiTableStyles.row,
+                    index % 2 === 1 && emiTableStyles.rowShaded,
+                  ]}
+                >
+                  {cells.map((cell, cIdx) => (
+                    <View
+                      key={cIdx}
+                      style={[
+                        emiTableStyles.cellBox,
+                        cIdx === 0
+                          ? emiTableStyles.monthCol
+                          : emiTableStyles.numCol,
+                        cIdx < 3 && emiTableStyles.cellBorder,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          emiTableStyles.cellText,
+                          cIdx === 0
+                            ? emiTableStyles.cellCenter
+                            : emiTableStyles.cellRight,
+                        ]}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.8}
+                      >
+                        {cell}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              );
+            })}
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function EmiCalculator({ visible, onClose }) {
+  const [amount, setAmount] = useState('');
+  const [rate, setRate] = useState('');
+  const [months, setMonths] = useState('');
+
+  const { height: windowHeight } = useWindowDimensions();
+
+  const principal = Number(amount);
+  const annualRate = Number(rate);
+  const monthlyRate = annualRate / 1200;
+  const tenure = Math.floor(Number(months));
+
+  const ready =
+    principal > 0 &&
+    rate !== '' &&
+    annualRate >= 0 &&
+    annualRate <= 100 &&
+    tenure > 0 &&
+    tenure <= 360;
+
+  const calc = useMemo(() => {
+    if (!ready) return null;
+
+    const growth = Math.pow(1 + monthlyRate, tenure);
+    const exactEmi =
+      monthlyRate === 0
+        ? principal / tenure
+        : (principal * monthlyRate * growth) / (growth - 1);
+
+    const emi = toPaise(exactEmi);
+    const schedule = buildSchedule(principal, monthlyRate, tenure, emi);
+    const totalInterest = toPaise(
+      schedule.reduce((sum, item) => sum + item.interest, 0)
+    );
+
+    return { emi, totalInterest, schedule };
+  }, [ready, principal, monthlyRate, tenure]);
+
+  const fields = [
+    ['Loan amount (₹)', amount, setAmount, '500000'],
+    ['Interest rate (% per year)', rate, setRate, '10.5'],
+    ['Tenure (months)', months, setMonths, '60'],
+  ];
+
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
+    >
+      <View style={styles.emiOverlay}>
+        {/* maxHeight gives the ScrollView a limit, so the long result
+            scrolls inside the card and the totals can be reached */}
+        <View style={[styles.emiCard, { maxHeight: windowHeight * 0.9 }]}>
+          <View style={styles.menuHeaderRow}>
+            <Text style={styles.mobileMenuTitle}>EMI Calculator</Text>
+
+            <TouchableOpacity
+              onPress={onClose}
+              style={styles.menuClose}
+              accessibilityRole="button"
+              accessibilityLabel="Close EMI calculator"
+            >
+              <Text style={styles.menuCloseText}>✕</Text>
+            </TouchableOpacity>
+          </View>
+
+          <ScrollView
+            style={emiTableStyles.modalScroll}
+            contentContainerStyle={{ paddingBottom: 24 }}
+            showsVerticalScrollIndicator
+            keyboardShouldPersistTaps="handled"
+            nestedScrollEnabled
+          >
+            {fields.map(([label, value, setValue, hint]) => (
+              <View key={label}>
+                <Text style={styles.emiLabel}>{label}</Text>
+                <TextInput
+                  value={value}
+                  onChangeText={(text) =>
+                    setValue(text.replace(/[^0-9.]/g, ''))
+                  }
+                  keyboardType="numeric"
+                  placeholder={`e.g. ${hint}`}
+                  placeholderTextColor="#A597B8"
+                  style={styles.emiInput}
+                />
+              </View>
+            ))}
+
+            {calc ? (
+              <View style={emiTableStyles.scrollArea}>
+                <Text style={emiTableStyles.resultHeading}>Result</Text>
+
+                {/* quick answer on top: no scrolling needed to see the EMI */}
+                <View style={emiTableStyles.heroCard}>
+                  <Text style={emiTableStyles.heroLabel}>MONTHLY EMI</Text>
+                  <Text style={emiTableStyles.heroValue}>
+                    {money2(calc.emi)}
+                  </Text>
+                  <Text style={emiTableStyles.heroSub}>
+                    for {tenure} {tenure === 1 ? 'month' : 'months'}
+                    {'  •  '}Total payable{' '}
+                    {money2(principal + calc.totalInterest)}
+                  </Text>
+                </View>
+
+                <ScheduleTable rows={calc.schedule} />
+
+                {/* totals at the bottom of the table */}
+                <View style={emiTableStyles.totalsCard}>
+                  <Text style={emiTableStyles.totalsTitle}>LOAN SUMMARY</Text>
+
+                  {[
+                    ['Monthly EMI Amount', money2(calc.emi), true],
+                    ['Loan Amount', money2(principal), false],
+                    ['Total Interest', money2(calc.totalInterest), false],
+                    [
+                      'Total Payment',
+                      money2(toPaise(principal + calc.totalInterest)),
+                      true,
+                    ],
+                  ].map(([label, val, strong]) => (
+                    <View key={label} style={emiTableStyles.totalRow}>
+                      <Text
+                        style={
+                          strong
+                            ? emiTableStyles.totalLabelStrong
+                            : emiTableStyles.totalLabel
+                        }
+                      >
+                        {label}
+                      </Text>
+                      <Text
+                        style={
+                          strong
+                            ? emiTableStyles.totalValueStrong
+                            : emiTableStyles.totalValue
+                        }
+                      >
+                        {val}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            ) : (
+              <View style={styles.emiResult}>
+                <Text style={styles.emiLabel}>Monthly EMI</Text>
+                <Text style={styles.emiValue}>—</Text>
+              </View>
+            )}
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
+  );
+}
 
 export default function Navbar({
   activeTab,
@@ -55,6 +552,8 @@ export default function Navbar({
   const [searchFocused, setSearchFocused] = useState(false);
   const [localQuery, setLocalQuery] = useState('');
   const [unreadCount, setUnreadCount] = useState(0);
+
+  const [emiOpen, setEmiOpen] = useState(false);
 
   const { width, height } = useWindowDimensions();
 
@@ -278,6 +777,14 @@ export default function Navbar({
   };
 
   const handleNavigation = (item) => {
+    if (item.action === 'SOON') return;
+
+    if (item.action === 'EMI') {
+      setMenuOpen(false);
+      setEmiOpen(true);
+      return;
+    }
+
     const requiresLogin =
       item.label === 'MY ACCOUNT' ||
       item.label === 'MESSAGES' ||
@@ -388,7 +895,9 @@ export default function Navbar({
         </View>
 
         {item.label === 'MESSAGES' && isLoggedIn && unreadCount > 0 && (
-          <View style={styles.navBadge} pointerEvents="none">
+          <View
+            style={[styles.navBadge, emiTableStyles.noPointer]}
+          >
             <Text style={styles.navBadgeText}>{unreadLabel}</Text>
           </View>
         )}
@@ -399,9 +908,9 @@ export default function Navbar({
   const renderNavLinks = () => (
     <View style={styles.navTrack}>
       <Animated.View
-        pointerEvents="none"
         style={[
           styles.navIndicator,
+          emiTableStyles.noPointer,
           {
             left: indLeft,
             width: indWidth,
@@ -444,6 +953,7 @@ export default function Navbar({
       >
         <TouchableOpacity
           onPress={() => handleNavigation(item)}
+          disabled={item.action === 'SOON'}
           activeOpacity={0.7}
           style={[
             styles.mobileItem,
@@ -459,7 +969,7 @@ export default function Navbar({
             <Text
               style={[
                 styles.mobileItemIcon,
-                isActive && { color: '#2F6FED' },
+                isActive && { color: '#8E4FC0' },
               ]}
             >
               {item.icon}
@@ -472,8 +982,12 @@ export default function Navbar({
               isActive && styles.mobileItemLabelActive,
             ]}
           >
-            {item.label}
+            {item.title || item.label}
           </Text>
+
+          {item.action === 'SOON' && (
+            <Text style={styles.soonTag}>SOON</Text>
+          )}
 
           {item.label === 'MESSAGES' &&
             isLoggedIn &&
@@ -492,84 +1006,6 @@ export default function Navbar({
           )}
         </TouchableOpacity>
       </Animated.View>
-    );
-  };
-
-  // OLX-style bottom tab bar (phones only).
-  const renderBottomTab = (tab) => {
-    const isActive = activeTab === tab.label;
-
-    if (tab.center) {
-      return (
-        <View key={tab.label} style={styles.bottomTabCenter}>
-          <Pressable
-            onPress={() => handleNavigation(tab)}
-            style={({ pressed }) => [
-              styles.bottomSellButton,
-              pressed && { opacity: 0.85, transform: [{ scale: 0.95 }] },
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel="Sell your vehicle"
-          >
-            <Text style={styles.bottomSellPlus}>+</Text>
-          </Pressable>
-
-          <Text
-            style={[
-              styles.bottomLabel,
-              styles.bottomSellLabel,
-              isActive && styles.bottomLabelActive,
-            ]}
-          >
-            {tab.title}
-          </Text>
-        </View>
-      );
-    }
-
-    return (
-      <Pressable
-        key={tab.label}
-        onPress={() => handleNavigation(tab)}
-        style={({ pressed }) => [
-          styles.bottomTab,
-          pressed && { opacity: 0.7 },
-        ]}
-        accessibilityRole="button"
-        accessibilityLabel={tab.title}
-        accessibilityState={{ selected: isActive }}
-      >
-        <View
-          style={[
-            styles.bottomIconWrap,
-            isActive && styles.bottomIconWrapActive,
-          ]}
-        >
-          <Text
-            style={[
-              styles.bottomIcon,
-              isActive && styles.bottomIconActive,
-            ]}
-          >
-            {tab.icon}
-          </Text>
-
-          {tab.label === 'MESSAGES' && isLoggedIn && unreadCount > 0 && (
-            <View style={styles.bottomBadge} pointerEvents="none">
-              <Text style={styles.bottomBadgeText}>{unreadLabel}</Text>
-            </View>
-          )}
-        </View>
-
-        <Text
-          style={[
-            styles.bottomLabel,
-            isActive && styles.bottomLabelActive,
-          ]}
-        >
-          {tab.title}
-        </Text>
-      </Pressable>
     );
   };
 
@@ -728,7 +1164,7 @@ export default function Navbar({
                 />
               </View>
 
-              <View style={isMobile && styles.mobileBrandTextHidden}>
+              <View>
                 <Text
                   style={[
                     styles.logo,
@@ -765,19 +1201,6 @@ export default function Navbar({
             )}
           </View>
 
-          {isMobile && (
-            <View style={styles.mobileBrandCenter} pointerEvents="box-none">
-              <TouchableOpacity
-                onPress={handleBrandPress}
-                activeOpacity={0.8}
-                accessibilityRole="button"
-                accessibilityLabel="CARVIO home"
-              >
-                <Text style={styles.mobileCenterName}>CARVIO</Text>
-              </TouchableOpacity>
-            </View>
-          )}
-
           {isWide && !isAuthPage && (
             <View style={styles.navCenter}>
               {renderNavLinks()}
@@ -788,7 +1211,7 @@ export default function Navbar({
             <View style={{ flex: 1 }} />
           )}
 
-          {showSearch && !isCompactMobile && renderSearch()}
+          {showSearch && !isMobile && renderSearch()}
 
           <View
             style={[
@@ -799,7 +1222,7 @@ export default function Navbar({
               },
             ]}
           >
-            {userLoaded && user ? (
+            {userLoaded && user && !isMobile ? (
               <TouchableOpacity
                 style={[
                   styles.accountButton,
@@ -846,7 +1269,7 @@ export default function Navbar({
                 )}
               </TouchableOpacity>
             ) : (
-              userLoaded && (
+              userLoaded && !user && !isCompactMobile && (
                 <TouchableOpacity
                   style={[
                     styles.loginButton,
@@ -864,29 +1287,29 @@ export default function Navbar({
               )
             )}
 
-            {isMobile && !isAuthPage && (
+            {!isAuthPage && (
+              <TouchableOpacity
+                onPress={() => handleNavigation({ label: 'HELP & SUPPORT' })}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel="Contact us"
+                style={styles.contactButton}
+              >
+                <Text style={styles.contactText}>📞 Contact</Text>
+              </TouchableOpacity>
+            )}
+
+            {!isAuthPage && (
               <TouchableOpacity
                 onPress={() => setMenuOpen((previous) => !previous)}
                 activeOpacity={0.75}
                 accessibilityRole="button"
-                accessibilityLabel={
-                  menuOpen
-                    ? 'Close navigation menu'
-                    : 'Open navigation menu'
-                }
+                accessibilityLabel={menuOpen ? 'Close menu' : 'Open menu'}
                 style={styles.hamburger}
               >
-                <View style={styles.hamburgerLines}>
-                  {[0, 1, 2].map((line) => (
-                    <View
-                      key={line}
-                      style={{
-                        width: line === 1 ? 16 : 21,
-                        height: 2,
-                        borderRadius: 2,
-                        backgroundColor: '#12224F',
-                      }}
-                    />
+                <View style={styles.dots}>
+                  {[0, 1, 2].map((dot) => (
+                    <View key={dot} style={styles.dot} />
                   ))}
                 </View>
 
@@ -897,8 +1320,6 @@ export default function Navbar({
             )}
           </View>
         </View>
-
-        {showSearch && isCompactMobile && renderSearch(true)}
 
         {!isAuthPage && !isMobile && !isWide && (
           <View style={styles.navigationBar}>
@@ -915,7 +1336,7 @@ export default function Navbar({
         {/* The phone menu is a Modal (full overlay with a dimmed backdrop).
             An absolutely positioned menu hanging outside the header does not
             receive touches on Android, so every item would be untappable. */}
-        {isMobile && !isAuthPage && (
+        {!isAuthPage && (
           <Modal
             visible={menuVisible}
             transparent
@@ -939,6 +1360,7 @@ export default function Navbar({
               <Animated.View
                 style={[
                   styles.mobileMenu,
+                  !isMobile && styles.desktopMenu,
                   {
                     maxHeight: height * 0.92,
                     opacity: menuAnimation,
@@ -976,7 +1398,7 @@ export default function Navbar({
                     showsVerticalScrollIndicator={false}
                     bounces={false}
                   >
-                    {NAV_ITEMS.map(renderMobileMenuItem)}
+                    {MENU_ITEMS.map(renderMobileMenuItem)}
 
                     <View style={styles.mobileMenuFooter}>
                       <Text style={styles.mobileMenuFooterSmall}>
@@ -995,12 +1417,7 @@ export default function Navbar({
         )}
       </Animated.View>
 
-      {/* OLX-style bottom tabs: Home, AI, Sell, My Ads, Account. */}
-      {isMobile && !isAuthPage && (
-        <View style={styles.bottomBar}>
-          {BOTTOM_TABS.map(renderBottomTab)}
-        </View>
-      )}
+      <EmiCalculator visible={emiOpen} onClose={() => setEmiOpen(false)} />
     </>
   );
 }

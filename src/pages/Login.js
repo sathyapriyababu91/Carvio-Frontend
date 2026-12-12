@@ -79,7 +79,7 @@ export default function Login({ setActiveTab }) {
     try {
       setLoading(true);
 
-      console.log("PHONE SENT TO SERVER:", phone);
+      if (__DEV__) console.log("PHONE SENT TO SERVER:", phone);
 
       const response = await fetch(`${API_URL}/auth/send-otp`, {
         method: "POST",
@@ -142,7 +142,7 @@ export default function Login({ setActiveTab }) {
     try {
       setLoading(true);
 
-      console.log("VERIFY PHONE:", phone);
+      if (__DEV__) console.log("VERIFY PHONE:", phone);
 
       const response = await fetch(`${API_URL}/auth/verify-otp`, {
         method: "POST",
@@ -261,8 +261,10 @@ export default function Login({ setActiveTab }) {
                 />
               </View>
 
-              <Text style={styles.logo}>CARVIO</Text>
-              <Text style={styles.tagline}>PREMIUM AUTO MARKET</Text>
+              <View style={styles.mobileBrandText}>
+                <Text style={styles.logo}>CARVIO</Text>
+                <Text style={styles.tagline}>PREMIUM AUTO MARKET</Text>
+              </View>
             </View>
           )}
 

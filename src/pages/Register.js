@@ -73,11 +73,13 @@ export default function Register({ setActiveTab }) {
     try {
       setLoading(true);
 
-      console.log("REGISTER DATA SENT:", {
-        name: trimmedName,
-        email: trimmedEmail,
-        phone,
-      });
+      if (__DEV__) {
+        console.log("REGISTER DATA SENT:", {
+          name: trimmedName,
+          email: trimmedEmail,
+          phone,
+        });
+      }
 
       const response = await fetch(`${API_URL}/auth/register`, {
         method: "POST",
@@ -94,7 +96,7 @@ export default function Register({ setActiveTab }) {
 
       const data = await response.json();
 
-      console.log("REGISTER RESPONSE:", data);
+      if (__DEV__) console.log("REGISTER RESPONSE:", data);
 
       if (!response.ok || !data.success) {
         showError(
@@ -134,7 +136,7 @@ export default function Register({ setActiveTab }) {
 
         <View style={rs.card}>
 
-          {/* ---------- Header ---------- */}
+          {/* ---------- Header (logo left, name right) ---------- */}
           <View style={rs.header}>
             <View style={rs.logoCircle}>
               <Image
@@ -144,8 +146,10 @@ export default function Register({ setActiveTab }) {
               />
             </View>
 
-            <Text style={rs.logo}>CARVIO</Text>
-            <Text style={rs.tagline}>PREMIUM AUTO MARKET</Text>
+            <View style={rs.headerText}>
+              <Text style={rs.logo}>CARVIO</Text>
+              <Text style={rs.tagline}>PREMIUM AUTO MARKET</Text>
+            </View>
           </View>
 
           <View style={rs.divider} />
@@ -330,17 +334,27 @@ const shadow = (rgb, y, blur, opacity, elevation) =>
         elevation,
       };
 
+// Gradients show on the web; Android / iOS show the solid colour.
+const gradient = (value) =>
+  Platform.OS === "web" ? { backgroundImage: value } : {};
+
+const brandGradient = gradient("linear-gradient(120deg,#6D36A0,#A566D3)");
+const softGradient = gradient(
+  "linear-gradient(135deg,#FFD6E8 0%,#E6D3F8 50%,#CDE7FF 100%)"
+);
+
 const rs = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F2F5FB",
+    backgroundColor: "#F7EEFC",
+    ...softGradient,
   },
 
   scrollContent: {
     flexGrow: 1,
     justifyContent: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
   },
 
   card: {
@@ -348,82 +362,89 @@ const rs = StyleSheet.create({
     maxWidth: 440,
     alignSelf: "center",
     backgroundColor: "#FFFFFF",
-    borderRadius: 24,
-    paddingHorizontal: 22,
-    paddingVertical: 26,
+    borderRadius: 22,
+    paddingHorizontal: 18,
+    paddingVertical: 18,
     borderWidth: 1,
-    borderColor: "#E8ECF4",
+    borderColor: "#E3D3F3",
     ...shadow("16,24,40", 8, 48, 0.08, 6),
   },
 
-  // ----- header -----
+  // ----- header (logo left, name + tagline right) -----
   header: {
+    flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
+  },
+
+  headerText: {
+    marginLeft: 12,
   },
 
   logoCircle: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
-    backgroundColor: "#0F1B3D",
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 2,
+    borderColor: "#CDB2EA",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 12,
     overflow: "hidden",
   },
 
   logoImage: {
-    width: 56,
-    height: 56,
+    width: 36,
+    height: 36,
   },
 
   logo: {
-    fontSize: 26,
+    fontSize: 22,
     fontWeight: "800",
-    letterSpacing: 3,
-    color: "#0F1B3D",
+    letterSpacing: 2.5,
+    color: "#5B2A86",
   },
 
   tagline: {
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: "600",
-    letterSpacing: 2,
-    color: "#2F6FED",
-    marginTop: 4,
+    letterSpacing: 1.6,
+    color: "#8E4FC0",
+    marginTop: 2,
   },
 
   divider: {
     height: 1,
-    backgroundColor: "#EEF1F6",
-    marginTop: 20,
-    marginBottom: 20,
+    backgroundColor: "#EFE5F9",
+    marginTop: 12,
+    marginBottom: 12,
   },
 
   // ----- titles -----
   title: {
-    fontSize: 26,
+    fontSize: 22,
     fontWeight: "800",
-    color: "#0F1B3D",
-    marginBottom: 6,
+    color: "#5B2A86",
+    marginBottom: 4,
   },
 
   subtitle: {
-    fontSize: 14,
-    lineHeight: 20,
-    color: "#667085",
-    marginBottom: 22,
+    fontSize: 13.5,
+    lineHeight: 19,
+    color: "#7A6A8F",
+    marginBottom: 14,
   },
 
   // ----- fields -----
   field: {
-    marginBottom: 16,
+    marginBottom: 11,
   },
 
   label: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#1D2939",
-    marginBottom: 8,
+    color: "#2E1A47",
+    marginBottom: 6,
   },
 
   optional: {
@@ -432,21 +453,21 @@ const rs = StyleSheet.create({
   },
 
   hint: {
-    fontSize: 12,
-    color: "#667085",
-    marginTop: 6,
+    fontSize: 11.5,
+    color: "#7A6A8F",
+    marginTop: 5,
     marginLeft: 2,
   },
 
   input: {
-    height: 52,
+    height: 48,
     borderWidth: 1.5,
-    borderColor: "#E4E7EC",
+    borderColor: "#E3D3F3",
     borderRadius: 14,
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     fontSize: 15,
-    color: "#101828",
-    backgroundColor: "#F9FAFB",
+    color: "#2E1A47",
+    backgroundColor: "#FBF7FF",
     ...Platform.select({
       web: { outlineStyle: "none" },
       default: {},
@@ -454,7 +475,7 @@ const rs = StyleSheet.create({
   },
 
   inputFocused: {
-    borderColor: "#2F6FED",
+    borderColor: "#8E4FC0",
     backgroundColor: "#FFFFFF",
   },
 
@@ -462,37 +483,37 @@ const rs = StyleSheet.create({
   phoneRow: {
     flexDirection: "row",
     alignItems: "center",
-    height: 52,
+    height: 48,
     borderWidth: 1.5,
-    borderColor: "#E4E7EC",
+    borderColor: "#E3D3F3",
     borderRadius: 14,
-    backgroundColor: "#F9FAFB",
+    backgroundColor: "#FBF7FF",
     overflow: "hidden",
   },
 
   countryCode: {
     height: "100%",
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "#EEF3FF",
+    backgroundColor: "#F1E8FC",
     borderRightWidth: 1.5,
-    borderRightColor: "#E4E7EC",
+    borderRightColor: "#E3D3F3",
   },
 
   countryCodeText: {
     fontSize: 15,
     fontWeight: "700",
-    color: "#2F6FED",
+    color: "#8E4FC0",
   },
 
   phoneInput: {
     flex: 1,
     minWidth: 0,
     height: "100%",
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
     fontSize: 15,
-    color: "#101828",
+    color: "#2E1A47",
     borderWidth: 0,
     ...Platform.select({
       web: { outlineStyle: "none" },
@@ -506,9 +527,9 @@ const rs = StyleSheet.create({
     alignItems: "center",
     borderWidth: 1,
     borderRadius: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    marginBottom: 6,
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+    marginBottom: 4,
   },
 
   messageError: {
@@ -522,8 +543,8 @@ const rs = StyleSheet.create({
   },
 
   messageIcon: {
-    fontSize: 15,
-    marginRight: 10,
+    fontSize: 14,
+    marginRight: 8,
   },
 
   messageText: {
@@ -543,13 +564,14 @@ const rs = StyleSheet.create({
 
   // ----- button -----
   button: {
-    height: 54,
-    marginTop: 8,
+    height: 50,
+    marginTop: 6,
     borderRadius: 14,
-    backgroundColor: "#2F6FED",
+    backgroundColor: "#5B2A86",
+    ...brandGradient,
     alignItems: "center",
     justifyContent: "center",
-    ...shadow("47,111,237", 6, 24, 0.3, 5),
+    ...shadow("91,42,134", 6, 24, 0.3, 5),
   },
 
   buttonDisabled: {
@@ -570,24 +592,24 @@ const rs = StyleSheet.create({
 
   // ----- footer -----
   loginLink: {
-    marginTop: 18,
+    marginTop: 12,
     alignItems: "center",
     paddingVertical: 4,
   },
 
   loginLinkText: {
     fontSize: 14,
-    color: "#667085",
+    color: "#7A6A8F",
   },
 
   loginLinkBold: {
-    color: "#2F6FED",
+    color: "#8E4FC0",
     fontWeight: "700",
   },
 
   secureBox: {
-    marginTop: 18,
-    paddingVertical: 10,
+    marginTop: 10,
+    paddingVertical: 8,
     borderRadius: 12,
     backgroundColor: "#F2F7F4",
     alignItems: "center",
@@ -600,7 +622,7 @@ const rs = StyleSheet.create({
   },
 
   termsText: {
-    marginTop: 14,
+    marginTop: 10,
     fontSize: 11,
     lineHeight: 16,
     color: "#98A2B3",

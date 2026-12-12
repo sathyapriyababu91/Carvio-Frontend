@@ -1544,7 +1544,7 @@ setFeatures([]);
       }
       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
     >
-      <Text style={[styles.helperText, { color: '#2F6FED', fontWeight: '800' }]}>
+      <Text style={[styles.helperText, { color: '#8E4FC0', fontWeight: '800' }]}>
         🗺️ View on Google Maps
       </Text>
     </TouchableOpacity>
@@ -1597,7 +1597,7 @@ setFeatures([]);
               style={{
                 marginTop: 14,
                 padding: 14,
-                backgroundColor: '#EEF4FF',
+                backgroundColor: '#F1E8FC',
                 borderRadius: 12,
               }}
             >
@@ -1606,7 +1606,7 @@ setFeatures([]);
                   Minimum selling price is ₹10,000.
                 </Text>
               ) : (
-                <Text style={{ color: '#12224F', fontSize: 15, fontWeight: '700' }}>
+                <Text style={{ color: '#5B2A86', fontSize: 15, fontWeight: '700' }}>
                   Listing Fee: {formattedListingFee}
                 </Text>
               )}
@@ -1694,17 +1694,15 @@ setFeatures([]);
           )}
         </View>
         <View style={styles.card}>
-  <Text style={styles.sectionTitle}>
-    Vehicle Video (Optional)
-  </Text>
+  <SectionHeader icon="🎥" title="Vehicle Video (Optional)" />
 
-  <Text style={{ color: '#666', marginBottom: 12 }}>
+  <Text style={{ color: '#7A6A8F', marginTop: 8, marginBottom: 12 }}>
     Add a vehicle video (MP4, maximum 40 seconds).
   </Text>
 
   {carVideo ? (
     <View>
-      <Text style={{ color: '#12224F', marginBottom: 10 }}>
+      <Text style={{ color: '#5B2A86', marginBottom: 10 }}>
         Selected: {carVideo.fileName || 'Vehicle video'}
       </Text>
 
@@ -1732,14 +1730,14 @@ setFeatures([]);
       onPress={pickCarVideo}
       style={{
         borderWidth: 1,
-        borderColor: '#2F6FED',
+        borderColor: '#8E4FC0',
         borderStyle: 'dashed',
         padding: 16,
         borderRadius: 8,
         alignItems: 'center',
       }}
     >
-      <Text style={{ color: '#2F6FED', fontWeight: 'bold' }}>
+      <Text style={{ color: '#8E4FC0', fontWeight: 'bold' }}>
         + Select Vehicle Video
       </Text>
     </TouchableOpacity>

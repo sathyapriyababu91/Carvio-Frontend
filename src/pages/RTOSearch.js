@@ -327,7 +327,7 @@ export default function RTOSearch() {
           value={plate}
           onChangeText={onPlateChange}
           onSubmit={() => runSearch('code', plate)}
-          placeholder="TN 41"
+          placeholder="TN 01"
           autoCapitalize="characters"
           loading={loading && activeField === 'code'}
         />
@@ -337,7 +337,7 @@ export default function RTOSearch() {
           value={city}
           onChangeText={onCityChange}
           onSubmit={() => runSearch('city', city)}
-          placeholder="Pollachi / Odisha"
+          placeholder="Enter Your City"
           autoCapitalize="words"
           loading={loading && activeField === 'city'}
         />

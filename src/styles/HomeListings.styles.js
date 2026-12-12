@@ -3,11 +3,11 @@ import { StyleSheet, Platform } from 'react-native';
 const isWeb = Platform.OS === 'web';
 const web = (value) => (isWeb ? value : {});
 
-const NAVY = '#12224F';
-const BLUE = '#2F6FED';
+const NAVY = '#2E1A47';
+const BLUE = '#8E4FC0';
 const WHITE = '#FFFFFF';
 const MUTED = '#71809A';
-const BORDER = '#E7ECF5';
+const BORDER = '#EADCF8';
 
 export const styles = StyleSheet.create({
   section: {
@@ -58,10 +58,10 @@ export const styles = StyleSheet.create({
 
   card: {
     minWidth: 0,
-    backgroundColor: WHITE,
+    backgroundColor: '#F4EBFC',
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: '#DFC8F3',
     overflow: 'hidden',
 
     ...(isWeb
@@ -78,21 +78,23 @@ export const styles = StyleSheet.create({
         }),
 
     ...web({
-      boxShadow: '0 10px 30px rgba(18,34,79,0.07)',
+      boxShadow: '0 10px 30px rgba(91,42,134,0.07)',
       cursor: 'default',
+      backgroundImage:
+        'linear-gradient(165deg,#FFF0F6 0%,#F4EBFC 55%,#E4F1FF 100%)',
     }),
   },
 
   /* ---------- Loading skeleton ---------- */
   skeletonBlock: {
-    backgroundColor: '#E3E8F1',
+    backgroundColor: '#EADCF8',
     borderRadius: 8,
   },
 
   imageWrap: {
     width: '100%',
     aspectRatio: 1.55,
-    backgroundColor: '#EAF0FA',
+    backgroundColor: '#EEF7FF',
     position: 'relative',
     overflow: 'hidden',
   },
@@ -115,7 +117,7 @@ export const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#EEF4FF',
+    backgroundColor: '#F4EBFC',
   },
 
   placeholderIcon: {
@@ -182,7 +184,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 10,
-    backgroundColor: 'rgba(18,34,79,0.82)',
+    backgroundColor: 'rgba(91,42,134,0.82)',
   },
 
   photoCountText: {
@@ -222,7 +224,7 @@ export const styles = StyleSheet.create({
   postedPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#EEF3FF',
+    backgroundColor: '#EEF7FF',
     borderRadius: 20,
     paddingHorizontal: 10,
     paddingVertical: 4,
@@ -311,7 +313,7 @@ export const styles = StyleSheet.create({
 
     ...web({
       cursor: 'pointer',
-      boxShadow: '0 4px 10px rgba(47,111,237,0.18)',
+      boxShadow: '0 4px 10px rgba(142,79,192,0.18)',
     }),
   },
 
@@ -380,7 +382,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 8,
-    backgroundColor: '#EEF3FC',
+    backgroundColor: '#EEF7FF',
   },
 
   chipText: {
