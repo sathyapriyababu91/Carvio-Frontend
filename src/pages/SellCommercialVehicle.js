@@ -21,8 +21,6 @@ import * as Location from 'expo-location';
 
 import Gpay from '../assets/Gpay.png';
 import Phonepay from '../assets/Phonepay.png';
-import Bank from '../assets/Bank.png';
-import Loan from '../assets/Loan.png';
 
 import { styles } from '../styles/SellCars.styles';
 
@@ -142,7 +140,7 @@ const OWNER_OPTIONS = [
   '4+ Owners',
 ];
 
-const TOTAL_STEPS = 11;
+const TOTAL_STEPS = 12;
 
 const showAlert = (title, message, buttons) => {
   if (Platform.OS === 'web') {
@@ -268,6 +266,7 @@ export default function SellCommercialVehicle({
   onFeedbackRequired,
 }) {
   const [vehicleName, setVehicleName] = useState('');
+  const [modelName, setModelName] = useState('');
   const [vehicleType, setVehicleType] = useState('');
   const [year, setYear] = useState('');
   const [variant, setVariant] = useState('');
@@ -886,6 +885,11 @@ const openLocationPicker = () => {
       return;
     }
 
+    if (!modelName.trim()) {
+      showAlert('Name Required', 'Please enter the vehicle name.');
+      return;
+    }
+
     if (!vehicleType) {
       showAlert(
         'Vehicle Type Required',
@@ -1017,11 +1021,15 @@ if (Number(price) < 10000) {
 
         bodyType: vehicleType,
 
-        title: `${vehicleName} ${variant}`,
+        title: `${vehicleName} ${modelName.trim()} ${variant}`
+          .replace(/\s+/g, ' ')
+          .trim(),
 
         brand: vehicleName,
 
-        modelName: variant,
+        modelName: modelName.trim(),
+
+        variant: variant.trim(),
 
         year: Number(year),
 
@@ -1091,6 +1099,7 @@ if (Number(price) < 10000) {
       }
 
       setVehicleName('');
+      setModelName('');
       setVehicleType('');
       setYear('');
       setVariant('');
@@ -1136,6 +1145,7 @@ if (Number(price) < 10000) {
   const completedCount =
     [
       vehicleName,
+      modelName.trim(),
       vehicleType,
       year,
       variant,
@@ -1221,7 +1231,7 @@ const formattedListingFee =
         <View style={styles.card}>
           <SectionHeader icon="🚚" title="Commercial Vehicle Details" />
 
-          <Text style={styles.label}>Brand Name</Text>
+          <Text style={styles.label}>Brand</Text>
 
           <TouchableOpacity
             style={styles.dropdownInput}
@@ -1239,6 +1249,21 @@ const formattedListingFee =
 
             <Text style={styles.dropdownArrow}>▼</Text>
           </TouchableOpacity>
+
+          <Text style={styles.label}>Name</Text>
+
+          <TextInput
+            style={[
+              styles.input,
+              focusedField === 'model' && styles.inputFocused,
+            ]}
+            placeholder="Eg: Ace / Dost / Bolero Pik-Up"
+            placeholderTextColor="#98A2B3"
+            autoCapitalize="words"
+            value={modelName}
+            onChangeText={setModelName}
+            {...focusProps('model')}
+          />
 
           <Text style={styles.label}>Vehicle Type</Text>
 
@@ -1656,12 +1681,12 @@ const formattedListingFee =
                 logo: Phonepay,
               },
               {
-                name: 'Bank Transfer',
-                logo: Bank,
+                name: 'Paytm',
+                wordmark: true,
               },
               {
-                name: 'Finance / Loan',
-                logo: Loan,
+                name: 'Debit / Credit Card',
+                icon: '💳',
               },
             ].map((method) => {
               const selected = paymentMethod === method.name;
@@ -1677,11 +1702,26 @@ const formattedListingFee =
                   activeOpacity={0.8}
                 >
                   <View style={styles.paymentLogoBox}>
-                    <Image
-                      source={method.logo}
-                      style={styles.paymentLogo}
-                      resizeMode="contain"
-                    />
+                    {method.logo ? (
+                      <Image
+                        source={method.logo}
+                        style={styles.paymentLogo}
+                        resizeMode="contain"
+                      />
+                    ) : method.wordmark ? (
+                      <Text
+                        style={{
+                          fontSize: 17,
+                          fontWeight: '900',
+                          letterSpacing: -0.4,
+                        }}
+                      >
+                        <Text style={{ color: '#002E6E' }}>pay</Text>
+                        <Text style={{ color: '#00BAF2' }}>tm</Text>
+                      </Text>
+                    ) : (
+                      <Text style={{ fontSize: 26 }}>{method.icon}</Text>
+                    )}
                   </View>
 
                   <Text
@@ -1689,7 +1729,7 @@ const formattedListingFee =
                       styles.paymentText,
                       selected && styles.paymentTextSelected,
                     ]}
-                    numberOfLines={1}
+                    numberOfLines={2}
                   >
                     {method.name}
                   </Text>
@@ -1772,6 +1812,10 @@ const formattedListingFee =
         options={BRAND_LIST}
         selected={vehicleName}
         onSelect={(brand) => {
+          // A different brand has different models, so the name is cleared.
+          if (brand !== vehicleName) {
+            setModelName('');
+          }
           setVehicleName(brand);
           setShowBrandDropdown(false);
         }}

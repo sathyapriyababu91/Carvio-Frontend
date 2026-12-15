@@ -184,6 +184,46 @@ const PostSaleAssuranceCard = ({ cardStyle }) => {
   );
 };
 
+/* SELLER'S VEHICLE VIDEO */
+
+const ExpoVideoModule =
+  Platform.OS !== "web" ? require("expo-video") : null;
+
+const videoStyle = {
+  width: "100%",
+  height: 220,
+  backgroundColor: "#000",
+  borderRadius: 12,
+  marginTop: 10,
+};
+
+function NativeVideo({ uri }) {
+  const player = ExpoVideoModule.useVideoPlayer(uri);
+
+  return (
+    <ExpoVideoModule.VideoView
+      player={player}
+      style={videoStyle}
+      nativeControls
+      contentFit="contain"
+    />
+  );
+}
+
+function VehicleVideo({ uri }) {
+  if (Platform.OS === "web") {
+    return React.createElement("video", {
+      src: uri,
+      controls: true,
+      playsInline: true,
+      preload: "metadata",
+      style: videoStyle,
+    });
+  }
+
+  return <NativeVideo uri={uri} />;
+}
+
 /* MAIN CAR DETAILS */
 
 export default function CarDetails({ car, onBack, openChat }) {
@@ -287,6 +327,11 @@ export default function CarDetails({ car, onBack, openChat }) {
     car.location && typeof car.location === "object"
       ? car.location.city || car.location.address || ""
       : car.location || "";
+
+  const videoUrl =
+    typeof car.video === "string" ? car.video : car.video?.url || "";
+
+  const features = Array.isArray(car.features) ? car.features : [];
 
   /* IMAGE NAVIGATION */
 
@@ -541,21 +586,6 @@ export default function CarDetails({ car, onBack, openChat }) {
               </Text>
             </View>
 
-            <TouchableOpacity
-              style={extra_.view360Btn}
-              activeOpacity={0.85}
-              onPress={() =>
-                notify(
-                  "360° Walkaround",
-                  car.walkaroundVideoUrl
-                    ? "Opening 360° walkaround video..."
-                    : "360° walkaround view is not available for this listing."
-                )
-              }
-            >
-              
-            </TouchableOpacity>
-
             {carImages.length > 1 && (
               <>
                 <TouchableOpacity
@@ -785,6 +815,30 @@ export default function CarDetails({ car, onBack, openChat }) {
     </View>
   );
 
+  /* VIDEO AND FEATURES (only when the seller added them) */
+
+  const video = videoUrl ? (
+    <View style={[styles.card, r.card]}>
+      <Text style={styles.sectionTitle}>Vehicle Video</Text>
+      <VehicleVideo key={videoUrl} uri={videoUrl} />
+    </View>
+  ) : null;
+
+  const featureCard =
+    features.length > 0 ? (
+      <View style={[styles.card, r.card]}>
+        <Text style={styles.sectionTitle}>Features</Text>
+
+        <View style={styles.chipRow}>
+          {features.map((feature) => (
+            <View key={feature} style={styles.specChip}>
+              <Text style={styles.specChipText}>✓ {feature}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+    ) : null;
+
   /* MAIN RETURN */
 
   return (
@@ -859,7 +913,9 @@ export default function CarDetails({ car, onBack, openChat }) {
             <View style={[styles.mainRow, r.mainRow]}>
               <View style={[styles.leftCol, r.leftCol]}>
                 {gallery}
+                {video}
                 {about}
+                {featureCard}
                 {seller}
               </View>
 
@@ -875,6 +931,8 @@ export default function CarDetails({ car, onBack, openChat }) {
               <View style={[styles.leftCol, r.leftCol]}>
                 {gallery}
                 {summary}
+                {video}
+                {featureCard}
                 {postSaleCard}
                 {seller}
                 {about}

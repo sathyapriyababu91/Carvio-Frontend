@@ -18,6 +18,7 @@ import {
 } from 'react-native';
 
 import { INDIA_LOCATIONS, POPULAR_CITIES, searchLocations } from './indiaLocations';
+import { BRAND_CATEGORIES, getBrandColor } from '../utils/brands';
 
 const isWeb = Platform.OS === 'web';
 
@@ -133,51 +134,125 @@ const SLIDES = [
   },
 ];
 
-// value = BuyCars brand filter-க்கு அனுப்பப்படும் பெயர்.
-// "Maruti" என்று அனுப்பினால் "Maruti" / "Maruti Suzuki" இரண்டும் வரும்.
-const BRANDS = [
-  { label: 'Maruti Suzuki', value: 'Maruti', short: 'MS' },
-  { label: 'Hyundai', value: 'Hyundai', short: 'HY' },
-  { label: 'Tata', value: 'Tata', short: 'TA' },
-  { label: 'Mahindra', value: 'Mahindra', short: 'MA' },
-  { label: 'Toyota', value: 'Toyota', short: 'TO' },
-  { label: 'Honda', value: 'Honda', short: 'HO' },
-  { label: 'Kia', value: 'Kia', short: 'KI' },
-  { label: 'Renault', value: 'Renault', short: 'RE' },
-  { label: 'Volkswagen', value: 'Volkswagen', short: 'VW' },
-  { label: 'Skoda', value: 'Skoda', short: 'SK' },
-  { label: 'MG', value: 'MG', short: 'MG' },
-  { label: 'Ford', value: 'Ford', short: 'FO' },
-];
-
 function BrandSection({ onSelect }) {
   const { width } = useWindowDimensions();
   const isMobile = width < 768;
+  // Which vehicle type is open (null = all closed).
+  const [openType, setOpenType] = useState(null);
+  const [showAll, setShowAll] = useState(false);
+
+  const category = BRAND_CATEGORIES.find((item) => item.value === openType);
+  const limit = isMobile ? 9 : 12;
+  const visible = category
+    ? showAll
+      ? category.brands
+      : category.brands.slice(0, limit)
+    : [];
+
+  const toggle = (value) => {
+    setOpenType((current) => (current === value ? null : value));
+    setShowAll(false);
+  };
 
   return (
     <View style={bs.section}>
       <Text style={bs.title}>Select Your Brand</Text>
-      <Text style={bs.subtitle}>Tap a company to see its cars</Text>
+      <Text style={bs.subtitle}>Choose a vehicle type to see its brands</Text>
 
-      <View style={bs.grid}>
-        {BRANDS.map((brand) => (
-          <View key={brand.value} style={[bs.cell, !isMobile && bs.cellWide]}>
+      <View style={bs.typeRow}>
+        {BRAND_CATEGORIES.map((item) => {
+          const active = item.value === openType;
+
+          return (
             <Pressable
-              onPress={() => onSelect({ brand: brand.value })}
-              style={({ pressed }) => [bs.card, pressed && bs.pressed]}
+              key={item.value}
+              onPress={() => toggle(item.value)}
+              style={({ pressed }) => [
+                bs.type,
+                active && bs.typeActive,
+                pressed && bs.pressed,
+              ]}
               accessibilityRole="button"
-              accessibilityLabel={`${brand.label} cars`}
+              accessibilityState={{ expanded: active }}
+              accessibilityLabel={`${item.label} brands`}
             >
-              <View style={bs.circle}>
-                <Text style={bs.short}>{brand.short}</Text>
-              </View>
-              <Text style={bs.label} numberOfLines={2}>
-                {brand.label}
+              <Text style={bs.typeIcon}>{item.icon}</Text>
+              <Text
+                style={[bs.typeLabel, active && bs.typeTextActive]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
+                {item.label}
+              </Text>
+              <Text style={[bs.typeMeta, active && bs.typeTextActive]}>
+                {item.brands.length} brands {active ? '▴' : '▾'}
               </Text>
             </Pressable>
-          </View>
-        ))}
+          );
+        })}
       </View>
+
+      {category ? (
+        <View style={bs.panel}>
+          <View style={bs.grid}>
+            {visible.map((brand, index) => {
+              const color = getBrandColor(index);
+
+              return (
+              <View key={brand.value} style={[bs.cell, !isMobile && bs.cellWide]}>
+                <Pressable
+                  onPress={() =>
+                    onSelect({ brand: brand.value }, category.value)
+                  }
+                  style={({ pressed }) => [
+                    bs.card,
+                    { backgroundColor: color.soft, borderColor: color.main + '55' },
+                    pressed && bs.pressed,
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${brand.label} ${category.noun}s`}
+                >
+                  <View
+                    style={[
+                      bs.circle,
+                      { backgroundColor: color.main },
+                      brand.logo && bs.circleLogo,
+                    ]}
+                  >
+                    {brand.logo ? (
+                      <Image
+                        source={brand.logo}
+                        style={bs.logo}
+                        resizeMode="contain"
+                      />
+                    ) : (
+                      <Text style={bs.short}>{brand.short}</Text>
+                    )}
+                  </View>
+                  <Text style={[bs.label, { color: color.main }]} numberOfLines={2}>
+                    {brand.label}
+                  </Text>
+                </Pressable>
+              </View>
+              );
+            })}
+          </View>
+
+          {category.brands.length > limit ? (
+            <Pressable
+              onPress={() => setShowAll((current) => !current)}
+              style={({ pressed }) => [bs.more, pressed && bs.pressed]}
+              accessibilityRole="button"
+            >
+              <Text style={bs.moreText}>
+                {showAll
+                  ? 'Show less ▴'
+                  : `View all ${category.brands.length} brands ▾`}
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -482,6 +557,7 @@ export default function PremiumHero({
 
   const searchBudget = (budget) => {
     searchWith({
+      [FILTER_KEYS.vehicleType]: 'Car',
       budget: {
         min: budget.min,
         max: budget.max,
@@ -733,8 +809,8 @@ export default function PremiumHero({
 
         {/* SELECT YOUR BRAND */}
         <BrandSection
-          onSelect={(filters) =>
-            searchWith({ ...filters, [FILTER_KEYS.vehicleType]: 'Car' })
+          onSelect={(filters, vehicleType) =>
+            searchWith({ ...filters, [FILTER_KEYS.vehicleType]: vehicleType })
           }
         />
       </View>
@@ -1870,6 +1946,31 @@ const bs = StyleSheet.create({
   },
   title: { color: '#5B2A86', fontSize: 17, fontWeight: '900' },
   subtitle: { color: '#806A99', fontSize: 11, fontWeight: '600', marginTop: 4, marginBottom: 11 },
+  typeRow: { flexDirection: 'row', gap: 8 },
+  type: {
+    flex: 1,
+    minWidth: 0,
+    alignItems: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 2,
+    borderRadius: 16,
+    backgroundColor: '#FFF0F6',
+    borderWidth: 1.5,
+    borderColor: '#FFD6E8',
+    ...(isWeb ? { cursor: 'pointer' } : {}),
+  },
+  typeActive: {
+    backgroundColor: '#5B2A86',
+    borderColor: '#5B2A86',
+    ...(isWeb
+      ? { backgroundImage: 'linear-gradient(135deg,#5B2A86,#A566D3)' }
+      : {}),
+  },
+  typeIcon: { fontSize: 24 },
+  typeLabel: { color: '#5B2A86', fontSize: 11, fontWeight: '900', marginTop: 6 },
+  typeMeta: { color: '#806A99', fontSize: 10, fontWeight: '700', marginTop: 2 },
+  typeTextActive: { color: '#FFFFFF' },
+  panel: { marginTop: 10 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 },
   cell: { width: '33.333%', padding: 4 },
   cellWide: { width: '16.666%' },
@@ -1893,6 +1994,20 @@ const bs = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: '#5B2A86',
   },
+  circleLogo: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E3D3F3' },
+  logo: { width: 32, height: 32 },
+  more: {
+    marginTop: 6,
+    height: 42,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 14,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: '#CDB2EA',
+    ...(isWeb ? { cursor: 'pointer' } : {}),
+  },
+  moreText: { color: '#5B2A86', fontSize: 12, fontWeight: '900' },
   short: { color: '#FFFFFF', fontSize: 13, fontWeight: '900', letterSpacing: 0.5 },
   label: {
     height: 28,

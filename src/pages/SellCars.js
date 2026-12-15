@@ -13,10 +13,12 @@ import {
   KeyboardAvoidingView,
   ActivityIndicator,
   Linking,
+  useWindowDimensions,
 } from 'react-native';
 
 import { getToken } from '../utils/authStorage';
 import { API_URL } from '../utils/config';
+import { BRAND_CATEGORIES, getBrandColor } from '../utils/brands';
 
 import Gpay from '../assets/Gpay.png';
 import Phonepay from '../assets/Phonepay.png';
@@ -98,37 +100,18 @@ const showAlert = (title, message, buttons) => {
 // Location, Price, Photos, Payment method.
 const TOTAL_STEPS = 13;
 
-const brandList = [
-  'Maruti Suzuki',
-  'Hyundai',
-  'Tata',
-  'Mahindra',
-  'Toyota',
-  'Honda',
-  'Kia',
-  'Renault',
-  'Nissan',
-  'Volkswagen',
-  'Skoda',
-  'MG',
-  'Jeep',
-  'Ford',
-  'Ashok Leyland',
-  'BMW',
-  'Mercedes-Benz',
-  'Audi',
-  'Volvo',
-  'Bentley',
-  'Ferrari',
-  'Jaguar',
-  'Lamborghini',
-  'Land Rover',
-  'Lexus',
-  'Maserati',
-  'MINI',
-  'Porsche',
-  'Multi-Brand',
-];
+// noun = the word shown on the screen for each vehicle type.
+const TYPE_NOUNS = {
+  Car: 'Car',
+  'Two Wheeler': 'Bike',
+  'Commercial Vehicle': 'Vehicle',
+};
+
+const MODEL_EXAMPLES = {
+  Car: 'Eg: Alto / Swift / Creta',
+  'Two Wheeler': 'Eg: Splendor / Activa / Classic 350',
+  'Commercial Vehicle': 'Eg: Ace / Dost / Bolero Pik-Up',
+};
 
 // Red "missing field" look (used when Post My Car is pressed with gaps).
 const ERROR_RED = '#D92D20';
@@ -246,6 +229,9 @@ export default function SellCars({
   goToPayment,
   onFeedbackRequired,
 }) {
+  const [vehicleType, setVehicleType] = useState('Car');
+  const [brandSearch, setBrandSearch] = useState('');
+  const { height: screenHeight } = useWindowDimensions();
   const [brand, setBrand] = useState('');
   const [model, setModel] = useState('');
   const [year, setYear] = useState('');
@@ -253,6 +239,44 @@ export default function SellCars({
 
   const [brandDropdownVisible, setBrandDropdownVisible] =
     useState(false);
+
+  const noun = TYPE_NOUNS[vehicleType];
+  const isCar = vehicleType === 'Car';
+
+  const typeBrands = BRAND_CATEGORIES.find(
+    (item) => item.value === vehicleType
+  ).brands.map((item, index) => ({ ...item, color: getBrandColor(index) }));
+
+  if (isCar) {
+    typeBrands.push({
+      label: 'Multi-Brand',
+      short: 'MX',
+      color: getBrandColor(typeBrands.length),
+    });
+  }
+
+  const shownBrands = typeBrands.filter((item) =>
+    item.label.toLowerCase().includes(brandSearch.trim().toLowerCase())
+  );
+
+  // Brands and car-only details differ per type, so they are cleared.
+  const changeVehicleType = (type) => {
+    if (type === vehicleType) return;
+
+    setVehicleType(type);
+    setBrand('');
+    setModel('');
+    setVariant('');
+    setBodyType('');
+    setSeats('');
+    setFeatures([]);
+    setErrors({});
+  };
+
+  const closeBrandDropdown = () => {
+    setBrandDropdownVisible(false);
+    setBrandSearch('');
+  };
 
   const selectBrand = (selectedBrand) => {
     // A different brand has different models, so the name is cleared.
@@ -263,7 +287,7 @@ export default function SellCars({
     setBrand(selectedBrand);
     clearError('brand');
     clearError('model');
-    setBrandDropdownVisible(false);
+    closeBrandDropdown();
   };
 
   const [fuelType, setFuelType] = useState('');
@@ -868,9 +892,9 @@ const uploadVehicleVideo = async (video) => {
 
     const newErrors = {};
 
-    if (!brand) newErrors.brand = 'Please select a car brand';
+    if (!brand) newErrors.brand = `Please select a ${noun.toLowerCase()} brand`;
 
-    if (!model.trim()) newErrors.model = 'Please enter the car name';
+    if (!model.trim()) newErrors.model = `Please enter the ${noun.toLowerCase()} name`;
 
     if (!year) {
       newErrors.year = 'Please enter the manufacturing year';
@@ -935,7 +959,7 @@ const uploadVehicleVideo = async (video) => {
 
       
       const carData = {
-        vehicleType: 'Car',
+        vehicleType,
 
         title: `${brand} ${cleanModel} ${variant}`
           .replace(/\s+/g, ' ')
@@ -1013,7 +1037,7 @@ const uploadVehicleVideo = async (video) => {
         }
 
         goToPayment({
-          vehicleType: 'Car',
+          vehicleType,
           paymentMethod: paymentMethod,
           carId: data.carId,
         });
@@ -1048,9 +1072,9 @@ setFeatures([]);
 
 
       showAlert(
-        'Car Posted Successfully 🎉',
+        `${noun} Posted Successfully 🎉`,
         data.message ||
-          'Your car has been posted successfully on CARVIO.',
+          `Your ${noun.toLowerCase()} has been posted successfully on CARVIO.`,
         [
           {
             text: 'OK',
@@ -1132,10 +1156,10 @@ setFeatures([]);
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
-          <Text style={styles.title}>Sell Your Car</Text>
+          <Text style={styles.title}>Sell Your {noun}</Text>
 
           <Text style={styles.subtitle}>
-            List your car on CARVIO and connect with genuine buyers.
+            List your {noun.toLowerCase()} on CARVIO and connect with genuine buyers.
           </Text>
 
           <View style={styles.progressCard}>
@@ -1190,11 +1214,51 @@ setFeatures([]);
         ) : null}
 
         <View style={styles.card} {...cardRef('details')}>
-          <SectionHeader icon="🚗" title="Car Details" />
+          <SectionHeader icon="🚗" title={`${noun} Details`} />
+
+          <Text style={styles.label}>Vehicle Type</Text>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {BRAND_CATEGORIES.map((item, index) => {
+              const selected = item.value === vehicleType;
+              const color = getBrandColor(index);
+
+              return (
+                <TouchableOpacity
+                  key={item.value}
+                  onPress={() => changeVehicleType(item.value)}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  style={{
+                    flex: 1,
+                    alignItems: 'center',
+                    paddingVertical: 10,
+                    borderRadius: 14,
+                    borderWidth: 1.5,
+                    borderColor: selected ? color.main : color.main + '33',
+                    backgroundColor: selected ? color.main : color.soft,
+                  }}
+                >
+                  <Text style={{ fontSize: 22 }}>{item.icon}</Text>
+                  <Text
+                    style={{
+                      marginTop: 4,
+                      fontSize: 11,
+                      fontWeight: '900',
+                      color: selected ? '#FFFFFF' : color.main,
+                    }}
+                    numberOfLines={1}
+                  >
+                    {item.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
 
           {/* 1. Brand */}
           <View {...fieldRef('brand')}>
-            <Text style={styles.label}>Car Brand</Text>
+            <Text style={styles.label}>{noun} Brand</Text>
 
             <TouchableOpacity
               style={[
@@ -1210,7 +1274,7 @@ setFeatures([]);
                   !brand && styles.dropdownPlaceholder,
                 ]}
               >
-                {brand || 'Select Car Brand'}
+                {brand || `Select ${noun} Brand`}
               </Text>
 
               <Text style={styles.dropdownArrow}>▼</Text>
@@ -1229,7 +1293,7 @@ setFeatures([]);
                 focusedField === 'model' && styles.inputFocused,
                 errors.model && errorField,
               ]}
-              placeholder="Eg: Alto / Swift / Creta"
+              placeholder={MODEL_EXAMPLES[vehicleType]}
               placeholderTextColor="#98A2B3"
               autoCapitalize="words"
               value={model}
@@ -1293,7 +1357,7 @@ setFeatures([]);
         </View>
 
         <View style={styles.card} {...cardRef('specs')}>
-          <SectionHeader icon="⚙️" title="Car Specifications" />
+          <SectionHeader icon="⚙️" title={`${noun} Specifications`} />
 
           <View {...fieldRef('fuelType')}>
             <Text style={styles.label}>Fuel Type</Text>
@@ -1376,7 +1440,7 @@ setFeatures([]);
           </View>
 
           <View {...fieldRef('condition')}>
-            <Text style={styles.label}>Car Condition</Text>
+            <Text style={styles.label}>{noun} Condition</Text>
 
             <View style={errors.condition ? errorBox : null}>
               <ChipGroup
@@ -1392,6 +1456,8 @@ setFeatures([]);
             <FieldError message={errors.condition} />
           </View>
 
+          {isCar ? (
+            <>
           <View>
             <Text style={styles.label}>Body Type</Text>
             <ChipGroup
@@ -1442,6 +1508,8 @@ setFeatures([]);
     })}
   </View>
 </View>
+            </>
+          ) : null}
         </View>
 
         <View style={styles.card} {...cardRef('location')}>
@@ -1449,7 +1517,7 @@ setFeatures([]);
 
           <View {...fieldRef('location')}>
           <Text style={styles.label}>
-            Where is your car located?
+            Where is your {noun.toLowerCase()} located?
           </Text>
 
           <View style={errors.location ? errorBox : null}>
@@ -1537,17 +1605,35 @@ setFeatures([]);
     ) : null}
 
     <TouchableOpacity
-      onPress={() =>
-        Linking.openURL(
-          `https://www.google.com/maps?q=${selectedLocation.latitude},${selectedLocation.longitude}`
-        )
-      }
-      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-    >
-      <Text style={[styles.helperText, { color: '#8E4FC0', fontWeight: '800' }]}>
-        🗺️ View on Google Maps
-      </Text>
-    </TouchableOpacity>
+  onPress={() =>
+    Linking.openURL(
+      `https://www.google.com/maps?q=${selectedLocation.latitude},${selectedLocation.longitude}`
+    )
+  }
+  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+  activeOpacity={0.7}
+  style={{
+    alignSelf: 'flex-start',
+    marginTop: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 20,
+    backgroundColor: '#EFE3FA',
+    borderWidth: 1.5,
+    borderColor: '#5B2A86',
+  }}
+>
+  <Text
+    style={{
+      color: '#5B2A86',
+      fontSize: 15,
+      fontWeight: '900',
+      textDecorationLine: 'underline',
+    }}
+  >
+    🗺️ View on Google Maps
+  </Text>
+</TouchableOpacity>
   </View>
 ) : null}
             </View>
@@ -1616,10 +1702,10 @@ setFeatures([]);
 
 
         <View style={styles.card} {...cardRef('photos')}>
-          <SectionHeader icon="📷" title="Car Photos" />
+          <SectionHeader icon="📷" title={`${noun} Photos`} />
 
           <Text style={[styles.photoDescription, { marginTop: 8 }]}>
-            Add clear photos of your car. You can upload up to 8 photos.
+            Add clear photos of your {noun.toLowerCase()}. You can upload up to 8 photos.
           </Text>
 
           <View {...fieldRef('photos')}>
@@ -1635,7 +1721,7 @@ setFeatures([]);
               </View>
 
               <Text style={styles.photoUploadText}>
-                Add Car Photos
+                Add {noun} Photos
               </Text>
             </TouchableOpacity>
           ) : (
@@ -1754,7 +1840,7 @@ setFeatures([]);
               styles.textArea,
               focusedField === 'description' && styles.inputFocused,
             ]}
-            placeholder="Tell buyers about your car..."
+            placeholder={`Tell buyers about your ${noun.toLowerCase()}...`}
             placeholderTextColor="#98A2B3"
             multiline
             numberOfLines={5}
@@ -1913,7 +1999,7 @@ setFeatures([]);
             ) : (
               <>
                 <Text style={styles.submitButtonText}>
-                  Post My Car
+                  Post My {noun}
                 </Text>
 
                 <Text style={styles.submitArrow}>→</Text>
@@ -1923,73 +2009,150 @@ setFeatures([]);
         </View>
       </View>
 
+      {/* BRAND PICKER: full screen page, so the list can always scroll */}
       <Modal
         visible={brandDropdownVisible}
-        transparent
         animationType="slide"
-        onRequestClose={() => {
-            setBrandDropdownVisible(false);
-        }}
+        onRequestClose={closeBrandDropdown}
       >
-        <View style={styles.dropdownOverlay}>
-          <TouchableOpacity
-            style={styles.backdrop}
-            activeOpacity={1}
-            onPress={() => {
-                setBrandDropdownVisible(false);
+        <View
+          style={[
+            {
+              width: '100%',
+              backgroundColor: '#FFFFFF',
+              paddingTop: Platform.OS === 'ios' ? 48 : 0,
+            },
+            Platform.OS === 'web' ? { height: screenHeight } : { flex: 1 },
+          ]}
+        >
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              paddingHorizontal: 16,
+              paddingVertical: 14,
+              backgroundColor: '#F1E8FC',
+            }}
+          >
+            <Text style={{ color: '#5B2A86', fontSize: 18, fontWeight: '900' }}>
+              Select {noun} Brand
+            </Text>
+
+            <TouchableOpacity
+              onPress={closeBrandDropdown}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              accessibilityLabel="Close"
+              style={{
+                width: 34,
+                height: 34,
+                borderRadius: 17,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: '#FFFFFF',
               }}
+            >
+              <Text style={{ color: '#5B2A86', fontSize: 15, fontWeight: '900' }}>
+                ✕
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          <TextInput
+            style={{
+              height: 46,
+              margin: 12,
+              paddingHorizontal: 14,
+              borderRadius: 14,
+              borderWidth: 1.5,
+              borderColor: '#CDB2EA',
+              color: '#2E1A47',
+              fontSize: 14,
+            }}
+            placeholder="🔍 Search brand"
+            placeholderTextColor="#98A2B3"
+            value={brandSearch}
+            onChangeText={setBrandSearch}
           />
 
-          <View style={styles.dropdownModal}>
-            <View style={styles.sheetHandle} />
+          <ScrollView
+            style={{ flex: 1, minHeight: 0 }}
+            contentContainerStyle={{
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              paddingHorizontal: 8,
+              paddingBottom: 40,
+            }}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator
+          >
+            {shownBrands.map((item) => {
+              const isSelected = brand === item.label;
 
-            <View style={styles.dropdownHeader}>
-              <Text style={styles.dropdownTitle}>
-                Select Car Brand
-              </Text>
-
-              <TouchableOpacity
-                onPress={() => {
-                setBrandDropdownVisible(false);
-              }}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                accessibilityLabel="Close"
-              >
-                <Text style={styles.dropdownClose}>×</Text>
-              </TouchableOpacity>
-            </View>
-
-            <ScrollView style={styles.dropdownOptions}>
-              {brandList.map((brandName) => {
-                const isSelected = brand === brandName;
-
-                return (
+              return (
+                <View key={item.label} style={{ width: '33.333%', padding: 4 }}>
                   <TouchableOpacity
-                    key={brandName}
-                    style={[
-                      styles.dropdownOption,
-                      isSelected && styles.dropdownOptionSelected,
-                    ]}
-                    onPress={() => selectBrand(brandName)}
+                    onPress={() => selectBrand(item.label)}
+                    activeOpacity={0.8}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isSelected }}
+                    style={{
+                      height: 100,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      paddingHorizontal: 4,
+                      borderRadius: 16,
+                      backgroundColor: item.color.soft,
+                      borderWidth: isSelected ? 2.5 : 1,
+                      borderColor: isSelected
+                        ? item.color.main
+                        : item.color.main + '55',
+                    }}
                   >
-                    <Text
-                      style={[
-                        styles.dropdownOptionText,
-                        isSelected &&
-                          styles.dropdownOptionTextSelected,
-                      ]}
+                    <View
+                      style={{
+                        width: 44,
+                        height: 44,
+                        borderRadius: 22,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: item.color.main,
+                      }}
                     >
-                      {brandName}
-                    </Text>
+                      <Text
+                        style={{
+                          color: '#FFFFFF',
+                          fontSize: 13,
+                          fontWeight: '900',
+                        }}
+                      >
+                        {isSelected ? '✓' : item.short}
+                      </Text>
+                    </View>
 
-                    {isSelected && (
-                      <Text style={styles.checkMark}>✓</Text>
-                    )}
+                    <Text
+                      numberOfLines={2}
+                      style={{
+                        marginTop: 7,
+                        color: item.color.main,
+                        fontSize: 11,
+                        fontWeight: '900',
+                        textAlign: 'center',
+                      }}
+                    >
+                      {item.label}
+                    </Text>
                   </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
-          </View>
+                </View>
+              );
+            })}
+
+            {shownBrands.length === 0 ? (
+              <Text style={{ padding: 12, color: '#7A6A8F' }}>
+                No brand found
+              </Text>
+            ) : null}
+          </ScrollView>
         </View>
       </Modal>
 

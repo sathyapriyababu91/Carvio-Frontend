@@ -19,6 +19,7 @@ import {
 import { styles } from '../styles/BuyCars.styles';
 import { getToken } from '../utils/authStorage';
 import { API_URL } from '../utils/config';
+import { BRAND_CATEGORIES } from '../utils/brands';
 import CarDetails from './CarDetails';
 import FilterSidebar from './FilterSidebar';
 
@@ -78,64 +79,13 @@ const vehicleCategories = [
   { label: 'Commercial Vehicles', value: 'Commercial Vehicle', icon: '🚚' },
 ];
 
-const categoryBrandOptions = {
-  Car: [
-    'Maruti Suzuki',
-    'Hyundai',
-    'Tata',
-    'Mahindra',
-    'Toyota',
-    'Honda',
-    'Kia',
-    'Renault',
-    'Nissan',
-    'Volkswagen',
-    'Skoda',
-    'MG',
-    'Jeep',
-    'Ford',
-    'Ashok Leyland',
-    'BMW',
-    'Mercedes-Benz',
-    'Audi',
-    'Volvo',
-    'Bentley',
-    'Ferrari',
-    'Jaguar',
-    'Lamborghini',
-    'Land Rover',
-    'Lexus',
-    'Maserati',
-    'MINI',
-    'Porsche',
-    'Multi-Brand',
-  ],
-
-  'Two Wheeler': [
-    'Honda',
-    'Hero',
-    'TVS',
-    'Bajaj',
-    'Royal Enfield',
-    'Yamaha',
-    'Suzuki',
-    'KTM',
-    'Ola',
-    'Ather',
-    'Multi-Brand',
-  ],
-
-  'Commercial Vehicle': [
-    'Tata',
-    'Ashok Leyland',
-    'Mahindra',
-    'Eicher',
-    'BharatBenz',
-    'Force',
-    'SML Isuzu',
-    'Multi Brand',
-  ],
-};
+// Brand names come from utils/brands.js, the same list the Sell page uses.
+const categoryBrandOptions = Object.fromEntries(
+  BRAND_CATEGORIES.map((category) => [
+    category.value,
+    [...category.brands.map((item) => item.label), 'Multi-Brand'],
+  ])
+);
 
 const fuelOptions = [
   'Petrol',
@@ -224,6 +174,21 @@ const normalizeText = (value) =>
     .toLowerCase()
     .replace(/[^a-z0-9\u0080-\uFFFF]+/g, ' ')
     .trim();
+
+// Older ads may carry another spelling of the same brand ("Ola", "Maruti",
+// "SML Isuzu"), so both sides are turned into one common name first.
+const BRAND_ALIASES = { 'sml isuzu': 'sml mahindra' };
+
+BRAND_CATEGORIES.forEach((category) =>
+  category.brands.forEach((item) => {
+    BRAND_ALIASES[normalizeText(item.value)] = normalizeText(item.label);
+  })
+);
+
+const brandKey = (name) => {
+  const text = normalizeText(name);
+  return BRAND_ALIASES[text] || text;
+};
 
 // Fields that must never be searched (ids, links, dates, long text).
 const SEARCH_SKIP_KEYS = new Set([
@@ -753,10 +718,12 @@ export default function BuyCars({
 
   // Home page quick search: a model / variant name such as "VXI".
   useEffect(() => {
-    if (searchFilters?.keyword) {
-      setLocalSearchQuery(String(searchFilters.keyword));
+    const word = searchFilters?.keyword || searchFilters?.searchText;
+
+    if (word) {
+      setLocalSearchQuery(String(word));
     }
-  }, [searchFilters?.keyword]);
+  }, [searchFilters?.keyword, searchFilters?.searchText]);
 
   const searchText = localSearchQuery;
 
@@ -898,6 +865,7 @@ export default function BuyCars({
           seats: Number(car.seats) || 0,
           features: Array.isArray(car.features) ? car.features : [],
           description: car.description || '',
+          video: car.video || null,
           expiresAt: car.expiresAt,
           createdAt: car.createdAt,
           status: car.status,
@@ -1321,7 +1289,7 @@ export default function BuyCars({
         selectedBrands.length > 0 &&
         !selectedBrands.some(
           (brand) =>
-            normalizeText(brand) === normalizeText(vehicle.brand)
+            brandKey(brand) === brandKey(vehicle.brand)
         )
       ) {
         return false;
@@ -1682,6 +1650,9 @@ export default function BuyCars({
       </View>
     ) : null;
 
+  // "No two wheelers yet" only when nothing is narrowing the list.
+  const noBikesYet = hideFilters && !searchText && homeChips.length === 0;
+
   const listings = (
     <>
           {homeChipsView}
@@ -1749,11 +1720,11 @@ export default function BuyCars({
               <Text style={styles.emptyIcon}>🚘</Text>
 
               <Text style={styles.emptyTitle}>
-                {hideFilters ? 'No two wheelers yet' : 'No vehicles found'}
+                {noBikesYet ? 'No two wheelers yet' : 'No vehicles found'}
               </Text>
 
               <Text style={styles.emptyText}>
-                {hideFilters
+                {noBikesYet
                   ? 'Two wheeler ads will appear here.'
                   : 'Try changing your filters or search.'}
               </Text>
@@ -1764,7 +1735,7 @@ export default function BuyCars({
                 activeOpacity={0.85}
               >
                 <Text style={styles.emptyClearText}>
-                  {hideFilters ? 'View All Vehicles' : 'Clear Filters'}
+                  {noBikesYet ? 'View All Vehicles' : 'Clear Filters'}
                 </Text>
               </TouchableOpacity>
             </View>

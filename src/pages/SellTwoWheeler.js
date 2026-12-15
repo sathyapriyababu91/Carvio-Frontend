@@ -19,8 +19,6 @@ import * as Location from 'expo-location';
 
 import Gpay from '../assets/Gpay.png';
 import Phonepay from '../assets/Phonepay.png';
-import Bank from '../assets/Bank.png';
-import Loan from '../assets/Loan.png';
 
 import { styles } from '../styles/SellCars.styles';
 
@@ -96,7 +94,7 @@ const BRAND_LIST = Object.keys(TWO_WHEELER_BRANDS);
 
 const FUEL_OPTIONS = ['Petrol', 'Electric', ];
 
-const TOTAL_STEPS = 9;
+const TOTAL_STEPS = 10;
 
 
 const showAlert = (title, message, buttons) => {
@@ -224,6 +222,7 @@ export default function SellTwoWheeler({
   onFeedbackRequired,
 }) {
   const [vehicleName, setVehicleName] = useState('');
+  const [modelName, setModelName] = useState('');
   const [year, setYear] = useState('');
   const [variant, setVariant] = useState('');
   const [fuelType, setFuelType] = useState('');
@@ -565,6 +564,11 @@ const [manualPincode, setManualPincode] = useState('');
       return;
     }
 
+    if (!modelName.trim()) {
+      showAlert('Missing Details', 'Please enter the vehicle name.');
+      return;
+    }
+
     if (!year || !variant || !fuelType || !kmDriven || !price) {
       showAlert(
         'Missing Details',
@@ -644,11 +648,15 @@ if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
       const vehicleData = {
         vehicleType: 'Two Wheeler',
 
-        title: `${vehicleName} ${variant}`,
+        title: `${vehicleName} ${modelName.trim()} ${variant}`
+          .replace(/\s+/g, ' ')
+          .trim(),
 
         brand: vehicleName,
 
-        modelName: variant,
+        modelName: modelName.trim(),
+
+        variant: variant.trim(),
 
         year: Number(year),
 
@@ -716,6 +724,7 @@ if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
       }
 
       setVehicleName('');
+      setModelName('');
       setYear('');
       setVariant('');
       setFuelType('');
@@ -761,6 +770,7 @@ if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
   const completedCount =
     [
       vehicleName,
+      modelName.trim(),
       year,
       variant,
       fuelType,
@@ -833,7 +843,7 @@ const locationTitle =
         <View style={styles.card}>
           <SectionHeader icon="🏍️" title="Two Wheeler Details" />
 
-          <Text style={styles.label}>Brand Name</Text>
+          <Text style={styles.label}>Brand</Text>
 
           <TouchableOpacity
             style={styles.dropdownInput}
@@ -851,6 +861,21 @@ const locationTitle =
 
             <Text style={styles.dropdownArrow}>▼</Text>
           </TouchableOpacity>
+
+          <Text style={styles.label}>Name</Text>
+
+          <TextInput
+            style={[
+              styles.input,
+              focusedField === 'model' && styles.inputFocused,
+            ]}
+            placeholder="Eg: Activa / Splendor / Jupiter"
+            placeholderTextColor="#98A2B3"
+            autoCapitalize="words"
+            value={modelName}
+            onChangeText={setModelName}
+            {...focusProps('model')}
+          />
 
           <Text style={styles.label}>Year</Text>
 
@@ -1127,7 +1152,11 @@ const locationTitle =
         <View style={styles.card}>
           <SectionHeader icon="💳" title="Payment Method" />
 
-          <View style={[styles.paymentContainer, { marginTop: 14 }]}>
+          <Text style={[styles.photoDescription, { marginTop: 8 }]}>
+            Select your preferred payment method
+          </Text>
+
+          <View style={styles.paymentContainer}>
             {[
               {
                 name: 'GPay',
@@ -1138,12 +1167,12 @@ const locationTitle =
                 logo: Phonepay,
               },
               {
-                name: 'Bank Transfer',
-                logo: Bank,
+                name: 'Paytm',
+                wordmark: true,
               },
               {
-                name: 'Finance / Loan',
-                logo: Loan,
+                name: 'Debit / Credit Card',
+                icon: '💳',
               },
             ].map((method) => {
               const selected = paymentMethod === method.name;
@@ -1159,11 +1188,26 @@ const locationTitle =
                   activeOpacity={0.8}
                 >
                   <View style={styles.paymentLogoBox}>
-                    <Image
-                      source={method.logo}
-                      style={styles.paymentLogo}
-                      resizeMode="contain"
-                    />
+                    {method.logo ? (
+                      <Image
+                        source={method.logo}
+                        style={styles.paymentLogo}
+                        resizeMode="contain"
+                      />
+                    ) : method.wordmark ? (
+                      <Text
+                        style={{
+                          fontSize: 17,
+                          fontWeight: '900',
+                          letterSpacing: -0.4,
+                        }}
+                      >
+                        <Text style={{ color: '#002E6E' }}>pay</Text>
+                        <Text style={{ color: '#00BAF2' }}>tm</Text>
+                      </Text>
+                    ) : (
+                      <Text style={{ fontSize: 26 }}>{method.icon}</Text>
+                    )}
                   </View>
 
                   <Text
@@ -1171,7 +1215,7 @@ const locationTitle =
                       styles.paymentText,
                       selected && styles.paymentTextSelected,
                     ]}
-                    numberOfLines={1}
+                    numberOfLines={2}
                   >
                     {method.name}
                   </Text>
@@ -1255,6 +1299,10 @@ const locationTitle =
         options={BRAND_LIST}
         selected={vehicleName}
         onSelect={(brand) => {
+          // A different brand has different models, so the name is cleared.
+          if (brand !== vehicleName) {
+            setModelName('');
+          }
           setVehicleName(brand);
           setShowBrandDropdown(false);
         }}
